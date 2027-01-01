@@ -1,8 +1,8 @@
 {
-  "version": "1.3.3",
-  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/thor-manette-1.3.3.zip",
+  "version": "1.3.4",
+  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/thor-manette-1.3.4.zip",
   "notes": [
-    "Deck : le deck, l'Extra Deck et la collection sont côte à côte, même avec l'interface à 100 %."
+    "Deck : 4 cartes par ligne dans le deck et 6 dans la collection, donc des cartes plus grandes."
   ],
-  "sha256": "1375a08f9dd86ed3192e34d13c12c1797e20431dc6ad4c893cddfa4ca1db73cc"
+  "sha256": "b98c5de745c65e3eadff236da1cb667b98405092e49dea83ed14fbf38c0385da"
 }

@@ -838,12 +838,23 @@ export default function (api) {
     if (a.height < b.height && (a.bottom > b.bottom + 2 || a.top < b.top - 2)) el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
   }
   const OWN_WAY = new Set(["title", "characters"]); // carrousel et galerie : le jeu s'en occupe entièrement
+  // Écran du deck, rangée Tous / Monstre / Magie / Piège : gauche et droite restent dans la rangée. Sans ça, une carte
+  // défilée hors de vue, à la même hauteur, attrapait la sélection.
+  function typesMove(dx) {
+    const row = here()?.closest("#app .deck-quick-types");
+    if (!row) return false;
+    const list = $$("button", row).filter(usable), next = list[list.indexOf(here()) + dx];
+    const after = dx > 0 && !row.closest(".deck-sort-row") && $$("#app .deck-sort-row :is(button,select)").find(usable);
+    if (next || after) goTo(next || after);
+    return !!next || !row.closest(".deck-sort-row");
+  }
   function steerStep(way) {
     if ($(".lesson-coach")) return false;
     if (inDuel() && !dialog()) return duelMove(...way);
     if (options.pages && inModPage() && !dialog()) return pageMove(...way);
     if (screen() === "shop" && !dialog() && $("#app .shop-layout")) return shopMove(...way);
     if (screen() === "routes" && !dialog() && $("#app .routes .opponent")) return routesMove(...way);
+    if (screen() === "draft" && !dialog() && way[0] && typesMove(way[0])) return true;
     if (OWN_WAY.has(screen()) && !dialog()) return false;
     return stepBack(way) || inList(way);
   }
@@ -1189,9 +1200,9 @@ export default function (api) {
 
   root.classList.add("thor-mode");
   // ---- Écran du deck : Deck, Extra Deck et Collection côte à côte, sans baisser l'échelle de toute l'interface. ----
-  // Le jeu sépare à partir de 10 cartes par ligne ; un petit écran en montre 9. Sur cet écran seulement, la mise en page
-  // prend la place qu'elle aurait sur 1371 points de large (l'échelle 70 % du jeu) avec 13 cartes par ligne.
-  const DECK_WIDTH = 1371, DECK_COLUMNS = "13";
+  // Le jeu sépare à partir de 10 cartes par ligne ; un petit écran en montre 9. Ici : 10, dont 4 pour le deck et 6 pour la
+  // collection (thor.css).
+  const DECK_WIDTH = 1371, DECK_COLUMNS = "10";
   let deckSplitOn = false, deckWasSplit = false;
   function splitDeck() {
     const scale = parseFloat(root.style.getPropertyValue("--ui-scale")) || 1, wide = innerWidth / scale;
@@ -1205,9 +1216,6 @@ export default function (api) {
       root.setAttribute("data-deck-columns", "");
       root.setAttribute("data-deck-split", "");
       root.style.setProperty("--deck-columns", DECK_COLUMNS);
-      // Les anciens navigateurs mesurent mal un élément réduit : ils gardent la barre du haut à sa taille.
-      const zoom = "currentCSSZoom" in Element.prototype ? Math.min(1, Math.max(0.6, wide / DECK_WIDTH)) : 1;
-      root.style.setProperty("--thor-deck-zoom", zoom.toFixed(3));
       root.classList.add("thor-deck-split");
       dispatchEvent(new Event("resize"));
     } else if (!on && deckSplitOn) {

@@ -341,5 +341,8 @@ html:not(.pad-active) .legacy-wrap :is(button,select,input):focus-visible {outli
 /* The four corners of a booster are the game's (price, favourite, marked cards, tick box): below the favourite star. */
 .shop-product .ra-wish-shop-mark.ra-wish-pack {top:46px;right:8px;bottom:auto;left:auto}
 
+/* Deck editor: beside Monster / Spell / Trap. */
+.deck-quick-types > .ra-community-header-actions {display:flex;flex:0 0 auto;align-items:stretch;gap:6px;margin-left:6px}
+.deck-quick-types > .ra-community-header-actions > button {display:flex;align-items:center;justify-content:center;width:44px;min-width:0;min-height:0;padding:0}
 /* Header icons stay side by side: stacked, they covered the search box and the Life Points on small screens. */
 #app header .tools .ra-community-header-actions:has(> .navigation-icon-button) {flex:0 0 auto;flex-wrap:nowrap;max-width:none}

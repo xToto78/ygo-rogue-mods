@@ -3062,7 +3062,9 @@ export default function (api) {
       const active=run&&!run.secret_challenge&&run.history_mode!=="tag"&&!run.reward_slots?.pending&&!run.cursed_offer;
       const ending=screen==="ending";
       const available=active&&["shop","ending","routes","draft"].includes(screen);
-      const parent=ending?app.querySelector(".run-end-next"):app.querySelector("header .tools");
+      // In the deck editor the two icons stand beside Monster / Spell / Trap: the bar on top has no room left for them.
+      const types=screen==="draft"?app.querySelector(".draft-scroll .deck-quick-types"):null;
+      const parent=ending?app.querySelector(".run-end-next"):types||app.querySelector("header .tools");
       if(!parent)return;
       let group=parent.querySelector(".ra-community-header-actions");
       const helperReady=Boolean(run&&!run.relic_offer?.options?.length&&!run.card_picks&&!run.name_change_picks&&!run.weight_picks&&!run.choice_offer);
@@ -3098,7 +3100,7 @@ export default function (api) {
           entry("ra-community-level-entry",say("Level","Niveau","Level"),t("Duellanten-Fortschritt"),()=>api.openPage("progression",{origin:screen}));
           }
         }
-        parent.prepend(group);
+        if(types)parent.append(group);else parent.prepend(group);
       }
       const model=parent.querySelector(':scope > [data-do="settings"]');
       if(group&&model)for(const b of group.querySelectorAll(".navigation-icon-button")){

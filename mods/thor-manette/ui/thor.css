@@ -194,5 +194,8 @@
 .thor-relay { position: fixed; z-index: 2147482000; width: 4px; height: 4px; min-width: 0; min-height: 0; padding: 0; border: 0; opacity: .02; }
 
 /* Écran du deck : Deck, Extra Deck et Collection côte à côte (splitDeck). */
-.thor-deck-split #app header:has(.draft-count),
-.thor-deck-split #app .draft-scroll { zoom: var(--thor-deck-zoom, 1); }
+.thor-deck-split #app :is(.deck-split, .deck-sort-row.split) {
+  --split-deck: 4 !important;
+  --split-rest: 6 !important;
+}
+.thor-deck-split #app .deck-split { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) !important; }
