@@ -2,7 +2,7 @@
   "format": 1,
   "id": "thor-manette",
   "name": "Mode Thor : manette et double écran",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "Pour l'AYN Thor et les consoles Android à manette. En duel, la carte affichée en double disparaît de l'écran du haut et le terrain prend toute la place. Commandes refaites pour jouer entièrement aux boutons : saut de zone avec L1/R1, phase suivante avec Y, aide des boutons sur une seule ligne. Ne change ni les règles, ni les sauvegardes. Choisis « Ma sauvegarde normale » à l'activation.",
   "separateSave": false,
   "options": [
@@ -55,6 +55,13 @@
     }
   ],
   "changelog": [
+    {
+      "version": "1.2.3",
+      "date": "2027-01-01",
+      "notes": [
+        "Le clavier ne s'ouvre plus en passant sur un champ, comme celui du lien dans la fenêtre des mods : seulement sur A ou en touchant le champ."
+      ]
+    },
     {
       "version": "1.2.2",
       "date": "2027-01-01",

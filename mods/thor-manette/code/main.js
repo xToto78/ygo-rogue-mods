@@ -691,7 +691,8 @@ export default function (api) {
 
   // ---- Champs de texte : le clavier d'Android ne s'ouvre que sur A. ----
   // Le jeu donne le focus au champ dès que la sélection passe dessus, et Android ouvre alors son clavier.
-  // inputmode="none" garde le champ actif sans clavier ; A le rétablit.
+  // Un champ actif suffit pour qu'Android ouvre son clavier, même avec inputmode="none" (vu sur une vraie Thor). Le champ
+  // n'est donc jamais activé tant qu'on n'a pas appuyé sur A ou touché l'écran ; inputmode="none" sert de seconde barrière.
   const TEXT = 'textarea,input:is(:not([type]),[type="text"],[type="search"],[type="number"],[type="email"],[type="url"],[type="tel"],[type="password"])';
   const isText = (el) => !!el?.matches?.(TEXT);
   const modes = new WeakMap(); // champ -> inputmode d'origine
@@ -709,10 +710,21 @@ export default function (api) {
     if (mode === null) el.removeAttribute("inputmode");
     else el.setAttribute("inputmode", mode);
   }
+  const android = /Android/i.test(navigator.userAgent);
+  let touched = null, touchedAt = -Infinity; // dernier champ touché du doigt
+  const allowed = (el) => el === writing || (el === touched && (document.activeElement === el || performance.now() - touchedAt < 1500));
+  const refuse = (el) => options.keyboard && isText(el) && !allowed(el) && (android || root.classList.contains("pad-active"));
   HTMLElement.prototype.focus = function (...args) {
-    if (options.keyboard && this !== writing && root.classList.contains("pad-active") && isText(this)) keyboardOff(this);
-    return nativeFocus.apply(this, args);
+    if (!refuse(this)) return nativeFocus.apply(this, args);
+    keyboardOff(this);
+    if (isText(document.activeElement)) document.activeElement.blur();
   };
+  // Le navigateur active aussi tout seul le premier champ d'une fenêtre qui s'ouvre.
+  document.addEventListener("focusin", (event) => {
+    if (!refuse(event.target) || performance.now() - touchedAt < 300) return;
+    keyboardOff(event.target);
+    event.target.blur();
+  }, true);
   function startWriting(el) {
     writing = el;
     keyboardOn(el);
@@ -729,6 +741,8 @@ export default function (api) {
   // Un vrai toucher ouvre le clavier comme d'habitude.
   document.addEventListener("pointerdown", (event) => {
     const el = event.isTrusted && event.target.closest?.(TEXT);
+    touched = el || null;
+    touchedAt = el ? performance.now() : -Infinity;
     if (el) keyboardOn(el);
   }, true);
   document.addEventListener("keydown", (event) => {
