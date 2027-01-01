@@ -2,13 +2,24 @@
   "format": 1,
   "id": "rogue-ascension-community",
   "name": "Rogue Ascension – Community Edition (perso)",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "author": "Rogue Ascension",
-  "description": "Deck Legacy · Relic Legacy · Card Forge · Victory Streak · Duelist Progression · Deck Builder Helper. English / Deutsch. Solo runs only.",
+  "description": "Deck Legacy · Relic Legacy · Card Forge · Victory Streak · Duelist Progression · Deck Builder Helper. Français / English / Deutsch. Solo runs only.",
   "separateSave": true,
   "requires": [],
   "loadAfter": [],
   "changelog": [
+    {
+      "version": "1.6.0",
+      "date": "2027-01-01",
+      "notes": [
+        "Tout le mod est en français (l'anglais et l'allemand restent disponibles).",
+        "Plusieurs sélections de départ (cartes et reliques), à nommer, dupliquer et changer d'un bouton. Ton ancienne sélection est gardée.",
+        "Chaque duelliste peut avoir sa propre sélection. À l'écran des personnages, le bouton « Sélection » passe à la suivante et la retient pour ce duelliste.",
+        "Les sélections de départ s'enregistrent toutes seules.",
+        "Interface revue pour la souris et le clavier sur PC comme pour la manette."
+      ]
+    },
     {
       "version": "1.5.1",
       "date": "2027-01-01",

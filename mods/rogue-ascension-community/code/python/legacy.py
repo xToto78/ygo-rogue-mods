@@ -145,6 +145,116 @@ def view_data(save):
             for field in fields:data[field]=empty()[field]
     return data,issues
 
+# --- Selections -----------------------------------------------------------------------------------------------------
+# Several named starting selections (cards and relics together). One is the default; a duelist can have its own.
+# "loadout" and "relic_loadout" always mirror the default one, so older versions of this mod keep reading the archive.
+MAX_SETS = 12
+SET_NAME = 30
+
+def clean_name(value, fallback="1"):
+    name = " ".join(str(value).split())[:SET_NAME].strip() if isinstance(value, str) else ""
+    return name or fallback
+
+def sets(data):
+    """The stored selections, repaired where needed. The first one is made from the former single selection."""
+    store = data.get("sets")
+    if not isinstance(store, dict):
+        store = {}
+    rows, seen = [], set()
+    for row in store.get("list") if isinstance(store.get("list"), list) else []:
+        if not isinstance(row, dict) or type(row.get("id")) is not int or row["id"] in seen:
+            continue
+        seen.add(row["id"])
+        rows.append({"id": row["id"], "name": clean_name(row.get("name"), str(row["id"])),
+                     "cards": [c for c in row.get("cards") or [] if type(c) is int] if isinstance(row.get("cards"), list) else [],
+                     "relics": [k for k in row.get("relics") or [] if isinstance(k, str)] if isinstance(row.get("relics"), list) else []})
+    if not rows:
+        rows = [{"id": 1, "name": "1", "cards": [], "relics": []}]
+    ids = {row["id"] for row in rows}
+    active = store.get("active") if store.get("active") in ids else rows[0]["id"]
+    links = store.get("characters") if isinstance(store.get("characters"), dict) else {}
+    out = {"list": rows, "active": active,
+           "characters": {str(k): v for k, v in links.items() if type(v) is int and v in ids}}
+    # The mirrored fields win for the default selection: another version of the mod may have changed them since.
+    default = find_set(out, active)
+    for field, key in (("loadout", "cards"), ("relic_loadout", "relics")):
+        if isinstance(data.get(field), list):
+            default[key] = list(data[field])
+    return out
+
+def find_set(store, sid):
+    row = next((row for row in store["list"] if row["id"] == sid), None)
+    if row is None:
+        raise ValueError("Diese Auswahl gibt es nicht mehr.")
+    return row
+
+def write_sets(data, store):
+    default = find_set(store, store["active"])
+    data["sets"] = store
+    data["loadout"] = list(default["cards"])
+    data["relic_loadout"] = list(default["relics"])
+
+def set_for(data, character=None):
+    store = sets(data)
+    return find_set(store, store["characters"].get(character, store["active"]))
+
+def new_set(data, name=None, copy=None):
+    store = sets(data)
+    if len(store["list"]) >= MAX_SETS:
+        raise ValueError("Maximal 12 Auswahlen. Lösche zuerst eine.")
+    sid = max(row["id"] for row in store["list"]) + 1
+    source = find_set(store, copy) if copy is not None else {"cards": [], "relics": []}
+    taken = {row["name"] for row in store["list"]}
+    fallback = next(str(n) for n in range(len(taken) + 1, len(taken) + 99) if str(n) not in taken)
+    store["list"].append({"id": sid, "name": clean_name(name, fallback), "cards": list(source["cards"]), "relics": list(source["relics"])})
+    write_sets(data, store)
+    return sid
+
+def rename_set(data, sid, name):
+    store = sets(data)
+    row = find_set(store, sid)
+    row["name"] = clean_name(name, row["name"])
+    write_sets(data, store)
+
+def delete_set(data, sid):
+    store = sets(data)
+    find_set(store, sid)
+    if len(store["list"]) < 2:
+        raise ValueError("Die letzte Auswahl kann nicht gelöscht werden.")
+    store["list"] = [row for row in store["list"] if row["id"] != sid]
+    if store["active"] == sid:
+        store["active"] = store["list"][0]["id"]
+    store["characters"] = {k: v for k, v in store["characters"].items() if v != sid}
+    write_sets(data, store)
+
+def activate_set(data, sid):
+    store = sets(data)
+    find_set(store, sid)
+    store["active"] = sid
+    write_sets(data, store)
+
+def link_character(data, character, sid=None):
+    """A duelist is stored by name: its number changes when a mod or a game update adds duelists."""
+    if not isinstance(character, str) or not character.strip() or len(character) > 120:
+        raise ValueError("Ungültiger Duellant.")
+    store = sets(data)
+    if sid is None:
+        store["characters"].pop(character, None)
+    else:
+        find_set(store, sid)
+        store["characters"][character] = sid
+    write_sets(data, store)
+
+def sets_view(data):
+    store = sets(data)
+    return {"active": store["active"], "max": MAX_SETS, "characters": store["characters"],
+            "list": [{"id": row["id"], "name": row["name"], "cards": len(usable_loadout(data, row["cards"])),
+                      "relics": len(usable_relics(data, row["relics"]))} for row in store["list"]]}
+
+def usable_relics(data, picks):
+    return [key for key in list(dict.fromkeys(k for k in picks if isinstance(k, str)))[:start_limits(data)[1]]
+            if key in data["relic_archive"] and relic_metadata(key)["available"]]
+
 def metadata(cid):
     c = game.BY_ID.get(cid)
     if not c:
@@ -324,19 +434,21 @@ def claim(data, source, picks):
     data["claimed"][key] = list(picks)
     return len(picks)
 
-def set_loadout(data, picks):
+def set_loadout(data, picks, sid=None):
     picks = parse_picks(picks, start_limits(data)[0])
     for cid, count in Counter(picks).items():
         if not available(cid) or count > int(data["archive"].get(str(cid), {}).get("count", 0)):
             raise ValueError("Eine ausgewählte Startkarte ist nicht im Archiv verfügbar.")
     if any(n > COPY_LIMIT for n in Counter(card_key(cid) for cid in picks).values()):
         raise ValueError("Maximal 3 Exemplare derselben Startkarte.")
-    data["loadout"] = list(picks)
+    store = sets(data)
+    find_set(store, store["active"] if sid is None else sid)["cards"] = list(picks)
+    write_sets(data, store)
 
-def usable_loadout(data):
+def usable_loadout(data, saved=None):
     """Trim outdated saved picks without discarding existing archive entries."""
     picks, by_id, by_group = [], Counter(), Counter()
-    for cid in data["loadout"][:start_limits(data)[0]]:
+    for cid in (data["loadout"] if saved is None else saved)[:start_limits(data)[0]]:
         if not available(cid):
             continue
         group = card_key(cid)
@@ -439,11 +551,13 @@ def claim_relics(data, source, picks):
     data["relic_claimed"][key] = list(picks)
     return len(picks)
 
-def set_relic_loadout(data, picks):
+def set_relic_loadout(data, picks, sid=None):
     picks = parse_relics(picks, start_limits(data)[1])
     if any(k not in data["relic_archive"] or not relic_metadata(k)["available"] for k in picks):
         raise ValueError("Ein ausgewähltes Startrelikt ist nicht verfügbar.")
-    data["relic_loadout"] = picks
+    store = sets(data)
+    find_set(store, store["active"] if sid is None else sid)["relics"] = list(picks)
+    write_sets(data, store)
 
 def relic_archive_rows(data):
     rows = []
@@ -458,7 +572,9 @@ def relic_archive_rows(data):
         rows.append(row)
     return sorted(rows, key=lambda r: (r["name"].casefold(), r["id"]))
 
-def view(data, all_sources, requested=None):
+def view(data, all_sources, requested=None, sid=None):
+    store = sets(data)
+    shown = next((row for row in store["list"] if row["id"] == sid), None) or find_set(store, store["active"])
     rows = []
     relic_results = {}
     import content
@@ -477,11 +593,11 @@ def view(data, all_sources, requested=None):
         key = next((s["key"] for s in rows if not s["claimed"]), rows[0]["key"] if rows else None)
     source = all_sources.get(key)
     remaining, complete = relic_results.get(key, ([], False))
-    return {"limits": limits_view(data), "archive": archive_rows(data), "loadout": usable_loadout(data), "runs": rows,
+    return {"limits": limits_view(data), "archive": archive_rows(data), "loadout": usable_loadout(data, shown["cards"]),
+            "sets": sets_view(data), "set": shown["id"], "runs": rows,
             "source": key, "claimed": key in data["claimed"], "cards": available_from(source, data) if source and key not in data["claimed"] else [],
             "relic_archive": relic_archive_rows(data),
-            "relic_loadout": [key for key in data["relic_loadout"][:start_limits(data)[1]]
-                              if isinstance(key, str) and key in data["relic_archive"] and relic_metadata(key)["available"]],
+            "relic_loadout": usable_relics(data, shown["relics"]),
             "relic_claimed": complete,
             "relics": remaining}
 
@@ -499,7 +615,7 @@ def apply_start(run):
         return
     from mod_hooks import ModSave
     data = read(ModSave(MOD_ID),"cards")
-    picks = usable_loadout(data)
+    picks = usable_loadout(data, set_for(data, char.get("name"))["cards"])
     pool, selected = run["pool"], run["selected"]
     selected_counts = Counter(game.limit_identity(pool[i]) for i in selected)
     main = sum(not game.is_extra(pool[i]) for i in selected)
@@ -538,7 +654,8 @@ def apply_relic_start(run):
         return
     from mod_hooks import ModSave
     data = read(ModSave(MOD_ID),"relics")
-    picks = data["relic_loadout"]
+    import content
+    picks = set_for(data, content.CHARACTERS[run["character"]].get("name"))["relics"]
     if not picks:
         return
     # The card grant runs separately first; failure of a relic must not undo it.

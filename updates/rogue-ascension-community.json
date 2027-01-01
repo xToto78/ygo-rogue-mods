@@ -1,8 +1,12 @@
 {
-  "version": "1.5.1",
-  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/rogue-ascension-community-1.5.1.zip",
+  "version": "1.6.0",
+  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/rogue-ascension-community-1.6.0.zip",
   "notes": [
-    "Mises à jour automatiques depuis GitHub. Mod d'origine : Rogue Ascension, publié avec l'accord de son auteur."
+    "Tout le mod est en français (l'anglais et l'allemand restent disponibles).",
+    "Plusieurs sélections de départ (cartes et reliques), à nommer, dupliquer et changer d'un bouton. Ton ancienne sélection est gardée.",
+    "Chaque duelliste peut avoir sa propre sélection. À l'écran des personnages, le bouton « Sélection » passe à la suivante et la retient pour ce duelliste.",
+    "Les sélections de départ s'enregistrent toutes seules.",
+    "Interface revue pour la souris et le clavier sur PC comme pour la manette."
   ],
-  "sha256": "bfce0ed3ad8f4038224ea874021b27cd1b23b16c66dce7c00e6068dc1e64ff37"
+  "sha256": "893d1cdb3a1fb872b5816ff2d19c83002eeac94fe01d54f087047ad05cfd38e6"
 }

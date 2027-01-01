@@ -23,7 +23,9 @@ def dispatch(name, value, save):
         return module.dispatch(name,value,save,mobile_backend.run,data)
     if name == "view":
         data,issues=legacy.view_data(save)
-        out=legacy.view(data,legacy.sources(mobile_backend.run,storage.run_history()),value.get("source"))
+        wanted=value.get("set")
+        if value.get("character"):wanted=legacy.set_for(data,value["character"])["id"]
+        out=legacy.view(data,legacy.sources(mobile_backend.run,storage.run_history()),value.get("source"),wanted)
         out["archiveErrors"]=issues
         return out
     if name in ("progression-view","progression-title"):
@@ -32,6 +34,8 @@ def dispatch(name, value, save):
         data=legacy.read(save,"cards")
     elif name in ("relic-loadout","relic-claim"):
         data=legacy.read(save,"relics")
+    elif name in ("sets","set-new","set-rename","set-delete","set-default","set-character"):
+        data=legacy.read(save)
     else:
         raise ValueError("Unbekannter Deck-Legacy-Befehl.")
     if name == "progression-view":
@@ -40,14 +44,25 @@ def dispatch(name, value, save):
         progression.select_title(data, value.get("level"))
         save.write(data)
         return progression.view(data)
+    if name == "sets":
+        return {"ok": True, "sets": legacy.sets_view(data)}
+    if name.startswith("set-"):
+        sid, made = value.get("id"), None
+        if name == "set-new": made = legacy.new_set(data, value.get("name"), value.get("copy"))
+        elif name == "set-rename": legacy.rename_set(data, sid, value.get("name"))
+        elif name == "set-delete": legacy.delete_set(data, sid)
+        elif name == "set-default": legacy.activate_set(data, sid)
+        else: legacy.link_character(data, value.get("character"), sid)
+        save.write(data)
+        return {"ok": True, "id": made, "sets": legacy.sets_view(data)}
     if name == "loadout":
-        legacy.set_loadout(data, value.get("cards"))
+        legacy.set_loadout(data, value.get("cards"), value.get("set"))
         save.write(data)
-        return {"ok": True, "count": len(data["loadout"])}
+        return {"ok": True, "count": len(value["cards"])}
     if name == "relic-loadout":
-        legacy.set_relic_loadout(data, value.get("relics"))
+        legacy.set_relic_loadout(data, value.get("relics"), value.get("set"))
         save.write(data)
-        return {"ok": True, "count": len(data["relic_loadout"])}
+        return {"ok": True, "count": len(value["relics"])}
     all_sources = legacy.sources(mobile_backend.run, storage.run_history())
     key = value.get("source")
     if name == "view":

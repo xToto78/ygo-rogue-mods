@@ -467,7 +467,481 @@ const EN = {
   "Baue auf Toon-Welt oder Toon-Königreich, Toon-Monster und passende Suchkarten. Ohne die nötige Toon-Unterstützung sind viele Monster schwer spielbar.": "Build around Toon World or Toon Kingdom, Toon Monsters and search cards. Many monsters are difficult to play without Toon support.",
   "Weniger passend für diese Strategie": "Less suitable for this strategy",
   "Keine bekannte Boosterquelle": "No known booster source",
-  "Mod-Kartentexte werden in der verfügbaren Sprache angezeigt.": "Mod card text is displayed in the available language."
+  "Mod-Kartentexte werden in der verfügbaren Sprache angezeigt.": "Mod card text is displayed in the available language.",
+  "Diese Auswahl gibt es nicht mehr.": "This selection no longer exists.",
+  "Maximal 12 Auswahlen. Lösche zuerst eine.": "Maximum 12 selections. Delete one first.",
+  "Die letzte Auswahl kann nicht gelöscht werden.": "The last selection cannot be deleted.",
+  "Ungültiger Duellant.": "Invalid duelist."
+};
+const FR = {
+  "Bei diesem Zufalls-Kartenpool können keine normalen Vorlagenkarten erstellt werden.": "Les cartes normales du modèle ne peuvent pas être fabriquées avec cette réserve aléatoire.",
+  "Kein erkennbarer Beschwörungsweg": "Aucun moyen d'Invocation reconnu",
+  "Ausreichend Fallen": "Assez de Pièges",
+  "Tributmaterial": "Matériel de Sacrifice",
+  "Passendes Ritualmonster": "Monstre Rituel correspondant",
+  "Passender Ritualzauber": "Magie Rituelle correspondante",
+  "Ritualmonster und Ritualzauber": "Monstre Rituel et Magie Rituelle",
+  "Fusionsziel / Material": "Cible / matériel de Fusion",
+  "Wunschliste · Auto-geschützt": "Liste de souhaits · protégée",
+  "Keine weiteren automatisch wählbaren Karten. Wunschkarten, Vorlagenkarten und geschmiedete Karten werden automatisch geschützt.": "Plus aucune carte à choisir automatiquement. Les cartes souhaitées, du modèle ou fabriquées sont protégées.",
+  "Zurückgestellte Extra-Deck-Karten": "Cartes de l'Extra Deck mises de côté",
+  "Die vollständige Vorlage wird beibehalten; für einige Extra-Deck-Karten ist der Beschwörungsweg nicht sicher erkennbar.": "Le modèle complet est gardé ; le moyen d'Invoquer certaines cartes de l'Extra Deck n'a pas pu être vérifié.",
+  "Einige Extra-Deck-Karten der Vorlage fehlen im Vorschlag, weil passende Beschwörungswege noch nicht erkennbar sind. Die vollständige Vorlage bleibt erhalten.": "Certaines cartes de l'Extra Deck du modèle manquent dans la proposition, car leur moyen d'Invocation n'est pas encore reconnu. Le modèle complet reste disponible.",
+  "Ein ausgewähltes Startrelikt konnte in diesem Run nicht mitgenommen werden. Dein Archiv bleibt unverändert.": "Une relique de départ choisie n'a pas pu être ajoutée à cette partie. Ton archive ne change pas.",
+  "Die Auswahl ist endgültig. Aus diesem Run kannst du danach keine weiteren Karten bzw. Relikte dieser Kategorie sichern.": "Ce choix est définitif. Tu ne pourras plus archiver d'autres cartes ou reliques de cette catégorie pour cette partie.",
+  "Archivierung bestätigen": "Confirmer l'archivage",
+  "Unbekannt": "Inconnu",
+  "Keine Antwort vom Spiel.": "Le jeu ne répond pas.",
+  "Kartendetails: ": "Détails de la carte : ",
+  "Schließen": "Fermer",
+  "Hauptdeck": "Main Deck",
+  "Kartentext wird geladen …": "Chargement du texte …",
+  "Kartentext": "Texte de la carte",
+  "Diese Karte ist aktuell nicht in der Kartendatenbank geladen. Aktiviere gegebenenfalls die zugehörige Karten-Mod.": "Cette carte n'est pas chargée en ce moment. Active le mod qui l'ajoute si besoin.",
+  "Für diese Karte ist kein Kartentext hinterlegt.": "Aucun texte disponible pour cette carte.",
+  "Kartentext konnte nicht geladen werden: ": "Impossible de charger le texte : ",
+  "Relikte": "reliques",
+  "Karten": "cartes",
+  "Maximal ": "Maximum ",
+  "Maximal 3 Exemplare derselben Karte im Archiv bzw. in der Startauswahl.": "3 exemplaires maximum de la même carte dans l'archive ou dans la sélection de départ.",
+  "Keine passenden ": "Pas de ",
+  "Keine weiteren ": "Plus de ",
+  " verfügbar.": " disponibles.",
+  "Fusionierte Relikte": "Reliques fusionnées",
+  "Nicht fusionierte Relikte": "Reliques non fusionnées",
+  "Fusionstyp unbekannt": "Type de fusion inconnu",
+  "Im Archiv": "Dans l'archive",
+  "Aus diesem Run": "De cette partie",
+  "Abwählen": "Retirer",
+  "Auswählen": "Choisir",
+  " abwählen": " : retirer",
+  " auswählen": " : choisir",
+  "Keine Relikte in dieser Kategorie.": "Aucune relique dans cette catégorie.",
+  " Kartentext ansehen": " : voir le texte",
+  " im Deck · ": " dans le deck · ",
+  "/3 im Archiv": "/3 archivées",
+  "Nicht installiert": "Non installée",
+  " im Archiv": " dans l'archive",
+  "Relikt suchen …": "Chercher une relique …",
+  "Karte suchen …": "Chercher une carte …",
+  "Relikt suchen": "Chercher une relique",
+  "Karte suchen": "Chercher une carte",
+  "Relikte sortieren": "Trier les reliques",
+  "Karten sortieren": "Trier les cartes",
+  "Alle · fusionierte zuerst": "Toutes · fusionnées d'abord",
+  "Alle · nicht fusionierte zuerst": "Toutes · non fusionnées d'abord",
+  "Nur fusionierte": "Fusionnées seulement",
+  "Nur nicht fusionierte": "Non fusionnées seulement",
+  "Kartentyp": "Type de carte",
+  "Anzahl: viele zuerst": "Quantité : plus d'abord",
+  "Anzahl: wenige zuerst": "Quantité : moins d'abord",
+  "Relikttyp": "Type de relique",
+  "Sortieren nach": "Trier par",
+  " Relikt(e) dauerhaft gesichert!": " relique(s) archivée(s) pour toujours !",
+  " Startrelikt(e) gespeichert.": " relique(s) de départ enregistrée(s).",
+  " Karte(n) dauerhaft gesichert!": " carte(s) archivée(s) pour toujours !",
+  " Startkarte(n) gespeichert.": " carte(s) de départ enregistrée(s).",
+  " Karten · ": " cartes · ",
+  " Relikte dauerhaft gespeichert": " reliques archivées pour toujours",
+  "Dein Archiv bleibt erhalten.": "Ton archive est permanente.",
+  "Zurück zum Run-Ende": "Retour au bilan de la partie",
+  "Zurück zu den Duellanten": "Retour aux duellistes",
+  "Hauptmenü": "Menu principal",
+  "Karten sichern": "Archiver des cartes",
+  "Startkarten wählen": "Cartes de départ",
+  "Relikte sichern": "Archiver des reliques",
+  "Startrelikte wählen": "Reliques de départ",
+  "Neu laden": "Recharger",
+  "Lade Archiv …": "Chargement de l'archive …",
+  "Sichere bis zu 5 unterschiedliche Relikte aus einem abgeschlossenen Run – auch nach einer Niederlage. Pro Run einmal sichern; bereits archivierte Relikte sind ausgeblendet. In neue Runs kannst du weiterhin ein archiviertes Startrelikt mitnehmen.": "Archive jusqu'à 5 reliques différentes d'une partie terminée, même après une défaite. Une seule fois par partie ; les reliques déjà archivées sont masquées. Tu pourras les emporter dans tes prochaines parties.",
+  "Wähle bis zu 5 Exemplare aus einem abgeschlossenen Run – auch nach einer Niederlage. Pro Run kann einmal gespeichert werden. Maximal 3 Kopien je Karte; vollständig archivierte Karten werden ausgeblendet.": "Choisis jusqu'à 5 cartes d'une partie terminée, même après une défaite. Une seule fois par partie. 3 exemplaires maximum par carte ; les cartes archivées au complet sont masquées.",
+  "Noch keine abgeschlossenen Solo-Runs vorhanden.": "Aucune partie solo terminée pour l'instant.",
+  "Abgeschlossenen Run auswählen": "Choisir une partie terminée",
+  "✓ Karten & Relikte archiviert": "✓ Cartes et reliques archivées",
+  "✓ Karten archiviert · Relikte nicht gesichert": "✓ Cartes archivées · reliques non archivées",
+  "✓ Relikte archiviert · Karten nicht gesichert": "✓ Reliques archivées · cartes non archivées",
+  "○ Noch nicht archiviert": "○ Rien d'archivé",
+  "Aktuell · ": "En cours · ",
+  "Sieg": "Victoire",
+  "Niederlage": "Défaite",
+  " Relikte verfügbar": " reliques disponibles",
+  " nicht gesichert": " : rien d'archivé",
+  "Archivstatus des ausgewählten Runs": "État d'archivage de la partie choisie",
+  "Aus diesem Run wurden bereits Relikte gesichert.": "Les reliques de cette partie ont déjà été archivées.",
+  "Aus diesem Run wurden bereits Karten gesichert. Wähle einen anderen Run oder deine Startauswahl.": "Les cartes de cette partie ont déjà été archivées. Choisis une autre partie ou ta sélection de départ.",
+  "Keine weiteren verfügbaren Relikte zum Sichern aus diesem Run.": "Plus aucune relique de cette partie à archiver.",
+  "Keine weiteren Karten zum Sichern verfügbar. Bereits vollständig archivierte Karten werden ausgeblendet.": "Plus aucune carte à archiver. Les cartes archivées au complet sont masquées.",
+  "Wähle bis zu 5 archivierte Relikte. Sie ergänzen das normale Startrelikt in neuen Solo-Runs, bis du die Auswahl änderst. Schattenrelikte behalten ihre Nachteile.": "Choisis jusqu'à 5 reliques archivées. Elles s'ajoutent à la relique de départ normale de tes nouvelles parties solo, jusqu'à ce que tu changes la sélection. Les reliques obscures gardent leurs défauts.",
+  "Ungültige Kartenauswahl.": "Sélection de cartes non valide.",
+  "Zu viele Karten ausgewählt.": "Trop de cartes choisies.",
+  "Zu viele Relikte ausgewählt.": "Trop de reliques choisies.",
+  "Wähle bis zu 5 archivierte Karten, maximal 3 Exemplare je Karte. Diese Auswahl ergänzt den Kartenpool jedes neuen normalen Solo-Runs, bis du sie änderst. Das Archiv bleibt unberührt.": "Choisis jusqu'à 5 cartes archivées, 3 exemplaires maximum par carte. Elles s'ajoutent à la réserve de chaque nouvelle partie solo normale, jusqu'à ce que tu changes la sélection. Ton archive n'est pas consommée.",
+  "Dein Archiv ist leer. Sichere zuerst ": "Ton archive est vide. Archive d'abord des ",
+  " aus einem abgeschlossenen Run.": " à la fin d'une partie.",
+  "Auswahl leeren": "Vider la sélection",
+  "Relikte dauerhaft sichern": "Archiver les reliques",
+  "Startrelikte übernehmen": "Enregistrer les reliques",
+  "Karten dauerhaft sichern": "Archiver les cartes",
+  "Startkarten übernehmen": "Enregistrer les cartes",
+  "Alle verfügbaren auswählen": "Tout choisir",
+  "Bitte warten …": "Un instant …",
+  "Zurück zum Shop": "Retour à la boutique",
+  "Zurück zum Deck": "Retour au deck",
+  "Zurück zur Gegnerwahl": "Retour au choix de l'adversaire",
+  " Karten eingetauscht.": " cartes échangées.",
+  "Tausch gespeichert. Spielanzeige wird beim nächsten normalen Spielzug aktualisiert.": "Échange enregistré. L'affichage du jeu se mettra à jour à la prochaine action.",
+  " im Pool · ": " dans la réserve · ",
+  " frei zum Tauschen": " à échanger",
+  "Geschmiedet · Auto-geschützt": "Fabriquée · protégée",
+  "Diese Kartenidentität wird nie automatisch als Opfer gewählt. Eine manuelle Auswahl bleibt möglich.": "Cette carte n'est jamais choisie automatiquement comme paiement. Tu peux quand même la choisir toi-même.",
+  "Noch nicht im Kartenpool": "Pas encore dans ta réserve",
+  "Gewählt": "Choisie",
+  "Als Wunschkarte wählen": "Choisir comme cible",
+  " als Wunschkarte wählen": " : choisir comme cible",
+  " zum Eintauschen auswählen": " : choisir pour l'échange",
+  "Kartenschmiede": "Forge de cartes",
+  "Erstelle bis zu drei Exemplare einer Wunschkarte aus deinem Deck oder Charakter-Kartenangebot. Pro Exemplar: sechs ungenutzte Karten. Keine Münzkosten.": "Fabrique jusqu'à trois exemplaires d'une carte de ton deck ou de la sélection de ton personnage. Six cartes inutilisées par exemplaire. Aucune pièce dépensée.",
+  "1. Wunschkarte": "1. Carte voulue",
+  "2. Opferkarten": "2. Cartes à donner",
+  "Opferkarten: ": "Cartes à donner : ",
+  "Wunschkarte: ": "Carte voulue : ",
+  "Noch keine Wunschkarte": "Aucune carte voulue choisie",
+  "Opfer leeren": "Vider le paiement",
+  " Karten verbindlich tauschen": " cartes — confirmer l'échange",
+  "Exemplare erstellen": "Exemplaires à fabriquer",
+  "Automatisch auswählen": "Choix automatique",
+  "Opferkarten automatisch auswählen": "Choisir le paiement automatiquement",
+  "Füllt die fehlenden Opferkarten aus dem gesamten freien Pool; bevorzugt Duplikate und überspringt geschmiedete Karten.": "Complète le paiement avec tes cartes en trop : les doublons d'abord, jamais les cartes fabriquées, du modèle ou souhaitées.",
+  "Aus aktuellem Deck": "Du deck actuel",
+  "Charakterkarten": "Cartes du personnage",
+  "Beste Deck-Passung": "Meilleures pour le deck",
+  "Standard-Zauber / Falle": "Magie / Piège général",
+  "Kann Deckstrategie stören": "Peut gêner la stratégie du deck",
+  "Nur Standard-Zauber & Fallen": "Magies et Pièges généraux seulement",
+  "Passender Monstertyp / Attribut": "Type / Attribut assorti",
+  "Unterstützt Monstertyp / Attribut": "Soutient le Type / l'Attribut",
+  "Flexibler Deckausbau": "Soutien polyvalent",
+  "Mögliche Beschwörung": "Invocation possible",
+  "Weitere Charakterkarte – keine Deckempfehlung": "Autre carte du personnage – non conseillée",
+  "Auch weitere Charakterkarten": "Inclure les autres cartes du personnage",
+  "Nur passende Karten": "Cartes conseillées seulement",
+  "Keine konkreten Deckempfehlungen. Du kannst weitere Charakterkarten einblenden.": "Aucun conseil précis pour ce deck. Tu peux afficher les autres cartes du personnage.",
+  "Zusätzliche Charakterkarten sind keine konkreten Deckempfehlungen. Prüfe ihren Effekt vor dem Tausch.": "Les autres cartes du personnage ne sont pas des conseils précis. Vérifie leur effet avant l'échange.",
+  "Passende Karten und flexible Unterstützung werden zuerst angezeigt. Weitere Charakterkarten kannst du bei Bedarf einblenden.": "Les cartes adaptées et le soutien polyvalent viennent d'abord. Tu peux afficher les autres cartes du personnage si besoin.",
+  "Gleiches Kartenthema": "Même archétype",
+  "Direkte Kartensynergie": "Synergie directe",
+  "Passende Beschwörung": "Invocation compatible",
+  "Passend zur Deckstrategie": "Va avec la stratégie",
+  "Sinnvolle Unterstützung": "Soutien utile",
+  "Startdeck-Synergie": "Synergie de départ",
+  "Passend zum aktuellen Deck": "Va avec le deck actuel",
+  "Keine weiteren passenden Karten für dein aktuelles Deck gefunden.": "Plus aucune carte adaptée à ton deck actuel.",
+  "Die Auswahl richtet sich nach deinem tatsächlich ausgewählten Deck, nicht nur nach deinem Charakter oder einer Vorlage. Passende Karten erscheinen zuerst; Karten am Limit werden ausgeblendet.": "Les conseils suivent ton vrai deck, pas seulement ton personnage ou un modèle. Les meilleures cartes viennent d'abord ; celles à la limite d'exemplaires sont masquées.",
+  "Erstelle eine Karte aus den Start- und zugeordneten Charakterboostern deines aktuellen Loadouts. Auch Karten, die du noch nicht besitzt, sind verfügbar. Karten am Limit werden ausgeblendet.": "Fabrique une carte des boosters de départ et associés à ton personnage, même si tu ne l'as pas encore. Les cartes à la limite d'exemplaires sont masquées.",
+  "Alle passenden Charakterkarten haben bereits das Kopienlimit erreicht.": "Toutes les cartes du personnage ont atteint leur limite d'exemplaires.",
+  "Wähle eine bereits im Haupt- oder Extra Deck enthaltene Karte. Karten am Kopienlimit werden nicht angezeigt.": "Choisis une carte déjà présente dans ton Main Deck ou ton Extra Deck. Les cartes à la limite d'exemplaires sont masquées.",
+  "Keine geeignete Deckkarte – schau auch unter Charakterkarten nach.": "Aucune carte possible dans ce deck — regarde dans Cartes du personnage.",
+  "Nur freie Exemplare außerhalb aktiver und gespeicherter Decks. Signaturkarten, modifizierte Exemplare und die Wunschkarte werden geschützt.": "Seulement tes exemplaires en trop, hors decks actifs et enregistrés. Les cartes signature, les exemplaires modifiés et la carte voulue sont protégés.",
+  "Automatik: bevorzugt Karten mit vielen Exemplaren und überspringt bereits geschmiedete Karten. Manuelle Auswahl bleibt erhalten; wenn nötig werden auch Einzelkarten ausgewählt.": "Le choix automatique prend d'abord les doublons et évite les cartes déjà fabriquées. Tes choix sont gardés ; des cartes uniques sont prises si nécessaire.",
+  "Nicht genügend frei tauschbare Karten für die gewählte Menge vorhanden.": "Pas assez de cartes en trop pour cette quantité.",
+  "Automatisch verfügbar: ": "Disponibles en automatique : ",
+  " noch benötigten Karten. Geschmiedete Karten werden nicht automatisch hinzugefügt.": " cartes encore nécessaires. Les cartes fabriquées ne sont pas ajoutées automatiquement.",
+  "Kartenquelle filtern": "Filtrer par provenance",
+  "Alle Kartenquellen": "Toutes les provenances",
+  "Kartenquelle": "Provenance",
+  "Nur fehlende ✓": "Manquantes seulement ✓",
+  "Nur fehlende": "Manquantes seulement",
+  "Keine passenden Karten.": "Aucune carte ne correspond.",
+  "Starte einen Solo-Run, um die Siegesserie zu nutzen.": "Lance une partie solo pour profiter de la série de victoires.",
+  "Siege in Folge": "Victoires d'affilée",
+  "Nächste Belohnung: ": "Prochaine récompense : ",
+  "100 Münzen": "100 pièces",
+  "250 Münzen": "250 pièces",
+  "1 Relikt": "1 relique",
+  "500 Münzen + 1 Relikt": "500 pièces + 1 relique",
+  "2 Relikte": "2 reliques",
+  "Ab 25, alle 5 Siege: 500 Münzen + 1 Relikt": "À partir de 25, toutes les 5 victoires : 500 pièces + 1 relique",
+  "25+ Siege": "25 victoires et plus",
+  "Die Belohnungen werden zusätzlich zum normalen Duelllohn automatisch vergeben. Wenn kein passendes Relikt verfügbar ist, erhältst du stattdessen 250 Münzen je Relikt.": "Les récompenses s'ajoutent automatiquement à celles du duel. S'il n'y a aucune relique possible, tu reçois 250 pièces à la place de chacune.",
+  "Erhaltene Bonusbelohnungen": "Bonus déjà reçus",
+  " Siege · ": " victoires · ",
+  " Münzen": " pièces",
+  "Aktiver Titel": "Titre actif",
+  "Fortschritt zum nächsten Level": "Progression vers le niveau suivant",
+  "bis zum nächsten Level": "avant le niveau suivant",
+  "Maximallevel erreicht": "Niveau maximum atteint",
+  "Duellsiege": "Duels gagnés",
+  "Boss-Siege": "Boss battus",
+  "Run-Siege": "Parties gagnées",
+  "15 XP pro Duellsieg, 40 XP pro Boss-Sieg statt 15, 100 XP zusätzlich für einen Run-Sieg. Keine XP für Niederlagen. Die Anforderungen steigen pro Level. Höhere Level erlauben mehr Startkarten und Startrelikte.": "15 XP par duel gagné, 40 XP par boss battu au lieu de 15, et 100 XP de plus pour une partie gagnée. Aucune XP en cas de défaite. Chaque niveau demande plus d'XP. Les niveaux élevés donnent plus de cartes et de reliques de départ.",
+  "Freischaltbare Titel": "Titres à débloquer",
+  "Ausgerüstet": "Équipé",
+  "Titel wählen": "Équiper",
+  "Gesperrt": "Verrouillé",
+  "Siegesserie": "Série de victoires",
+  "Duellanten-Fortschritt": "Progression du duelliste",
+  "Startkarten": "Cartes de départ",
+  "Startrelikt": "Reliques de départ",
+  "Level erreicht: ": "Niveau atteint : ",
+  " ansehen": " : voir",
+  " erhalten! ": " reçu ! ",
+  " erstellbar": " à fabriquer",
+  " Karten)": " cartes)",
+  " archiviert": " : archivées",
+  " Siege": " victoires",
+  " Siege! ": " victoires ! ",
+  "Karte": "Carte",
+  "Zauber": "Magie",
+  "Falle": "Piège",
+  "Sonstige": "Autre",
+  "Duellant": "Duelliste",
+  "Nur in diesem Run": "Seulement dans cette partie",
+  "Karte nicht installiert": "Carte non installée",
+  "Karte derzeit gesperrt": "Carte verrouillée pour le moment",
+  "Spielmarke – nicht im Deck verwendbar": "Jeton – impossible dans un deck",
+  "Spielmarken werden nicht als Deckkarten empfohlen.": "Les Jetons ne sont pas conseillés comme cartes du deck.",
+  "Ein Teil der Vorlage ist nicht verfügbar oder keine Deckkarte.": "Une partie du modèle est indisponible ou ne va pas dans un deck.",
+  "Kartenfreigabe nicht prüfbar": "La disponibilité de la carte n'a pas pu être vérifiée",
+  "Bereits im Archiv": "Déjà dans l'archive",
+  "Relikt nicht verfügbar": "Relique indisponible",
+  "Signatur / Startdeck": "Signature / deck de départ",
+  "Für diesen Run wurden keine passenden freigegebenen Charakterkarten gefunden.": "Aucune carte de personnage débloquée n'est possible pour cette partie.",
+  "Bei diesem Zufalls-Kartenpool gibt es keine normale Charakterkarten-Liste.": "Cette réserve aléatoire n'a pas de liste normale de cartes de personnage.",
+  "Charakterkarten konnten nicht ermittelt werden: ": "Impossible de trouver les cartes du personnage : ",
+  "Das Deck-Legacy-Archiv hat ein unbekanntes Format.": "L'archive Deck Héritage a un format inconnu.",
+  "Das Deck-Legacy-Archiv ist beschädigt.": "L'archive Deck Héritage est endommagée.",
+  "Das Deck-Legacy-Reliktarchiv ist beschädigt.": "L'archive Reliques Héritage est endommagée.",
+  "Ungültige Karten-ID.": "Numéro de carte non valide.",
+  "Wähle höchstens 5 gültige Karten.": "Choisis jusqu'à 5 cartes valides.",
+  "Aus diesem Run wurden bereits Karten gespeichert.": "Des cartes de cette partie ont déjà été enregistrées.",
+  "Wähle mindestens eine Karte.": "Choisis au moins une carte.",
+  "Eine ausgewählte Karte ist nicht (mehr) verfügbar oder bereits vollständig archiviert.": "Une carte choisie n'est plus disponible ou est déjà archivée au complet.",
+  "Maximal 3 Exemplare derselben Karte im Archiv (auch verschiedene Illustrationen).": "3 exemplaires maximum par carte dans l'archive (illustrations alternatives comprises).",
+  "Eine ausgewählte Startkarte ist nicht im Archiv verfügbar.": "Une carte de départ choisie n'est pas dans l'archive.",
+  "Maximal 3 Exemplare derselben Startkarte.": "3 exemplaires maximum de la même carte de départ.",
+  "Wähle verschiedene gültige Relikte.": "Choisis des reliques différentes et valides.",
+  "Wähle höchstens ein Startrelikt.": "Choisis une seule relique de départ au maximum.",
+  "Wähle höchstens 5 verschiedene Relikte zum Sichern.": "Choisis jusqu'à 5 reliques différentes à archiver.",
+  "Aus diesem Run wurden bereits Relikte gespeichert.": "Des reliques de cette partie ont déjà été enregistrées.",
+  "Wähle mindestens ein Relikt.": "Choisis au moins une relique.",
+  "Ein Relikt fehlt im Run, ist nicht verfügbar oder bereits im Archiv.": "Une relique n'est pas dans la partie, est indisponible ou déjà archivée.",
+  "Ein ausgewähltes Startrelikt ist nicht verfügbar.": "Une relique de départ choisie n'est pas disponible.",
+  "Die Kartenschmiede ist nur im geöffneten Shop nach den Duellbelohnungen verfügbar.": "La Forge n'est ouverte que dans une boutique, après les récompenses du duel.",
+  "Bei diesem Duellanten mit festem oder geliehenem Deck ist der Kartentausch nicht möglich.": "L'échange est impossible pour les duellistes au deck fixe ou emprunté.",
+  "Die geschmiedeten Karten konnten nicht geprüft werden.": "Les cartes fabriquées n'ont pas pu être vérifiées.",
+  "Der Kartenpool ist nicht verfügbar.": "La réserve de cartes n'est pas disponible.",
+  "Die aktuelle Deck-Auswahl muss zuerst korrigiert werden.": "Corrige d'abord ton deck actuel.",
+  "Die Signaturkarten konnten nicht geprüft werden.": "Les cartes signature n'ont pas pu être vérifiées.",
+  "Die gespeicherten Deckplätze konnten nicht geprüft werden.": "Les decks enregistrés n'ont pas pu être vérifiés.",
+  "Bitte aktualisiere zuerst deine gespeicherten Decks.": "Mets d'abord à jour tes decks enregistrés.",
+  "Ein alter Deckplatz verweist auf eine andere Karte. Bitte aktualisiere zuerst das gespeicherte Deck.": "Un ancien deck enregistré contient une autre carte. Mets-le d'abord à jour.",
+  "Die Kartenmodifikationen konnten nicht geprüft werden.": "Les modifications de cartes n'ont pas pu être vérifiées.",
+  "Eine Kartenmodifikation verweist auf eine ungültige Kartenposition.": "Une modification de carte ne correspond à aucune carte.",
+  "Der Kartenpool wurde geändert. Bitte aktualisiere die Schmiede.": "La réserve a changé. Recharge la Forge.",
+  "Wähle eine Menge zwischen eins und drei.": "Choisis une quantité entre un et trois.",
+  "Ungültige Wunschkarte.": "Carte voulue non valide.",
+  "Die Wunschkarte gehört nicht zu diesem Deck oder Charakter oder das Kopienlimit ist erreicht.": "Cette carte n'est pas possible pour ce deck ou ce personnage, ou sa limite d'exemplaires est atteinte.",
+  "Das Kopienlimit würde überschritten.": "La limite d'exemplaires serait dépassée.",
+  "Mindestens eine Opferkarte ist nicht mehr frei verfügbar.": "Au moins une des cartes à donner n'est plus disponible.",
+  "Opfere keine Kopie deiner gewählten Wunschkarte.": "Ne donne pas un exemplaire de la carte que tu veux.",
+  "Der Tausch würde eine geschützte Karte entfernen.": "L'échange retirerait une carte protégée.",
+  "Das aktuelle Deck wurde verändert; der Tausch wird abgebrochen.": "Le deck actuel a changé ; l'échange est annulé.",
+  "Unbekannter Befehl für die Kartenschmiede.": "Commande de Forge inconnue.",
+  "Dieser abgeschlossene Run ist nicht mehr verfügbar.": "Cette partie terminée n'est plus disponible.",
+  "Unbekannter Deck-Legacy-Befehl.": "Commande Deck Héritage inconnue.",
+  "Der Level-Spielstand ist beschädigt.": "La sauvegarde de progression est endommagée.",
+  "Dieser Titel ist noch nicht freigeschaltet.": "Ce titre n'est pas encore débloqué.",
+  "Rogue Ascension: Reliktpool nicht verfügbar (": "Rogue Ascension : réserve de reliques indisponible (",
+  "Wähle genau 6 ungenutzte Kartenexemplare.": "Choisis exactement 6 cartes inutilisées.",
+  "Wähle genau 12 ungenutzte Kartenexemplare.": "Choisis exactement 12 cartes inutilisées.",
+  "Wähle genau 18 ungenutzte Kartenexemplare.": "Choisis exactement 18 cartes inutilisées.",
+  "Deck-Helfer": "Aide au deck",
+  "Automatisch": "Automatique",
+  "Endlos (Tier 4)": "Sans fin (Palier 4)",
+  "Charakterthema": "Thème du personnage",
+  "Endlos – optimiert": "Sans fin – optimisé",
+  "Freie-Duelle-Vorlage": "Modèle de duel libre",
+  "Deckvorlage": "Modèle de deck",
+  "Duellant der Vorlage": "Duelliste du modèle",
+  "Deck aus den Freien Duellen wählen": "Choisir un deck des duels libres",
+  "Vorlage auswählen …": "Choisir un modèle …",
+  "Vorlage zurücksetzen": "Annuler le modèle",
+  "Vorlage im Deck-Helfer wählen": "Choisis un modèle dans l'Aide au deck",
+  "Vorlagenkarten": "Cartes du modèle",
+  "Vollständige Vorlage": "Modèle complet",
+  "Vorlage": "Modèle",
+  "Besitzt du": "Possédées",
+  "Benötigt": "Nécessaires",
+  "Erstellbar": "À fabriquer",
+  "Im Kartenpool vorhanden": "Dans ta réserve",
+  "Vorlage vervollständigen": "Modèle complet",
+  "Die Wunschliste zeigt alle noch fehlenden Vorlagenkarten. Erstelle sie in der Schmiede oder finde sie im Shop.": "La liste de souhaits montre chaque carte manquante du modèle. Fabrique-les à la Forge ou trouve-les en boutique.",
+  "Die benötigten Karten der Vorlage werden direkt übernommen, sobald du sie besitzt. Fehlende Karten findest du in der Wunschliste und in der Schmiede.": "Les cartes du modèle que tu possèdes sont prises en priorité. Les manquantes sont dans la liste de souhaits et à la Forge.",
+  "Die Deckgröße wächst bis zur Vorlage, soweit die Run-Regeln dies erlauben. Bis zum Mindestdeck werden verfügbare Ergänzungen genutzt.": "Le deck proposé grandit vers le modèle, dans les limites de la partie. Des cartes de remplacement servent à atteindre la taille minimum.",
+  "Wähle zuerst im Deck-Helfer eine Vorlage aus den Freien Duellen.": "Choisis d'abord un modèle de duel libre dans l'Aide au deck.",
+  "Fehlende Karten der ausgewählten Vorlage kannst du hier gezielt erstellen. Karten, die du bereits ausreichend besitzt, werden ausgeblendet.": "Fabrique ici les cartes manquantes du modèle choisi. Celles que tu as déjà en nombre suffisant sont masquées.",
+  "Karten der gewählten Deckvorlage sind bei diesem Tausch geschützt.": "Les cartes du modèle choisi sont protégées pendant cet échange.",
+  "Vorlage · Auto-geschützt": "Modèle · protégée",
+  "Diese Deckvorlage ist nicht mehr verfügbar. Wähle eine andere Vorlage.": "Ce modèle de deck n'est plus disponible. Choisis-en un autre.",
+  "Die Vorlage ist größer als das aktuell erlaubte Deck.": "Le modèle dépasse la taille de deck autorisée pour le moment.",
+  "Ein Teil der Vorlage ist nicht installiert.": "Une partie du modèle n'est pas installée.",
+  "Einige Vorlagenkarten sind durch Freigaben oder Kopienlimits nicht vollständig erstellbar.": "Certaines cartes du modèle ne peuvent pas être fabriquées en entier (déblocages ou limites d'exemplaires).",
+  "Keine weiteren Vorlagenkarten erstellbar.": "Plus aucune carte du modèle à fabriquer.",
+  "Nicht erstellbar (Freigabe / Limit)": "Impossible à fabriquer (déblocage / limite)",
+  "Eröffnungsduell": "Duel d'ouverture",
+  "Weltmeisterschaft": "Championnat du monde",
+  "Endlos": "Sans fin",
+  "Erstelle bis zu drei Exemplare einer Wunschkarte aus deinem Deck, Charakter-Kartenangebot oder der gewählten Deckvorlage. Pro Exemplar: sechs ungenutzte Karten. Keine Münzkosten.": "Fabrique jusqu'à trois exemplaires d'une carte de ton deck, de ton personnage ou du modèle choisi. Chaque exemplaire coûte six cartes en trop ; aucune pièce.",
+  "Tier 3 – Referenzdeck": "Palier 3 – deck de référence",
+  "Endlos – Referenzdeck": "Sans fin – deck de référence",
+  "Bevorzugt Karten und Kopien aus dem gewählten Tier-3-Deck. Fehlende Karten werden sinnvoll ersetzt.": "Suit les cartes et quantités du deck de Palier 3 choisi. Les manquantes sont remplacées par des cartes adaptées.",
+  "Bevorzugt Karten und Kopien aus dem eigenständigen Endlos-Deck, mit Fokus auf verlässliche Spielzüge.": "Suit les cartes et quantités du deck Sans fin, en privilégiant les coups fiables.",
+  "Kein eigenes Endlos-Deck vorhanden. Stattdessen werden starke, verlässliche Karten, passende Kombinationen und Relikte priorisiert.": "Aucun deck Sans fin distinct n'est disponible. Les cartes fortes et fiables, les combinaisons et les reliques sont privilégiées.",
+  "Bevorzugt die Signaturkarten, das Thema und passende Unterstützung deiner aktiven Charaktervariante.": "Privilégie les cartes signature, le thème et le soutien adapté à la variante de ton personnage.",
+  "Verbindet die passendste geladene Referenz mit deiner Charaktervariante und dem aktuellen Kartenpool.": "Combine la meilleure référence chargée avec la variante de ton personnage et ta réserve actuelle.",
+  "Referenzkarten im Vorschlag": "Cartes de la référence dans la proposition",
+  "Davon im Kartenpool vorhanden": "Dont disponibles dans ta réserve",
+  "Der Kartenpool kann ähnliche Vorschläge für verschiedene Modi erzwingen. Nicht passende oder unspielbare Karten werden nicht absichtlich gewählt.": "Ta réserve peut donner des propositions proches d'un mode à l'autre. Les cartes inadaptées ou injouables ne sont pas choisies exprès.",
+  "Anzahl im Referenzdeck": "Exemplaires dans la référence",
+  "Blauäugig-Drachen": "Dragons aux Yeux Bleus",
+  "Kombiniere hochstufige Drachen mit Suchern, Wiederbelebung und Karten, die sie ohne zwei Tribute aufs Feld bringen.": "Associe de gros Dragons à des cartes qui les cherchent, les ressuscitent ou les Invoquent sans deux Sacrifices.",
+  "HERO-Fusionsstrategie": "Stratégie Fusion HÉROS",
+  "Spiele HERO-Sucher und Material, das zu tatsächlich verfügbaren Fusionen passt. Bevorzuge einen vollständigen Beschwörungsweg.": "Utilise les cartes qui cherchent des HÉROS et les matériels de tes Fusions. Privilégie les Invocations complètes.",
+  "Dunkler-Magier-Strategie": "Stratégie Magicien Sombre",
+  "Verbinde den Dunklen Magier mit Such-, Beschwörungs- und Kontrollkarten, die ihn ausdrücklich unterstützen.": "Associe Magicien Sombre à des cartes de recherche, d'Invocation et de contrôle qui le soutiennent.",
+  "Deck-Referenz": "Référence du deck",
+  "Referenz: ": "Référence : ",
+  "Kein separates Tier-3-Deck für diesen Charakter geladen.": "Aucun deck de Palier 3 n'est chargé pour ce personnage.",
+  "Kein separates Endlos-Deck für diesen Charakter geladen.": "Aucun deck Sans fin n'est chargé pour ce personnage.",
+  "Übersicht": "Vue d'ensemble",
+  "Deckvorschlag": "Proposition de deck",
+  "Wunschliste": "Liste de souhaits",
+  "Nur Wunschliste": "Souhaits seulement",
+  "Nur Wunschliste ✓": "Souhaits seulement ✓",
+  "Auf der Wunschliste": "Dans ta liste de souhaits",
+  "Ins Deck aufnehmen": "Ajouter au deck",
+  "Empfohlen · bereits im Deck": "Conseillée · déjà dans le deck",
+  "Nicht im empfohlenen Deck": "Pas dans le deck conseillé",
+  "Empfohlene Exemplare: ": "Exemplaires conseillés : ",
+  "Aktuell im Deck: ": "Dans le deck : ",
+  "Noch hinzufügen: ": "À ajouter : ",
+  "Weniger Exemplare empfohlen: ": "Exemplaires en trop : ",
+  "+ Hinzufügen · ✓ Behalten · − nicht empfohlen (Deck-Hilfe)": "+ Ajouter · ✓ Garder · − non conseillée (Aide au deck)",
+  "★ Wunschkarte im Shop oder in der Schmiede · ☆ Booster mit möglichen Wunschkarten": "★ Carte souhaitée en boutique ou à la Forge · ☆ Booster avec des cartes souhaitées possibles",
+  "Mögliche Wunschkarten im Booster (nicht garantiert)": "Cartes souhaitées possibles dans ce booster (sans garantie)",
+  "Diese Karte wird noch gesucht. Beim Tauschen geht dieses Exemplar verloren.": "Tu souhaites encore cette carte. L'échanger retire cet exemplaire.",
+  "Fallen": "Pièges",
+  "Aktuell → Vorschlag": "Actuel → proposé",
+  "Hauptdeck-Limit: ": "Limite du Main Deck : ",
+  "Extra-Deck-Limit: ": "Limite de l'Extra Deck : ",
+  "Karten im Pool: ": "Cartes dans la réserve : ",
+  "Der Vorschlag orientiert sich am kleinsten aktuell legalen Hauptdeck, an Referenzkarten, Signaturen, Charakterthemen und erkennbaren Relikt-Synergien. Keine Garantie für das beste Deck.": "La proposition vise le plus petit Main Deck autorisé, d'après les cartes de référence, les signatures, le thème du personnage et les synergies de reliques. Ce n'est pas forcément le meilleur deck.",
+  "Erkannte Relikt-Themen: ": "Thèmes de reliques reconnus : ",
+  "Karten vergleichen": "Comparer les cartes",
+  "Alle Karten anzeigen": "Afficher toutes les cartes",
+  "Nur Änderungen anzeigen": "Afficher seulement les changements",
+  "Fehlt: ": "Manque : ",
+  "Im Pool: ": "Dans la réserve : ",
+  "Diese Karten fehlen für die Strategie. Sie werden nicht erzeugt oder gekauft. Die angegebenen Booster sind mögliche bekannte Quellen.": "Ces cartes manquent à la stratégie. Elles ne sont ni créées ni achetées. Les boosters indiqués sont des provenances possibles.",
+  "Kein legaler Vorschlag: ": "Aucune proposition autorisée : ",
+  "Änderungen: ": "Changements : ",
+  "Nur die Deckauswahl wird geändert. Alle Karten bleiben im Pool. Möchtest du den Vorschlag wirklich übernehmen?": "Seul le choix du deck va changer. Toutes les cartes restent dans ta réserve. Appliquer la proposition ?",
+  "Deckänderung bestätigen": "Confirmer le changement",
+  "Deck übernehmen": "Appliquer le deck",
+  "Deckvorschlag übernommen.": "Proposition appliquée.",
+  "Deck gespeichert. Die Spielanzeige wird beim nächsten normalen Spielzug aktualisiert.": "Deck enregistré. L'affichage du jeu se mettra à jour à la prochaine action.",
+  "Referenzdeck": "Deck de référence",
+  "Signaturkarte": "Carte signature",
+  "Charakter-Synergie": "Synergie avec le personnage",
+  "Relikt-Synergie": "Synergie avec une relique",
+  "Niedrigstufiges Monster": "Monstre de bas Niveau",
+  "Verfügbare Ergänzung": "Carte de remplacement",
+  "Der Deck-Helfer ist nur zwischen Duellen eines aktiven Solo-Runs verfügbar.": "L'Aide au deck n'est disponible qu'entre les duels d'une partie solo en cours.",
+  "Schließe zuerst die ausstehenden Belohnungen ab.": "Termine d'abord les récompenses en attente.",
+  "Für feste oder geliehene Decks ist der Deck-Helfer nicht verfügbar.": "L'Aide au deck n'est pas disponible avec un deck fixe ou emprunté.",
+  "Der Kartenpool oder die aktuelle Deckauswahl konnte nicht geprüft werden.": "La réserve ou le deck actuel n'a pas pu être vérifié.",
+  "Nicht genug legale Karten im Pool.": "Pas assez de cartes autorisées dans la réserve.",
+  "Unbekannter Deck-Helfer-Befehl.": "Commande d'Aide au deck inconnue.",
+  "Bestätige zuerst die Deckänderung.": "Confirme d'abord le changement de deck.",
+  "Das Deck oder der Run wurde geändert. Bitte aktualisiere den Vorschlag.": "Le deck ou la partie a changé. Recharge la proposition.",
+  "Der Vorschlag kann nicht übernommen werden.": "La proposition ne peut pas être appliquée.",
+  "Monster": "Monstre",
+  "Abbrechen": "Annuler",
+  "Fallenmonster-Kontrolle": "Contrôle Monstres Pièges",
+  "Grabwächter-Kontrolle": "Contrôle Gardien du Tombeau",
+  "Exodia-Strategie": "Stratégie Exodia",
+  "Effektschaden-Kontrolle": "Contrôle par dommages d'effet",
+  "Ritual-Strategie": "Stratégie Rituelle",
+  "Fusions-Strategie": "Stratégie Fusion",
+  "Synchro-Strategie": "Stratégie Synchro",
+  "Xyz-Strategie": "Stratégie Xyz",
+  "Pendel-Strategie": "Stratégie Pendule",
+  "Link-Strategie": "Stratégie Lien",
+  "Charakter-Strategie": "Stratégie du personnage",
+  "Spiele Fallenmonster als Angreifer und Verteidiger. Sichere das Feld mit weiteren Fallen; wenige normale Monster reichen.": "Attaque et défends avec des Monstres Pièges. Protège le Terrain avec d'autres Pièges ; quelques monstres ordinaires suffisent.",
+  "Baue auf Grabwächter, Tal der Toten und passende Kontrolle. Vermeide Karten, die zu stark auf den Friedhof angewiesen sind.": "Construis autour des Gardiens du Tombeau, de Nécrovallée et de cartes de contrôle. Évite de trop dépendre du Cimetière.",
+  "Sammle die fünf Exodia-Teile mit Zieh- und Suchkarten. Nutze Schutz, um Zeit zu gewinnen.": "Trouve les cinq pièces d'Exodia avec des cartes de pioche et de recherche. Gagne du temps avec des protections.",
+  "Verursache Effektschaden und halte gegnerische Angriffe auf. Karten, die nur im Kampf stark sind, haben weniger Priorität.": "Inflige des dommages d'effet et bloque les attaques. Les cartes fortes seulement au combat comptent moins.",
+  "Kombiniere Ritualmonster mit passenden Ritualzaubern, Suchkarten und ausreichend Material.": "Associe des Monstres Rituels à leurs Magies Rituelles, avec de la recherche et assez de matériel.",
+  "Nutze passende Materialien und verfügbare Fusionswege, statt unbeschwörbare Extra-Deck-Monster einzuplanen.": "Utilise des matériels adaptés et tes moyens de Fusion, sans compter sur des monstres que tu ne peux pas Invoquer.",
+  "Kombiniere Empfänger mit anderen Monstern und passenden Stufen. Sichere auch einfache Startzüge.": "Associe des Syntoniseurs à d'autres monstres aux bons Niveaux. Garde des débuts de partie fiables.",
+  "Sammle Monster gleicher Stufe und Möglichkeiten, mehrere Monster zu beschwören.": "Réunis des monstres de même Niveau et des moyens d'en Invoquer plusieurs.",
+  "Kombiniere passende Pendelskalen, Startmonster und Suchkarten.": "Associe de bonnes Échelles Pendule, des cartes de départ et de la recherche.",
+  "Spiele leicht beschwörbare Monster und Extender, die zu den Link-Materialien passen.": "Joue des monstres faciles à Invoquer et qui conviennent à tes matériels Lien.",
+  "Nutze zusammenpassende Charakterkarten, verlässliche Startzüge und Karten gegen gegnerische Bedrohungen.": "Utilise les cartes du personnage qui vont ensemble, des débuts fiables et des réponses aux menaces adverses.",
+  "Schlüsselkarte": "Carte clé",
+  "Passt zur Strategie": "Va avec la stratégie",
+  "Fallenmonster": "Monstre Piège",
+  "Davon Fallenmonster": "Dont Monstres Pièges",
+  "Einfacher Startzug": "Facile à jouer au début",
+  "Suchen und Ziehen": "Recherche et pioche",
+  "Gegnerische Karten stoppen": "Bloque l'adversaire",
+  "Schutz": "Protection",
+  "Beschwörungshilfe": "Aide à l'Invocation",
+  "Passendes Beschwörungsmaterial": "Matériel d'Invocation adapté",
+  "Dir fehlen verlässliche Karten, mit denen du Monster aufs Feld bekommst.": "Il te manque des cartes fiables pour poser des monstres sur le Terrain.",
+  "Dir fehlen passende Fallenmonster. Suche zuerst nach diesen Karten in der Wunschliste.": "Il te manque des Monstres Pièges adaptés. Cherche-les d'abord dans la liste de souhaits.",
+  "Es fehlen Exodia-Teile. Bis dahin brauchst du eine spielbare Ersatzstrategie.": "Il manque des pièces d'Exodia. En attendant, prévois une autre stratégie jouable.",
+  "Es fehlt ein zusammenpassendes Ritualmonster mit Ritualzauber.": "Il manque un Monstre Rituel et sa Magie Rituelle.",
+  "Einige Karten benötigen noch Unterstützung. Der vorhandene Pool lässt nicht immer eine vollständige Strategie zu.": "Certaines cartes manquent encore de soutien. Ta réserve ne permet peut-être pas une stratégie complète.",
+  "Für deine Extra-Deck-Monster ist im Vorschlag kein sicher erkennbarer Beschwörungsweg vorhanden.": "La proposition n'a aucun moyen clair d'Invoquer les monstres de ton Extra Deck.",
+  "Empfehlung": "Conseil",
+  "Änderungen": "Changements",
+  "Empfohlene Strategie": "Stratégie conseillée",
+  "Strategie / Referenz ändern": "Changer de stratégie / référence",
+  "Passende Karten im Deck": "Cartes clés dans ton deck",
+  "Deine vorgeschlagene Deckgröße": "Taille de deck proposée",
+  "Karten hinzufügen": "Cartes à ajouter",
+  "Karten herausnehmen": "Cartes à retirer",
+  "Unveränderte Karten": "Cartes inchangées",
+  "Vorher": "Avant",
+  "Nachher": "Après",
+  "Keine Änderungen nötig.": "Aucun changement nécessaire.",
+  "Weitere Karten ansehen": "Voir toutes les cartes",
+  "Braucht noch Unterstützung": "Manque encore de soutien",
+  "Keine passenden Beschwörungswege erkannt.": "Aucun moyen d'Invocation clair trouvé.",
+  "Aus dem Hauptdeck oder Extra Deck entfernen. Die Karten bleiben im Pool.": "À retirer du Main Deck ou de l'Extra Deck. Les cartes restent dans ta réserve.",
+  "Die Empfehlung ist eine Hilfe – kein garantiert optimales Deck.": "Ce conseil est une aide, pas la garantie du meilleur deck.",
+  "Nicht genügend Karten für einen legalen Vorschlag.": "Pas assez de cartes pour une proposition autorisée.",
+  "Bisheriges Deck": "Deck actuel",
+  "Neues Deck": "Nouveau deck",
+  "Benötigt: ": "Nécessaire : ",
+  "Wichtige Karten": "Cartes clés",
+  "Karten bleiben im Pool.": "Les cartes restent dans ta réserve.",
+  "Extra Deck": "Extra Deck",
+  "Zauberkarten": "Magies",
+  "Fallenkarten": "Pièges",
+  "Monsterkarten": "Monstres",
+  "Ansehen": "Voir",
+  "Toon-Strategie": "Stratégie Toon",
+  "Baue auf Toon-Welt oder Toon-Königreich, Toon-Monster und passende Suchkarten. Ohne die nötige Toon-Unterstützung sind viele Monster schwer spielbar.": "Construis autour de Monde Toon ou Royaume Toon, des Monstres Toon et de cartes de recherche. Beaucoup de ces monstres sont difficiles à jouer sans soutien Toon.",
+  "Weniger passend für diese Strategie": "Moins adaptée à cette stratégie",
+  "Keine bekannte Boosterquelle": "Aucun booster connu ne la contient",
+  "Mod-Kartentexte werden in der verfügbaren Sprache angezeigt.": "Le texte des cartes de mods s'affiche dans la langue disponible.",
+  "Diese Auswahl gibt es nicht mehr.": "Cette sélection n'existe plus.",
+  "Maximal 12 Auswahlen. Lösche zuerst eine.": "12 sélections maximum. Supprimes-en une d'abord.",
+  "Die letzte Auswahl kann nicht gelöscht werden.": "La dernière sélection ne peut pas être supprimée.",
+  "Ungültiger Duellant.": "Duelliste non valide."
 };
 // The game's i18n.js sets the document lang to its active BCP 47 locale.
 // The native preference is only a fallback before the document is initialized.
@@ -476,25 +950,36 @@ function locale() {
   if(!lang)try{lang=localStorage.getItem("ygo-language");}catch(_){}
   return /^de(?:[-_]|$)/i.test(String(lang||"en")) ? "de-DE" : "en-US";
 }
+const french = () => /^fr(?:[-_]|$)/i.test(document.documentElement?.lang || "");
 function t(value) {
-  return locale()==="de-DE"||typeof value!=="string"?value:(EN[value]??value);
+  return locale()==="de-DE"||typeof value!=="string"?value:((french()?FR[value]:undefined)??EN[value]??value);
 }
 function localizeError(value) {
   if(typeof value!=="string"||locale()==="de-DE")return value;
   // The trusted-mod API prefixes/suffixes exceptions with the command name.
   for(const key of Object.keys(EN).filter(k=>k.length>12).sort((a,b)=>b.length-a.length))
-    if(value.includes(key)) value=value.replaceAll(key,EN[key]);
+    if(value.includes(key)) value=value.replaceAll(key,t(key));
   return value;
 }
 const COPY_LIMIT = 3;
 // New strings of this version: German, French or English, by game language.
-const say = (de, fr, en) => locale().startsWith("de") ? de : (document.documentElement.lang || locale()).startsWith("fr") ? fr : en;
+const say = (de, fr, en) => locale().startsWith("de") ? de : french() ? fr : en;
+const colon = () => french() ? "\u00a0: " : ": ";
+const raDeckTitle = () => say("Deck Legacy","Deck Héritage","Deck Legacy"), raRelicTitle = () => say("Relic Legacy","Reliques Héritage","Relic Legacy");
+// The game translates the page on its own, from English. A text already written in French is marked so that it stays as it
+// is; names and texts of cards and relics come from the game and are left to it.
+const OWN = new Set(Object.values(FR).map(text => text.trim()).filter(text => text.length > 1));
+const isOwn = text => french() && typeof text === "string" && (OWN.has(text.trim()) || /[àâçéèêëîïôûùœ’«»]|\u00a0|\b(de|du|des|les|une?|pour|cartes?|reliques?|pièces|victoires?)\b/i.test(text));
 const tierText = (cards, relics) => cards + " " + say("Startkarten", "cartes", "cards") + " · " + relics + " " +
   (relics > 1 ? say("Startrelikte", "reliques", "relics") : say("Startrelikt", "relique", "relic")) + say("", " de départ", " to start");
+const OWN_TAGS = new Set(["p", "button", "small", "option", "span", "label", "div", "h2", "h3"]);
 const el = (tag, cls, text) => {
   const x = document.createElement(tag);
   if (cls) x.className = cls;
-  if (text != null) x.textContent = text;
+  if (text != null) {
+    x.textContent = text;
+    if (!/name|desc|relic-info|detail-text/.test(cls || "") && OWN_TAGS.has(tag) && isOwn(text)) x.setAttribute("data-no-i18n", "");
+  }
   return x;
 };
 const btn = (label, fn, cls = "") => {
@@ -504,7 +989,7 @@ const btn = (label, fn, cls = "") => {
   return x;
 };
 const count = (picks, id) => picks.reduce((n, c) => n + (c === id), 0);
-const formatDate = n => n ? new Date(n * 1000).toLocaleDateString(locale(), {
+const formatDate = n => n ? new Date(n * 1000).toLocaleDateString(french() ? "fr-FR" : locale(), {
   day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
 }) : t("Unbekannt");
 
@@ -803,7 +1288,7 @@ export default function (api) {
     if (host.querySelector(".legacy-card-detail[open]")) return;
     const dialog = el("dialog", "legacy-card-detail");
     dialog.setAttribute("aria-label", t("Kartendetails: ") + row.name);
-    const title = el("h2","",row.name), close = btn(t("Schließen"), () => dialog.close());
+    const title = el("h2","legacy-detail-name",row.name), close = btn(t("Schließen"), () => dialog.close());
     close.autofocus = true;
     const head = el("div", "legacy-detail-head");
     head.append(title, close);
@@ -843,8 +1328,19 @@ export default function (api) {
   }
 
   function open(origin, tab) {
-    api.openPage(tab.startsWith("relic-") ? "relic-archive" : "archive", { origin, tab });
+    // From character select: the selection of the duelist being looked at.
+    const picked = origin === "characters" ? document.querySelector(".roster .portrait.selected")?.getAttribute("data-character") : null;
+    api.openPage(tab.startsWith("relic-") ? "relic-archive" : "archive", { origin, tab, character: picked == null ? "" : characterName(Number(picked)) });
   }
+  // Duelists are remembered by name: mods and game updates change their numbers.
+  const characterName = index => String(api.content?.()?.characters?.[index]?.name || "");
+  function duelists() {
+    const all = api.content?.()?.characters || [], unlocked = api.state?.()?.profile?.unlocked;
+    const names = all.filter((row, i) => row?.name && (!Array.isArray(unlocked) || unlocked.includes(i))).map(row => row.name);
+    return [...new Set(names)];
+  }
+  const setCount = row => row.cards + " " + (row.cards > 1 ? t("Karten") : say("Karte","carte","card")) + " · " + row.relics + " " + (row.relics > 1 ? t("Relikte") : say("Relikt","relique","relic"));
+  const setLabel = row => /^\d+$/.test(row.name) ? say("Auswahl ","Sélection ","Selection ") + row.name : row.name;
 
   // The game translates card and relic names once they are in the page. Read those names back so that sorting and search
   // use what the player sees. Key: page language + English name.
@@ -902,6 +1398,9 @@ export default function (api) {
       const origin = opts.origin || "title";
       let tab = opts.tab || "start";
       let data = null, source = null, select = [], draft = [], relicSelect = [], relicDraft = [], query = "", sortMode = archivePrefs.cardSort, relicSortMode = archivePrefs.relicSort, filter = "all", busy = false, error = "", claimConfirm = false;
+      // Starting selections: the one shown, the duelist the page was opened for, and the changes still to be saved.
+      const forDuelist = typeof opts.character === "string" ? opts.character : "";
+      let setId = null, firstView = true, askDelete = false, saveTimer = 0, saving = Promise.resolve(), pending = new Set(), saveState = "";
       const host = el("div", "legacy-wrap" + (tab.startsWith("relic-") ? " community-relic-wrap" : ""));
       root.replaceChildren(host);
       const isAlive = () => root.isConnected;
@@ -910,12 +1409,129 @@ export default function (api) {
       async function refresh(key = source, reset = false) {
         busy = true; error = ""; claimConfirm=false; draw();
         try {
-          data = await command("view", { source: key });
+          data = await command("view", { source: key, set: setId, ...(firstView && forDuelist ? {character: forDuelist} : {}) });
+          firstView = false; setId = data.set; askDelete = false;
           source = data.source;
           select = []; relicSelect = [];
           if (reset) { draft = [...data.loadout]; relicDraft = [...(data.relic_loadout || [])]; }
         } catch (e) { error = e.message; }
         finally { busy = false; if (isAlive()) draw(); }
+      }
+      // Every change of a starting selection is saved by itself a moment later, also when the page is left right away.
+      function changed() {
+        const kind = relicTab() ? "relic" : "card", id = setId, picks = [...current()];
+        if (nextWrite && nextWrite.of !== kind + id) flush();
+        pending.add(JSON.stringify([kind, id])); saveState = "wait"; paintSaved();
+        clearTimeout(saveTimer);
+        const write = () => saving = saving.then(() => command(kind === "relic" ? "relic-loadout" : "loadout", kind === "relic" ? {relics:picks, set:id} : {cards:picks, set:id}))
+          .then(() => {
+            pending.delete(JSON.stringify([kind, id]));
+            const row = data?.sets?.list.find(r => r.id === id);
+            if (row) row[kind === "relic" ? "relics" : "cards"] = picks.length;
+            if (!pending.size) { saveState = "done"; paintSaved(); }
+          }).catch(e => { saveState = "error"; paintSaved(); notify(localizeError(e.message)); });
+        write.of = kind + id; nextWrite = write;
+        saveTimer = setTimeout(flush, 500);
+      }
+      let nextWrite = null;
+      function flush() {
+        clearTimeout(saveTimer);
+        const write = nextWrite; nextWrite = null;
+        return write ? write() : saving;
+      }
+      function savedText() {
+        return saveState === "wait" ? say("Wird gespeichert …","Enregistrement …","Saving …") : saveState === "error" ? say("Nicht gespeichert","Non enregistré","Not saved") :
+          say("✓ Automatisch gespeichert","✓ Enregistré automatiquement","✓ Saved automatically");
+      }
+      function paintSaved() {
+        const note = host.querySelector(".legacy-saved");
+        if (note) { note.textContent = savedText(); note.classList.toggle("legacy-save-error", saveState === "error"); }
+        const active = host.querySelector(".legacy-set.legacy-active small"), row = data?.sets?.list.find(r => r.id === setId);
+        if (active && row) active.textContent = setCount(relicTab() ? {...row, relics:current().length} : {...row, cards:current().length});
+      }
+      async function setCommand(name, value = {}, show) {
+        if (busy) return;
+        busy = true;
+        try {
+          await flush();
+          const result = await command(name, value);
+          setId = show === "new" ? result.id : show ?? setId;
+        } catch (e) { notify(localizeError(e.message)); }
+        busy = false;
+        if (isAlive()) await refresh(source, true);
+      }
+      async function showSet(id) {
+        if (busy || id === setId) return;
+        busy = true;
+        try { await flush(); } catch (_) {}
+        busy = false; setId = id; query = ""; filter = "all";
+        await refresh(source, true);
+      }
+      function askName(row) {
+        const box = el("dialog", "legacy-card-detail legacy-name-dialog"), input = el("input");
+        input.type = "text"; input.maxLength = 30; input.value = /^\d+$/.test(row.name) ? "" : row.name;
+        input.placeholder = setLabel(row);
+        const title = say("Auswahl umbenennen","Renommer la sélection","Rename selection");
+        input.setAttribute("aria-label", title);
+        const ok = btn(say("Umbenennen","Renommer","Rename"), () => { const name = input.value; box.close(); if (name.trim()) setCommand("set-rename", {id:row.id, name}); }, "legacy-primary");
+        input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); ok.click(); } });
+        const actions = el("div","legacy-set-actions");
+        actions.append(btn(t("Abbrechen"), () => box.close()), ok);
+        // Names one can pick without typing, handy with a controller.
+        const ideas = el("div","legacy-set-actions legacy-name-ideas");
+        for (const idea of [forDuelist, ...Object.entries(data.sets.characters).filter(([,id]) => id === row.id).map(([name]) => name)].filter((name,i,all) => name && all.indexOf(name) === i).slice(0,6))
+          ideas.append(btn(idea, () => { box.close(); setCommand("set-rename", {id:row.id, name:idea}); }));
+        box.append(el("h3","legacy-zone",title), input, ...(ideas.childElementCount ? [ideas] : []), actions);
+        box.addEventListener("close", () => box.remove(), {once:true});
+        host.append(box); box.showModal(); input.focus();
+      }
+      function setsBar() {
+        const store = data.sets, row = store.list.find(r => r.id === setId) || store.list[0], box = el("section","legacy-sets");
+        const line = el("div","legacy-set-row");
+        line.setAttribute("role","group"); line.setAttribute("aria-label",say("Auswahlen","Sélections","Selections"));
+        for (const other of store.list) {
+          const open = btn("", () => showSet(other.id), "legacy-set" + (other.id === row.id ? " legacy-active" : ""));
+          open.setAttribute("aria-pressed", String(other.id === row.id)); open.setAttribute("data-no-i18n","");
+          open.append(el("b","",(other.id === store.active ? "★ " : "") + setLabel(other)), el("small","",setCount(other)));
+          open.disabled = busy; line.append(open);
+        }
+        if (store.list.length < store.max) {
+          const add = btn("＋ " + say("Neu","Nouvelle","New"), () => setCommand("set-new", {}, "new"), "legacy-set legacy-set-new");
+          add.disabled = busy; line.append(add);
+        }
+        box.append(line);
+        const actions = el("div","legacy-set-actions");
+        if (forDuelist) {
+          const own = store.characters[forDuelist] === row.id;
+          const link = btn("", () => setCommand("set-character", {character:forDuelist, id:own ? null : row.id}), own ? "legacy-active" : "legacy-set-link");
+          link.append(el("span","",own ? say("✓ Für ","✓ Utilisée pour ","✓ Used for ") : say("Verwenden für ","Utiliser pour ","Use for ")), el("span","legacy-set-duelist",forDuelist));
+          link.setAttribute("aria-pressed",String(own)); link.disabled = busy; actions.append(link);
+        }
+        const main = btn(row.id === store.active ? say("★ Standardauswahl","★ Par défaut","★ Default") : say("Als Standard","Mettre par défaut","Make default"), () => setCommand("set-default", {id:row.id}));
+        main.disabled = busy || row.id === store.active; actions.append(main);
+        const rename = btn(say("Umbenennen","Renommer","Rename"), () => askName(row)); rename.disabled = busy; actions.append(rename);
+        const copy = btn(say("Duplizieren","Dupliquer","Duplicate"), () => setCommand("set-new", {copy:row.id}, "new")); copy.disabled = busy || store.list.length >= store.max; actions.append(copy);
+        if (store.list.length > 1) {
+          const remove = btn(askDelete ? say("Wirklich löschen?","Vraiment supprimer ?","Really delete?") : say("Löschen","Supprimer","Delete"),
+            () => { if (!askDelete) { askDelete = true; draw(); } else { askDelete = false; const id = row.id; setId = null; nextWrite = null; clearTimeout(saveTimer); setCommand("set-delete", {id}, null); } }, askDelete ? "legacy-danger" : "");
+          remove.disabled = busy; actions.append(remove);
+        }
+        box.append(actions);
+        const people = el("div","legacy-set-actions legacy-set-people"), linked = Object.entries(store.characters).filter(([,id]) => id === row.id).map(([name]) => name);
+        people.append(el("span","legacy-muted",say("Duellanten: ","Duellistes\u00a0: ","Duelists: ")));
+        for (const name of linked) {
+          const chip = btn("", () => setCommand("set-character", {character:name, id:null}), "legacy-set-person");
+          chip.append(el("span","legacy-set-duelist",name), el("span",""," ✕"));
+          chip.setAttribute("aria-label", name + " ✕"); chip.disabled = busy; people.append(chip);
+        }
+        const pick = el("select"); pick.setAttribute("aria-label",say("Duellant hinzufügen","Ajouter un duelliste","Add a duelist"));
+        pick.append(el("option","",say("Duellant hinzufügen …","Ajouter un duelliste …","Add a duelist …")));
+        for (const name of duelists().filter(name => store.characters[name] !== row.id)) { const o = el("option","",name); o.value = name; pick.append(o); }
+        pick.disabled = busy;
+        pick.addEventListener("change", () => { if (pick.selectedIndex > 0) setCommand("set-character", {character:pick.value, id:row.id}); });
+        people.append(pick); box.append(people);
+        box.append(el("p","legacy-muted legacy-set-hint",say("★ gilt für alle Duellanten ohne eigene Auswahl.","★ sert à tous les duellistes qui n'ont pas leur propre sélection.","★ is used by every duelist without a selection of their own.")));
+        return box;
       }
       function changeTab(next) {
         if (busy) return;
@@ -960,6 +1576,7 @@ export default function (api) {
           const i = picks.lastIndexOf(row.id);
           if (i !== -1) picks.splice(i, 1);
         }
+        if (!savingTab()) changed();
         // Keep scroll position when a row's controls are redrawn.
         const scroll = root.scrollTop;
         draw(); root.scrollTop = scroll;
@@ -1119,16 +1736,17 @@ export default function (api) {
       function draw() {
         if (!isAlive()) return;
         host.replaceChildren();
+        host.classList.toggle("community-relic-wrap", relicTab());
         const head = el("div", "legacy-head");
         const title = el("div", "legacy-title");
         title.append(el("h2", "", relicTab() ? "Relic Legacy" : "Deck Legacy"), el("p", "legacy-muted",
           data ? data.archive.reduce((s, r) => s + r.count, 0) + t(" Karten · ") + (data.relic_archive || []).length + t(" Relikte dauerhaft gespeichert") : t("Dein Archiv bleibt erhalten.")));
         const back = btn(origin === "ending" ? t("Zurück zum Run-Ende") : origin === "characters" ? t("Zurück zu den Duellanten") : t("Hauptmenü"),
-          () => api.go(origin === "ending" && ["complete","gameover"].includes(api.state()?.run?.stage) ? "ending" : origin === "characters" ? "characters" : "title"));
+          () => void flush() || api.go(origin === "ending" && ["complete","gameover"].includes(api.state()?.run?.stage) ? "ending" : origin === "characters" ? "characters" : "title"));
         head.append(title, back);
         host.append(head);
         const tabs = el("div", "legacy-tabs");
-        for (const [id,label] of [["save",t("Karten sichern")],["start",t("Startkarten wählen")],["relic-save",t("Relikte sichern")],["relic-start",t("Startrelikte wählen")]].filter(([id]) => id.startsWith("relic-") === relicTab())) {
+        for (const [id,label] of [["save",t("Karten sichern")],["relic-save",t("Relikte sichern")],["start",t("Startkarten wählen")],["relic-start",t("Startrelikte wählen")]]) {
           const b = btn(label, () => changeTab(id), tab === id ? "legacy-active" : "");
           b.setAttribute("aria-pressed", String(tab === id)); b.disabled = busy;
           tabs.append(b);
@@ -1187,9 +1805,10 @@ export default function (api) {
           host.append(el("p","legacy-muted legacy-level-limits", say("Level ","Niveau ","Level ") + lim.level + say(": ","\u00a0: ",": ") + tierText(lim.startCards, lim.startRelics) +
             (lim.next ? say(". Ab Level ",". Au niveau ",". At level ") + lim.next.level + say(": ","\u00a0: ",": ") + tierText(lim.next.cards, lim.next.relics) : "") + "."));
         }
+        if (!saving) host.append(setsBar());
         const picks = current(), toolbar = el("div", "legacy-toolbar");
         const tally = el("strong","",picks.length + " / " + cap() + " " + itemName());
-        const reset = btn(t("Auswahl leeren"), () => { picks.length = 0; claimConfirm=false; draw(); }); reset.disabled = busy || !picks.length;
+        const reset = btn(t("Auswahl leeren"), () => { picks.length = 0; claimConfirm=false; if (!saving) changed(); draw(); }); reset.disabled = busy || !picks.length;
         const save = btn(saving&&claimConfirm?t("Archivierung bestätigen"):relic ? (saving ? t("Relikte dauerhaft sichern") : t("Startrelikte übernehmen")) : (saving ? t("Karten dauerhaft sichern") : t("Startkarten übernehmen")), commit, "legacy-primary");
         save.disabled = busy || (saving && !picks.length);
         toolbar.append(tally);
@@ -1198,7 +1817,12 @@ export default function (api) {
           all.disabled = busy || picks.length >= cap();
           toolbar.append(all);
         }
-        toolbar.append(reset, save); host.append(toolbar);
+        if (saving) toolbar.append(reset, save);
+        else {
+          const note = el("span","legacy-saved" + (saveState === "error" ? " legacy-save-error" : ""),savedText());
+          note.setAttribute("role","status"); note.setAttribute("data-no-i18n",""); toolbar.append(note, reset);
+        }
+        host.append(toolbar);
         if(saving&&claimConfirm){
           host.append(el("p","helper-confirm-text",t("Die Auswahl ist endgültig. Aus diesem Run kannst du danach keine weiteren Karten bzw. Relikte dieser Kategorie sichern.")),
             btn(t("Abbrechen"),()=>{claimConfirm=false;draw();}));
@@ -1241,7 +1865,7 @@ export default function (api) {
       root.replaceChildren(host);
       let data=null,busy=false,error="",receipt=null,target=null,picks=[],quantity=1,step="target",targetMode="deck",sourceMode="",missingOnly=false,includeOther=false,standardOnly=false;
       let wishOnly=false,wishLookup=new Map();
-      const receiptText=()=>receipt?(receipt.made>1?receipt.made+" × ":"")+receipt.name+t(" erhalten! ")+receipt.paid+t(" Karten eingetauscht."):"";
+      const receiptText=()=>receipt?(receipt.made>1?receipt.made+" × ":"")+shownName(receipt)+t(" erhalten! ")+receipt.paid+t(" Karten eingetauscht."):"";
       let anchor=null,targetTiles=new Map();
       const search={deck:"",character:"",template:"",payment:""};
       const sort={deck:"name-asc",character:"fit",template:"name-asc",payment:"name-asc"};
@@ -1370,7 +1994,7 @@ export default function (api) {
           receipt={made,name:localizedCard(result.card,localizedCatalog()).name,paid:result.paid};
           // After a successful trade, never leave the old selection submit-able.
           succeeded=true;data=null;target=null;picks=[];quantity=1;step="target";
-          api.toast(receiptText());
+          learnNames([receipt.name]).catch(()=>{}).then(()=>{if(receipt)api.toast(receiptText());});
           try{await refreshGame();}catch(e){api.toast(t("Tausch gespeichert. Spielanzeige wird beim nächsten normalen Spielzug aktualisiert."));}
           data=await command("card-forge-view",forgeArgs());
           await loadWishes();
@@ -1415,7 +2039,7 @@ export default function (api) {
         pic.disabled=busy;pic.setAttribute("aria-label",row.name+t(" ansehen"));setCardArt(pic,row);
         const name=el("div","legacy-name",row.name);
         const info=el("small","legacy-muted",step==="target"?
-          targetMode==="template"?t("Besitzt du")+": "+row.owned+"/"+row.reference+" · "+t("Fehlt: ")+row.missing+" · "+maxQuantity(row)+t(" erstellbar"):
+          targetMode==="template"?t("Besitzt du")+colon()+row.owned+"/"+row.reference+" · "+t("Fehlt: ")+row.missing+" · "+maxQuantity(row)+t(" erstellbar"):
           row.inDeck+t(" im Deck · ")+row.count+"/"+row.copyLimit+t(" im Pool · ")+maxQuantity(row)+t(" erstellbar"):
           row.count+t(" frei zum Tauschen"));
         const detail=btn("Details",()=>showCard(host,row,detail),"legacy-detail-button");
@@ -1462,7 +2086,10 @@ export default function (api) {
       function draw(){
         if(!alive())return;
         targetTiles.clear();host.replaceChildren();pageHeader(host,t("Kartenschmiede"),origin,opts,busy);
-        if(receipt)host.append(el("p","ascension-reward",receiptText()));
+        if(receipt){
+          const line=el("p","ascension-reward");
+          line.append(el("span","forge-name",(receipt.made>1?receipt.made+" × ":"")+receipt.name),el("span","",t(" erhalten! ")+receipt.paid+t(" Karten eingetauscht.")));host.append(line);
+        }
         if(error)host.append(el("p","legacy-error",localizeError(error)),btn(t("Neu laden"),load));
         if(busy)host.append(el("p","legacy-muted",t("Bitte warten …")));
         if(!data)return;
@@ -1477,7 +2104,9 @@ export default function (api) {
         const selected=desired();
         const tools=el("div","legacy-toolbar forge-toolbar");
         const label=el("strong","",t("Opferkarten: ")+picks.length+" / "+cost());
-        const prize=el("span","forge-target-label",selected?t("Wunschkarte: ")+(quantity>1?quantity+" × ":"")+localizedCard(selected,localizedCatalog()).name:t("Noch keine Wunschkarte"));
+        const prize=selected?el("span","forge-target-label"):el("span","forge-target-label",t("Noch keine Wunschkarte"));
+        // The card name stays apart, so that the game can still translate it.
+        if(selected)prize.append(el("span","",t("Wunschkarte: ")+(quantity>1?quantity+" × ":"")),el("span","forge-name",localizedCard(selected,localizedCatalog()).name));
         const reset=btn(t("Opfer leeren"),()=>{picks=[];redraw();});reset.disabled=busy||!picks.length;
         const exchange=btn(cost()+t(" Karten verbindlich tauschen"),trade,"legacy-primary");
         exchange.disabled=busy||!selected||quantity>maxQuantity(selected)||picks.length!==cost()||!enough();
@@ -1523,7 +2152,7 @@ export default function (api) {
             }
             host.append(el("h3","legacy-zone",templateLabel(data.activeTemplate)),
               el("p","legacy-muted",t("Fehlende Karten der ausgewählten Vorlage kannst du hier gezielt erstellen. Karten, die du bereits ausreichend besitzt, werden ausgeblendet.")),
-              el("p","legacy-muted",t("Fehlt: ")+data.templateMissing+" · "+t("Erstellbar")+": "+data.templateCraftable));
+              el("p","legacy-muted",t("Fehlt: ")+data.templateMissing+" · "+t("Erstellbar")+colon()+data.templateCraftable));
             if(!templateRows().length){host.append(el("p","legacy-empty",t(data.templateRandomPool?"Bei diesem Zufalls-Kartenpool können keine normalen Vorlagenkarten erstellt werden.":"Keine weiteren Vorlagenkarten erstellbar.")));return;}
           }else if(targetMode==="character"){
             host.append(el("h3","legacy-zone",t(data.character_name)||t("Charakterkarten")),
@@ -1556,7 +2185,7 @@ export default function (api) {
             const rows=new Map(data.fodder.map(r=>[r.id,r]));
             for(const id of new Set(picks)){
               const r=rows.get(id);
-              if(r)picked.append(el("span","forge-pick-chip",count(picks,id)+" × "+r.name));
+              if(r)picked.append(el("span","forge-pick-chip forge-name",count(picks,id)+" × "+r.name));
             }
             host.append(picked);
           }
@@ -1658,7 +2287,10 @@ export default function (api) {
         host.append(table,el("p","legacy-muted",t("Die Belohnungen werden zusätzlich zum normalen Duelllohn automatisch vergeben. Wenn kein passendes Relikt verfügbar ist, erhältst du stattdessen 250 Münzen je Relikt.")));
         if(data.milestones?.length){
           host.append(el("h3","legacy-zone",t("Erhaltene Bonusbelohnungen")));
-          for(const m of [...data.milestones].reverse())host.append(el("p","ascension-reward",m.wins+t(" Siege · ")+[m.coins?m.coins+t(" Münzen"):"",...(m.relics||[]).map(r=>r.name)].filter(Boolean).join(" + ")));
+          for(const m of [...data.milestones].reverse()){
+            const line=el("p","ascension-reward");line.append(el("span","",m.wins+t(" Siege · ")+(m.coins?m.coins+t(" Münzen"):"")));
+            (m.relics||[]).forEach((r,i)=>line.append(el("span","",m.coins||i?" + ":""),el("span","relic-name",r.name)));host.append(line);
+          }
         }
       }
       followGameLanguage(host,draw);
@@ -1666,8 +2298,8 @@ export default function (api) {
     }
   });
 
-  const rankNames={1:["Anwärter","Initiate","◇"],5:["Pfadfinder","Pathfinder","✦"],10:["Veteran","Veteran","✧"],20:["Strategie-Meister","Master Strategist","◆"],30:["Duell-Champion","Duel Champion","✪"],40:["Legendenwächter","Legend Guardian","✵"],50:["Meister der Ascension","Ascension Master","✹"]};
-  const rankName=l=>(rankNames[l]||rankNames[1])[locale()==="de-DE"?0:1];
+  const rankNames={1:["Anwärter","Initiate","◇","Initié"],5:["Pfadfinder","Pathfinder","✦","Éclaireur"],10:["Veteran","Veteran","✧","Vétéran"],20:["Strategie-Meister","Master Strategist","◆","Maître stratège"],30:["Duell-Champion","Duel Champion","✪","Champion de duel"],40:["Legendenwächter","Legend Guardian","✵","Gardien des légendes"],50:["Meister der Ascension","Ascension Master","✹","Maître de l'Ascension"]};
+  const rankName=l=>(rankNames[l]||rankNames[1])[locale()==="de-DE"?0:french()?3:1];
   api.page({
     id:"progression",title:"Duelist Progression",music:"title",
     render(root,page){
@@ -1688,7 +2320,7 @@ export default function (api) {
         const hero=el("section","community-level-hero");
         const emblem=el("div","community-emblem",(rankNames[data.title]||rankNames[1])[2]);
         const profile=el("div","community-level-profile");
-        profile.append(el("h3","",t("Aktiver Titel")+": "+rankName(data.title)),el("strong","community-level-number","Level "+data.level+" / "+data.max_level));
+        profile.append(el("h3","",t("Aktiver Titel")+colon()+rankName(data.title)),el("strong","community-level-number",say("Level ","Niveau ","Level ")+data.level+" / "+data.max_level));
         const progress=el("div","community-level-progress");progress.setAttribute("role","progressbar");
         progress.setAttribute("aria-label",t("Fortschritt zum nächsten Level"));progress.setAttribute("aria-valuemin","0");progress.setAttribute("aria-valuemax",String(data.needed||1));progress.setAttribute("aria-valuenow",String(data.needed?Math.min(data.into_level,data.needed):1));
         const fill=el("div","community-level-fill");fill.style.width=(data.needed?Math.min(100,data.into_level/data.needed*100):100)+"%";progress.append(fill);
@@ -1702,7 +2334,7 @@ export default function (api) {
         const ranks=el("div","ascension-milestones");
         for(const r of data.titles){
           const tile=el("div","ascension-milestone"+(r.unlocked?" ascension-done":""));
-          tile.append(el("strong","",(rankNames[r.level]||rankNames[1])[2]+"  "+rankName(r.level)),el("span","", "Level "+r.level),el("small","legacy-muted",tierText(r.cards,r.relics)));
+          tile.append(el("strong","",(rankNames[r.level]||rankNames[1])[2]+"  "+rankName(r.level)),el("span","", say("Level ","Niveau ","Level ")+r.level),el("small","legacy-muted",tierText(r.cards,r.relics)));
           const equip=btn(data.title===r.level?t("Ausgerüstet"):r.unlocked?t("Titel wählen"):t("Gesperrt"),()=>load(r.level));
           equip.disabled=busy||!r.unlocked||data.title===r.level;tile.append(equip);ranks.append(tile);
         }
@@ -1782,7 +2414,7 @@ export default function (api) {
           const detail=btn(card.name,()=>showCard(host,card,detail),"helper-card-name");
           detail.setAttribute("aria-label",card.name+t(" Kartentext ansehen"));
           info.append(detail,el("small","legacy-muted",[row.extra?"Extra Deck":t(row.kind),...(row.reasons||[]).map(t)].join(" · ")));
-          if(row.templateCopies>0)info.append(el("small","legacy-muted",t("Anzahl im Referenzdeck")+": "+row.templateCopies));
+          if(row.templateCopies>0)info.append(el("small","legacy-muted",t("Anzahl im Referenzdeck")+colon()+row.templateCopies));
           if(row.dependency&&mode!=="wish"){
             info.append(el("small","helper-minus",t("Braucht noch Unterstützung")));
             if(row.missingConditions?.length)info.append(el("small","legacy-muted",row.missingConditions.map(t).join(" · ")));
@@ -1790,7 +2422,7 @@ export default function (api) {
           else if(mode==="change"&&row.current>row.recommended)info.append(el("small","helper-minus",t("Weniger passend für diese Strategie")));
           if(mode==="wish")info.append(el("small","forge-card-source",row.sources?.length?row.sources.map(t).join(" · "):t("Keine bekannte Boosterquelle")));
           if((mode==="wish"||mode==="template")&&row.missing>0&&row.craftable!==undefined){
-            info.append(el("small",row.craftable?"helper-plus":"helper-minus",row.craftable?t("Erstellbar")+": "+row.craftable:t("Nicht erstellbar (Freigabe / Limit)")));
+            info.append(el("small",row.craftable?"helper-plus":"helper-minus",row.craftable?t("Erstellbar")+colon()+row.craftable:t("Nicht erstellbar (Freigabe / Limit)")));
           }
           const counts=el("div","helper-card-counts");
           if(mode==="template"){
@@ -1843,7 +2475,7 @@ export default function (api) {
           advanced.append(charLabel,selector);
           if(data.activeTemplate){
             advanced.append(el("strong","",templateLabel(data.activeTemplate)),
-              el("small","legacy-muted",t("Im Kartenpool vorhanden")+": "+data.templateOwned+" / "+data.templateTotal),
+              el("small","legacy-muted",t("Im Kartenpool vorhanden")+colon()+data.templateOwned+" / "+data.templateTotal),
               el("p","legacy-muted",t("Die benötigten Karten der Vorlage werden direkt übernommen, sobald du sie besitzt. Fehlende Karten findest du in der Wunschliste und in der Schmiede.")));
           }else advanced.append(el("p","legacy-muted",t("Deck aus den Freien Duellen wählen")+" · "+t(modeTips[reference==="auto"?"auto":data.source]||modeTips.theme)));
         }else{
@@ -1854,7 +2486,7 @@ export default function (api) {
           select.disabled=busy;select.addEventListener("change",()=>chooseReference(select.value));
           const selector=el("label","helper-reference");selector.append(el("span","",t("Deck-Referenz")),select);
           advanced.append(selector,el("small","legacy-muted",t("Referenz: ")+t(labels[data.source]||labels.theme)),el("p","legacy-muted",t(modeTips[reference==="auto"?"auto":data.source]||modeTips.theme)));
-          if(Number(data.referenceTotal)>0)advanced.append(el("small","legacy-muted",t("Referenzkarten im Vorschlag")+": "+data.referenceMatched+" / "+data.referenceTotal+" · "+t("Davon im Kartenpool vorhanden")+": "+data.referenceAvailable));
+          if(Number(data.referenceTotal)>0)advanced.append(el("small","legacy-muted",t("Referenzkarten im Vorschlag")+colon()+data.referenceMatched+" / "+data.referenceTotal+" · "+t("Davon im Kartenpool vorhanden")+colon()+data.referenceAvailable));
         }
         if(data.activeTemplate&&api.state?.()?.run?.stage==="shop"){
           const forge=btn(t("Vorlage vervollständigen"),()=>api.openPage("card-forge",{origin:"shop"}));
@@ -1884,7 +2516,7 @@ export default function (api) {
           }
           host.append(stats);
           if(data.deferredExtra?.length){
-            const deferred=el("p","legacy-muted",t("Zurückgestellte Extra-Deck-Karten")+": "+data.deferredExtra.map(displayName).join(", "));
+            const deferred=el("p","legacy-muted",t("Zurückgestellte Extra-Deck-Karten")+colon()+data.deferredExtra.map(displayName).join(", "));
             host.append(deferred);
           }
           if(data.warnings?.length){
@@ -1893,7 +2525,7 @@ export default function (api) {
             host.append(notices);
           }
           const summary=el("div","helper-change-summary");
-          summary.append(el("span","helper-plus",t("Karten hinzufügen")+": "+data.added),el("span","helper-minus",t("Karten herausnehmen")+": "+data.removed));
+          summary.append(el("span","helper-plus",t("Karten hinzufügen")+colon()+data.added),el("span","helper-minus",t("Karten herausnehmen")+colon()+data.removed));
           host.append(summary);
           const keyCards=(data.rows||[]).filter(r=>r.recommended>0&&!r.extra).slice(0,6);
           if(keyCards.length){
@@ -1955,6 +2587,33 @@ export default function (api) {
   const app=document.querySelector("#app");
   if(app){
     const noticed=new Set();
+    let quickSets=null,quickBusy=false;
+    const pickedDuelist=()=>{const i=app.querySelector(".roster .portrait.selected")?.getAttribute("data-character");return i==null?"":characterName(Number(i));};
+    // Above the start button: the selection this run begins with. One press moves on to the next one and keeps it for
+    // the duelist being looked at.
+    async function nextSet(){
+      const store=quickSets,name=pickedDuelist();
+      if(!store||!name||quickBusy)return;
+      const at=store.list.findIndex(r=>r.id===(store.characters[name]??store.active)),next=store.list[(at+1)%store.list.length];
+      quickBusy=true;
+      try{quickSets=(await command("set-character",{character:name,id:next.id})).sets;}catch(e){api.toast(localizeError(e.message));}
+      quickBusy=false;paintQuick();
+    }
+    function paintQuick(){
+      const start=app.querySelector(".duelist-selection > .start-run");
+      let quick=app.querySelector(".ra-community-quick-set");
+      const name=pickedDuelist();
+      if(!start||!name||!quickSets||quickSets.list.length<2){quick?.remove();return;}
+      if(!quick){
+        quick=btn("",nextSet,"ra-community-quick-set");quick.setAttribute("data-no-i18n","");
+        quick.append(el("span"),el("b"),el("small"),el("i","","⟳"));start.before(quick);
+      }
+      const own=quickSets.characters[name],row=quickSets.list.find(r=>r.id===(own??quickSets.active));
+      const count=setCount(row);
+      const parts=[say("Auswahl","Sélection","Selection"),(own==null?"★ ":"")+setLabel(row),count],full=parts[0]+": "+parts[1]+" · "+count;
+      // Written only when it changes: this runs from an observer of the same page.
+      if(quick.title!==full){quick.title=full;quick.setAttribute("aria-label",full);parts.forEach((text,i)=>{quick.children[i].textContent=text;});}
+    }
     function mount(){
       scheduleShopMarkers();
       scheduleDeckMarkers();
@@ -1981,20 +2640,23 @@ export default function (api) {
           group.append(button);
         }
         if(screen==="characters"){
-          entry("ra-community-deck-start",t("Startkarten"),"Deck Legacy · "+t("Startkarten"),()=>open("characters","start"));
-          entry("ra-community-relic-start",t("Startrelikt"),"Relic Legacy · "+t("Startrelikt"),()=>open("characters","relic-start"));
+          quickSets=null;
+          command("sets").then(r=>{quickSets=r.sets;paintQuick();}).catch(()=>{});
+          const start=say("Startauswahl","Départ","Starting picks");
+          entry("ra-community-deck-start",start,t("Startkarten")+" · "+t("Startrelikte wählen"),()=>open("characters","start"));
         }else{
           if(ending){
-            entry("ra-community-deck-end","Deck Legacy · "+t("Karten sichern"),"Deck Legacy · "+t("Karten sichern"),()=>open("ending","save"));
-            entry("ra-community-relic-end","Relic Legacy · "+t("Relikte sichern"),"Relic Legacy · "+t("Relikte sichern"),()=>open("ending","relic-save"));
+            entry("ra-community-deck-end",raDeckTitle()+" · "+t("Karten sichern"),raDeckTitle()+" · "+t("Karten sichern"),()=>open("ending","save"));
+            entry("ra-community-relic-end",raRelicTitle()+" · "+t("Relikte sichern"),raRelicTitle()+" · "+t("Relikte sichern"),()=>open("ending","relic-save"));
           }
           if(screen==="shop"&&helperReady)entry("ra-community-forge-entry",locale()==="de-DE"?"Schmiede":"Forge",t("Kartenschmiede"),()=>api.openPage("card-forge",{origin:screen}));
-          if(!ending&&helperReady)entry("ra-community-helper-entry",locale()==="de-DE"?"Deck-Hilfe":"Deck help",t("Deck-Helfer"),()=>api.openPage("deck-helper",{origin:screen}));
-          entry("ra-community-streak-entry",ending?t("Siegesserie"):locale()==="de-DE"?"Siegesserie":"Streak",t("Siegesserie"),()=>api.openPage("ascension",{origin:screen}));
-          entry("ra-community-level-entry","Level",t("Duellanten-Fortschritt"),()=>api.openPage("progression",{origin:screen}));
+          if(!ending&&helperReady)entry("ra-community-helper-entry",say("Deck-Hilfe","Aide deck","Deck help"),t("Deck-Helfer"),()=>api.openPage("deck-helper",{origin:screen}));
+          entry("ra-community-streak-entry",ending?t("Siegesserie"):say("Siegesserie","Série","Streak"),t("Siegesserie"),()=>api.openPage("ascension",{origin:screen}));
+          entry("ra-community-level-entry",say("Level","Niveau","Level"),t("Duellanten-Fortschritt"),()=>api.openPage("progression",{origin:screen}));
         }
         parent.prepend(group);
       }
+      if(screen==="characters")paintQuick();
       if(!available)return;
       if(run.ra_community_relics_skipped?.length){
         const marker=String(run.started_at)+":skipped-start-relic";
@@ -2007,7 +2669,7 @@ export default function (api) {
         const m=run.ra_community_streak?.milestones?.at(-1),last=run.ra_community_xp_last;
         if(m){
           const marker=String(run.started_at)+":streak:"+m.wins;
-          if(!noticed.has(marker)){noticed.add(marker);api.toast(t("Siegesserie")+": "+m.wins+t(" Siege! ")+[m.coins?m.coins+t(" Münzen"):"",...(m.relics||[]).map(r=>r.name)].filter(Boolean).join(" + "));}
+          if(!noticed.has(marker)){noticed.add(marker);learnNames((m.relics||[]).map(r=>r.name)).catch(()=>{}).then(()=>api.toast(t("Siegesserie")+colon()+m.wins+t(" Siege! ")+[m.coins?m.coins+t(" Münzen"):"",...(m.relics||[]).map(shownName)].filter(Boolean).join(" + ")));}
         }
         if(last&&last.level>last.previous){
           const marker=String(run.started_at)+":level:"+last.level;
