@@ -30,7 +30,7 @@ You can also download the ZIP and pick it with **Install a mod…** in the same 
 
 ## Credits
 
-Rogue Ascension was originally made by **BaeR**. This updated version is published with the author's permission.
+Rogue Ascension was originally made by **BaeR**.
 Fan project, not affiliated with Konami or the game's developers.
 
 ---
@@ -60,5 +60,5 @@ Chaque mod fonctionne seul, sauf le Pont, qui a besoin de Rogue Ascension et d'E
 
 ## Crédits
 
-Rogue Ascension a été créé à l'origine par **BaeR**. Cette version mise à jour est publiée avec l'accord de l'auteur.
+Rogue Ascension a été créé à l'origine par **BaeR**.
 Projet de fan, sans lien avec Konami ni avec les développeurs du jeu.
