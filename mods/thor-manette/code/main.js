@@ -473,7 +473,7 @@ export default function (api) {
     const simple = counter.length === 2 ? rest.length === 2 : rest.length <= 1;
     const picked = rest[0]?.getAttribute("aria-pressed") === "true";
     return {
-      simple, look: look.at(-1) || null,
+      simple, counter: counter.length === 2, look: look.at(-1) || null,
       plus: counter.length === 2 ? counter[1] : picked ? null : rest[0] || null,
       minus: counter.length === 2 ? counter[0] : picked ? rest[0] : null,
     };
@@ -524,6 +524,10 @@ export default function (api) {
     if (to) {
       goTo(to);
       if (!top.includes(to)) reveal(to);
+    } else if (dy) {
+      // Plus rien à choisir dans ce sens : la page défile, pour lire le texte.
+      const page = $("#app .mod-page-screen .scroll");
+      page?.scrollBy({ top: dy * Math.round(page.clientHeight * 0.3), behavior: "smooth" });
     }
     return true;
   }
@@ -559,8 +563,10 @@ export default function (api) {
     // Même place, même carte : son nom peut avoir été traduit entre-temps.
     const after = $$(TILE);
     if (id && after.length === before.length && after[at] !== before[at] && after[at].dataset.padId) after[at].dataset.padId = id;
+    // Un choix qui change d'étape (Forge) montre d'autres cartes : on repart de la première.
+    else if (after.length !== before.length) untouched = true;
   };
-  const primary = () => $$("#app .mod-page-screen .legacy-primary").find(usable);
+  const primary = () => $$("#app .mod-page-screen .legacy-primary").find((el) => usable(el) && !tileOf(el));
   function pageScheme() {
     const tile = tileOf(focused()), own = tile?.dataset.padId ? tileButtons(tile) : null, map = {};
     if ($$("#app .mod-page-screen .legacy-chip").length > 1) Object.assign(map, { [L1]: () => turn(".legacy-chip", -1), [R1]: () => turn(".legacy-chip", 1) });
@@ -579,14 +585,30 @@ export default function (api) {
     const tile = tileOf(focused()), own = tile?.dataset.padId ? tileButtons(tile) : null, el = focused();
     const many = (selector) => $$("#app .mod-page-screen " + selector).length > 1;
     return [
-      own ? (own.plus ? ["a", own.plus.disabled ? say("Maximum atteint", "Maximum reached") : say("Ajouter", "Add")] : !own.minus && own.look && ["a", say("Détails", "Details")]) : ["a", say("Choisir", "Select")],
+      own ? (own.plus ? ["a", own.plus.disabled ? say("Maximum atteint", "Maximum reached") : own.counter ? say("Ajouter", "Add") : say("Choisir", "Choose")] : !own.minus && own.look && ["a", say("Détails", "Details")]) : ["a", say("Choisir", "Select")],
       own?.minus && !own.minus.disabled && ["y", say("Retirer", "Remove")],
       own?.look && (own.plus || own.minus) && ["x", say("Détails", "Details")],
       many(".legacy-chip") && [["lb", "rb"], say("Filtre", "Filter")],
       many(".legacy-tabs button") && [["lt", "rt"], say("Onglet", "Tab")],
-      primary() && ["start", primary() === el ? say("Confirmer", "Confirm") : say("Enregistrer", "Save")],
+      primary() && ["start", primary() === el ? say("Confirmer", "Confirm") : say("Valider", "Done")],
       ["b", say("Retour", "Back")],
     ].filter(Boolean);
+  }
+
+  // Écrans à cartes du jeu : la sélection part de la première carte, pas de la barre de recherche ou des filtres.
+  const FIRST = { collection: ".scroll [data-inspect],[data-inspect]", draft: "[data-pick]" };
+  let entered = "", fresh = false;
+  function cardStart() {
+    const name = screen();
+    if (name !== entered) {
+      entered = name;
+      fresh = name in FIRST;
+    }
+    if (!fresh || travel || dialog() || $(".lesson-coach") || !root.classList.contains("pad-active")) return;
+    const first = $$("#app :is(" + FIRST[name] + ")").find((el) => usable(el) && el.checkVisibility());
+    if (!first) return;
+    fresh = false;
+    if (first !== focused()) goTo(first);
   }
 
   const KEYS = { [UP]: [0, -1], [DOWN]: [0, 1], [LEFT]: [-1, 0], [RIGHT]: [1, 0] };
@@ -777,6 +799,7 @@ export default function (api) {
       if (options.buttons) keepOnCards();
     } else current = null;
     if (options.pages && inModPage() && !dialog()) pageStart();
+    if (options.buttons) cardStart();
     let now = scheme();
     if (writing && (!writing.isConnected || (focused() && focused() !== writing))) stopWriting();
     if (options.keyboard && writing) now = { ...now, [B]: stopWriting, [A]: () => {} };

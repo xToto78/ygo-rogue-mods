@@ -177,3 +177,7 @@
 /* Pages de Rogue Ascension : la carte choisie entière, et de la marge quand la liste défile. */
 :root.thor-mode .mod-page-screen :is([data-pad-id], button, select, input) { scroll-margin: 14px 0; }
 :root.thor-mode .mod-page-screen [data-pad-id]:focus { outline: none; }
+/* Forge et aide au deck : la barre d'outils reste collée en haut ; une carte ne se range jamais dessous. */
+:root.thor-mode .mod-page-screen .legacy-wrap:has(.forge-toolbar) [data-pad-id] { scroll-margin-top: 84px; }
+/* Le bouton de chaîne flottant gênait la lecture des fenêtres, et la sélection tombait dessus. L2 garde son rôle en duel. */
+:root.thor-mode.pad-active :is(dialog[open] .floating-chain-control, body:has(dialog[open]) > :is(.floating-chain-control, #rd-muted)) { visibility: hidden !important; pointer-events: none !important; }
