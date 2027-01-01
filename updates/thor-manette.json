@@ -1,13 +1,10 @@
 {
-  "version": "1.3.1",
-  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/thor-manette-1.3.1.zip",
+  "version": "1.3.2",
+  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/thor-manette-1.3.2.zip",
   "notes": [
-    "Écran du bas : la carte ou la relique choisie s'affiche partout (boutique, Collection, Deck Héritage, reliques, Forge).",
-    "Les descriptions ne s'affichent plus sur l'écran du haut quand l'écran du bas est allumé.",
-    "En duel, l'écran du bas explique la question posée : la carte, son effet et ce qui vient de se passer.",
-    "Un dos de carte remplace les images que l'écran du bas n'a pas.",
-    "Le bouton du bas devient Passer, Fin du tour, Choisir ou Ajouter selon le moment.",
-    "Boutique : un article = un seul arrêt. X verrouille une relique ou met un booster en favori (X maintenu : détails), R3 bannit, avec confirmation."
+    "Écran du bas zoomé ou coupé : maintenir L3 une seconde le réaffiche à la bonne taille.",
+    "Boutique : les titres ont une ombre douce, plus facile à lire.",
+    "Choix de l'adversaire : « Révéler ? » se répond avec A ou B, et le curseur suit les colonnes sans sauter les reliques."
   ],
-  "sha256": "8675182200ade682fcfc58ff5298cbe0a3b1479e00413379c2f07387953a80a4"
+  "sha256": "8ed695bb7a6541d2e0ec170ec370410232ace4d9e76ec64b75389f5fb64b4375"
 }

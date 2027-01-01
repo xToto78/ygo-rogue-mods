@@ -184,3 +184,11 @@
 
 /* La description s'affiche sur l'écran du bas : la bulle du haut reste lisible pour le mod, mais ne se voit plus. */
 :root.thor-no-tips :is(.mouse-details,.route-relic-hover) { opacity: 0 !important; pointer-events: none !important; }
+
+/* Titres de la boutique : l'ombre du jeu, dure et décalée, faisait comme un second texte derrière le premier. */
+:root.thor-mode .shop-layout h3, :root.thor-mode .shop-layout h3 > span {
+  -webkit-text-stroke: 0 !important; text-shadow: 0 1px 3px #000c, 0 0 6px #0009 !important;
+}
+/* « Vider les favoris » débordait sur le premier booster. */
+:root.thor-mode .shop-layout h3 .fav-clear { min-height: 0 !important; height: 18px !important; padding: 0 9px !important; font-size: 10px !important; line-height: 1 !important; vertical-align: middle; text-shadow: none !important; -webkit-text-stroke: 0 !important; }
+.thor-relay { position: fixed; z-index: 2147482000; width: 4px; height: 4px; min-width: 0; min-height: 0; padding: 0; border: 0; opacity: .02; }

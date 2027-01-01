@@ -1,15 +1,8 @@
 {
-  "version": "1.7.1",
-  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/rogue-ascension-community-1.7.1.zip",
+  "version": "1.7.2",
+  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/rogue-ascension-community-1.7.2.zip",
   "notes": [
-    "Recherche de cartes comme dans la Collection : type, Attribut, Niveau, ATK/DEF, effets, cartes enregistrées. Dans Deck Héritage et dans la Forge.",
-    "Reliques normales, fusionnées et obscures séparées, avec un effet par ligne.",
-    "Les reliques fusionnées montrent leur Matériel Fusion, et les autres la fusion qu'elles permettent.",
-    "Les reliques obscures séparent l'avantage (vert) et le défaut (rouge).",
-    "Bouton Détails pour voir une relique en grand, avec l'effet de chaque matériel.",
-    "Boutique : la Forge est un vrai bouton à côté de « Modifier le deck », et le reste est rangé derrière une étoile près du barème. La barre du haut est dégagée.",
-    "Éditeur de deck et choix de l'adversaire : des icônes comme celles du jeu.",
-    "Choix du duelliste : la sélection de départ se voit et se change juste au-dessus de « Commencer la partie »."
+    "Boutique : le repère des cartes souhaitées ne passe plus sous l'étoile des boosters favoris."
   ],
-  "sha256": "931fc8bdd66010b2726a9c5e3d7802b8669371b548a4f82ee4549ed52fd24ded"
+  "sha256": "639e98fafdbebdb91c6e937bf361ad3e97fb7cf8a23f5c7c6a43369e73d61b7c"
 }

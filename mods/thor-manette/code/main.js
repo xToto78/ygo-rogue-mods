@@ -60,19 +60,64 @@ export default function (api) {
     if (!usable(el)) return false;
     if (travel) travel.el.removeAttribute("data-pad-hold");
     if (el === focused()) return true;
-    el.setAttribute("data-pad-hold", "");
-    travel = { el, frames: 0 };
+    // Aller d'un élément à celui qui le contient : le jeu trouve que la sélection y est déjà et ne bouge pas. Un relais
+    // minuscule, posé au milieu de la destination, la fait sortir d'abord.
+    travel?.relay?.remove();
+    let relay = null;
+    if (focused() && el.contains(focused())) {
+      const r = el.getBoundingClientRect();
+      relay = document.createElement("button");
+      relay.type = "button";
+      relay.className = "thor-relay";
+      relay.setAttribute("aria-hidden", "true");
+      relay.style.left = r.left + r.width / 2 + "px";
+      relay.style.top = r.top + r.height / 2 + "px";
+      (dialog() || document.body).append(relay);
+    }
+    (relay || el).setAttribute("data-pad-hold", "");
+    travel = { el, relay, frames: 0 };
     return true;
   }
   function travelStep() {
     if (!travel) return false;
-    const done = travel.el.hasAttribute("data-pad-focus") || !travel.el.isConnected || ++travel.frames > 14;
+    if (travel.relay && (travel.relay.hasAttribute("data-pad-focus") || travel.frames > 8)) {
+      travel.el.setAttribute("data-pad-hold", "");
+      travel.relay.removeAttribute("data-pad-hold");
+      travel.gone = travel.relay;
+      travel.relay = null;
+    }
+    const done = travel.el.hasAttribute("data-pad-focus") || !travel.el.isConnected || ++travel.frames > 18;
     if (done) {
       travel.el.removeAttribute("data-pad-hold");
+      travel.relay?.remove();
+      travel.gone?.remove();
       travel = null;
     }
     return !done;
   }
+
+  // Le jeu ferme et recrée la fenêtre du bas quand on éteint puis rallume les écrans doubles : elle repart à la bonne taille.
+  const REOPEN = "thor-reopen-bottom";
+  function reopenBottom() {
+    const native = window.RogueDualNative;
+    try {
+      if (!native?.enabled?.()) return;
+      localStorage.setItem(REOPEN, "1"); // si le jeu se ferme entre les deux, l'écran se rallume au prochain lancement
+      native.setEnabled(false);
+      setTimeout(finishReopen, 700);
+      api.toast?.(say("Écran du bas réaffiché", "Bottom screen reopened"));
+    } catch (error) {
+      console.warn("[Mode Thor]", error);
+    }
+  }
+  function finishReopen() {
+    try {
+      if (localStorage.getItem(REOPEN) !== "1") return;
+      window.RogueDualNative?.setEnabled(true);
+      localStorage.removeItem(REOPEN);
+    } catch {}
+  }
+  finishReopen();
 
   // ---- Duel ----
   const cards = (selector) => $$("#app .duel " + selector).filter(usable);
@@ -329,6 +374,64 @@ export default function (api) {
     return goTo($$('[data-do="start"]', list[at < 0 ? 0 : (at + way + list.length) % list.length]).find(usable));
   }
 
+  // Chaque ligne a les mêmes colonnes : révéler (ou le duelliste), bonus, relique, booster, combat. Haut et bas gardent la
+  // colonne ; gauche et droite passent par toutes, la relique comprise (elle est dessinée dans le bonus).
+  const COLUMNS = [["hero", ".encounter-hero"], ["relic", ".route-relic-chip"], ["bonus", ".shop-category"], ["pack", ".encounter-pack"], ["fight", '[data-do="start"]']];
+  const columnOf = (el) => COLUMNS.find(([, selector]) => el.closest(selector))?.[0] || "other";
+  const routeRows = () => $$("#app .routes .opponent").filter(usable);
+  const routeCells = (row) =>
+    $$("button,a[href],[role='button'],[data-do]", row).filter((el) => usable(el) && getComputedStyle(el).pointerEvents !== "none")
+      .filter((el, i, all) => !all.some((other) => other !== el && other.contains(el) && !other.matches(".shop-category")))
+      .sort((a, b) => routeX(a) - routeX(b));
+  // Le bonus compte par son côté gauche : son milieu tombe sous la relique qu'il contient.
+  const routeX = (el) => (el.matches(".shop-category") ? box(el).left : middle(el));
+  // « Révéler pour 10 pièces ? » : la réponse se donne aux boutons.
+  function revealing() {
+    const yes = $$("#app .routes .reveal-answers .reveal-yes").find(usable);
+    return yes ? { yes, no: $(".reveal-no", yes.parentElement), row: yes.closest(".opponent") } : null;
+  }
+  function answerReveal(el) {
+    const index = routeRows().indexOf(el.closest(".opponent"));
+    el.click();
+    let tries = 0;
+    const back = setInterval(() => {
+      if (++tries > 12 || screen() !== "routes" || dialog()) return clearInterval(back);
+      const row = routeRows()[index];
+      if (!row || revealing()) return;
+      // « Révéler » après une annulation, le bonus de boutique une fois l'adversaire connu.
+      const first = routeCells(row)[0];
+      if (first === focused()) clearInterval(back);
+      else if (!travel) goTo(first);
+    }, 120);
+  }
+  function routesMove(dx, dy) {
+    const from = here(), ask = revealing();
+    if (!from) return false;
+    if (ask) return goTo(from === ask.yes ? ask.no : ask.yes) || true;
+    const list = routeRows(), row = from.closest(".opponent"), at = list.indexOf(row);
+    if (at < 0) {
+      const head = $$("#app :is(button,a[href],[role='button'])").filter((el) => usable(el) && !el.closest(".opponent,.thor-help"));
+      const to = dx ? across(head, from, dx) : along(head, from, dy, middle(from)) || (dy > 0 && list[0] && closest(routeCells(list[0]), middle(from)));
+      if (to) goTo(to);
+      return true;
+    }
+    const cells = routeCells(row), cell = cells.includes(from) ? from : cells.filter((el) => el.contains(from)).at(-1) || from;
+    let to;
+    if (dx) to = cells[cells.indexOf(cell) + dx];
+    else if (list[at + dy]) {
+      const next = routeCells(list[at + dy]), kind = columnOf(cell);
+      to = next.find((el) => columnOf(el) === kind) || next.reduce((a, b) => (Math.abs(routeX(b) - routeX(cell)) < Math.abs(routeX(a) - routeX(cell)) ? b : a));
+    } else if (dy < 0) {
+      const head = $$("#app :is(button,a[href],[role='button'])").filter((el) => usable(el) && !el.closest(".opponent,.thor-help"));
+      to = head.length ? closest(head, middle(cell)) : null;
+    }
+    if (to) {
+      goTo(to);
+      to.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    return true;
+  }
+
   // ---- Traduction des boutons. Rend la liste des boutons que le jeu doit voir appuyés. ----
   let queue = []; // boutons à rendre au jeu, un appui par élément
   const tap = (button) => queue.push(button);
@@ -365,7 +468,11 @@ export default function (api) {
       if (own.sure) map[B] = () => shopPress(own.ban);
       return map;
     },
-    routes: () => ({
+    routes: () => revealing() ? {
+      [A]: () => { const ask = revealing(); if (ask) answerReveal(focused() === ask.no ? ask.no : ask.yes); },
+      [B]: () => { const ask = revealing(); if (ask) answerReveal(ask.no); },
+      [X]: () => {}, [Y]: () => {}, [L1]: () => {}, [R1]: () => {}, [START]: () => {},
+    } : ({
       [L1]: () => jumpOpponent(-1),
       [R1]: () => jumpOpponent(1),
       [START]: () => {
@@ -736,6 +843,7 @@ export default function (api) {
     if (inDuel() && !dialog()) return duelMove(...way);
     if (options.pages && inModPage() && !dialog()) return pageMove(...way);
     if (screen() === "shop" && !dialog() && $("#app .shop-layout")) return shopMove(...way);
+    if (screen() === "routes" && !dialog() && $("#app .routes .opponent")) return routesMove(...way);
     if (OWN_WAY.has(screen()) && !dialog()) return false;
     return stepBack(way) || inList(way);
   }
@@ -836,7 +944,7 @@ export default function (api) {
 
   // ---- Lecture de la manette ----
   const original = navigator.getGamepads.bind(navigator);
-  let holding = null, stamp = -1, cached = [], before = [], owned = new Set(), sending = null, settled = null;
+  let l3Since = 0, holding = null, stamp = -1, cached = [], before = [], owned = new Set(), sending = null, settled = null;
   const isOn = (button) => !!button && (button.pressed || button.value > 0.5);
   function read() {
     const list = [...original()];
@@ -851,6 +959,13 @@ export default function (api) {
       if (!value) settled[i] = true;
       return value && settled[i];
     });
+    // L3 maintenu : rouvrir l'écran du bas, quand Android l'affiche zoomé ou coupé.
+    if (!down[L3]) l3Since = 0;
+    else if (!l3Since) l3Since = performance.now();
+    else if (l3Since > 0 && performance.now() - l3Since > 900) {
+      l3Since = -1;
+      reopenBottom();
+    }
     const out = [...down];
     const stick = [0, 1].map((i) => pad.axes[i] || 0);
     let wake = false;
@@ -863,6 +978,8 @@ export default function (api) {
     } else current = null;
     if (options.pages && inModPage() && !dialog()) pageStart();
     if (options.buttons) cardStart();
+    const reveal = options.buttons && awake && screen() === "routes" && !dialog() && revealing();
+    if (reveal && !travel && focused() !== reveal.yes && focused() !== reveal.no) goTo(reveal.yes);
     let now = scheme();
     if (writing && (!writing.isConnected || (focused() && focused() !== writing))) stopWriting();
     if (options.keyboard && writing) now = { ...now, [B]: stopWriting, [A]: () => {} };
@@ -1024,7 +1141,7 @@ export default function (api) {
       ["start", say("Duel suivant", "Next duel")], !own?.keep && ["select", "Options"],
     ].filter(Boolean);
   }
-  const routesHelp = () => [
+  const routesHelp = () => revealing() ? [["a", focused() === revealing().no ? say("Annuler", "Cancel") : say("Révéler", "Reveal")], ["b", say("Annuler", "Cancel")]] : [
     ["a", say("Choisir", "Select")], ["b", say("Retour", "Back")], [["lb", "rb"], say("Adversaire", "Opponent")],
     ["start", say("Combattre", "Fight")], ["select", "Options"],
   ];

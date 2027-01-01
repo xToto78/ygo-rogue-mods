@@ -2,13 +2,20 @@
   "format": 1,
   "id": "rogue-ascension-community",
   "name": "Rogue Ascension – Community Edition (perso)",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "author": "Rogue Ascension",
   "description": "Deck Legacy · Relic Legacy · Card Forge · Victory Streak · Duelist Progression · Deck Builder Helper. Français / English / Deutsch. Solo runs only.",
   "separateSave": true,
   "requires": [],
   "loadAfter": [],
   "changelog": [
+    {
+      "version": "1.7.2",
+      "date": "2027-01-01",
+      "notes": [
+        "Boutique : le repère des cartes souhaitées ne passe plus sous l'étoile des boosters favoris."
+      ]
+    },
     {
       "version": "1.7.1",
       "date": "2027-01-01",

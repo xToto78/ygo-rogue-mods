@@ -338,3 +338,5 @@ html:not(.pad-active) .legacy-wrap :is(button,select,input):focus-visible {outli
 .ra-card-search .search-fields > [name=match] {grid-column:1 / -1}
 .ra-shop-menu {display:inline-grid;place-items:center;padding:0}
 .ra-shop-menu .ra-icon svg {width:17px;height:17px}
+/* The four corners of a booster are the game's (price, favourite, marked cards, tick box): below the favourite star. */
+.shop-product .ra-wish-shop-mark.ra-wish-pack {top:46px;right:8px;bottom:auto;left:auto}
