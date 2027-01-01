@@ -257,3 +257,11 @@ html:not(.pad-active) .legacy-wrap :is(button,select,input):focus-visible {outli
   .legacy-wrap {max-width:min(1560px,92vw);width:100%}
   .legacy-wrap > .legacy-muted {max-width:110ch}
 }
+/* What a relic does and which deck it suits. */
+.legacy-relic-tags {display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 0}
+.legacy-tag {--tag:#9fb0c8;padding:2px 8px;border:1px solid var(--tag);border-radius:99px;color:var(--tag);font-size:11px;line-height:1.35}
+.legacy-tag:first-child {background:var(--tag);color:#12141d;font-weight:700}
+.legacy-tag-summon {--tag:#c9a6ff}.legacy-tag-cards {--tag:#8fd0ff}.legacy-tag-grave {--tag:#a9b6a0}.legacy-tag-attack {--tag:#ff9a7a}
+.legacy-tag-burn {--tag:#ffb454}.legacy-tag-control {--tag:#ff8fb4}.legacy-tag-defense {--tag:#8fe3d0}.legacy-tag-life {--tag:#8fe39a}
+.legacy-tag-money {--tag:#f0cf7d}.legacy-tag-change {--tag:#b7c4ff}.legacy-tag-board {--tag:#d9c2a3}.legacy-tag-class {--tag:#d98cff;border-style:dashed}
+.legacy-relic-deck {margin:6px 0 0;font-size:12.5px}

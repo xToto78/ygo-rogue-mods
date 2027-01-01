@@ -1354,12 +1354,15 @@ export default function (api) {
     probe.setAttribute("aria-hidden","true"); probe.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden";
     for (const name of missing) probe.append(el("div","",name));
     document.body.append(probe);
-    let changed = false;
+    let changed = false, before = 0;
     try {
       // Usually translated right away; names still loading get up to about a second.
       for (let i = 0; i < 8; i++) {
         await new Promise(done => setTimeout(done, i ? 150 : 30));
-        if (/^en/i.test(document.documentElement.lang || "en") || [...probe.children].some((e,n) => e.textContent !== missing[n])) break;
+        if (/^en/i.test(document.documentElement.lang || "en")) break;
+        // Done once something is translated and nothing more has come in since the last look.
+        const done = [...probe.children].filter((e,n) => e.textContent !== missing[n]).length;
+        if (done && done === before) break; before = done;
       }
       [...probe.children].forEach((e,n) => { const text = e.textContent.trim(); shownNames.set(keys[n], text || missing[n]); if (text && text !== missing[n]) changed = true; });
     } finally { probe.remove(); }
@@ -1367,14 +1370,15 @@ export default function (api) {
   }
   // Sorting of the archive pages, remembered on this device.
   const PREFS = "ra-community-archive-sort";
-  const archivePrefs = {cardSort:"name-asc", relicSort:"name-asc"};
+  const archivePrefs = {cardSort:"name-asc", relicSort:"name-asc", relicGroup:"kind"};
   const SORTS = {
     cardSort: () => [["name-asc",say("Name A–Z","Nom A–Z","Name A–Z")],["name-desc",say("Name Z–A","Nom Z–A","Name Z–A")],
       ["level-desc",say("Stufe/Rang/Link: hoch zuerst","Niveau/Rang/Lien : élevé d'abord","Level/Rank/Link: high first")],["level-asc",say("Stufe/Rang/Link: niedrig zuerst","Niveau/Rang/Lien : bas d'abord","Level/Rank/Link: low first")],
       ["atk-desc",say("ATK: hoch zuerst","ATK : élevée d'abord","ATK: high first")],
       ["count-desc",say("Anzahl: viele zuerst","Exemplaires : plus d'abord","Copies: most first")],["count-asc",say("Anzahl: wenige zuerst","Exemplaires : moins d'abord","Copies: fewest first")]],
     relicSort: () => [["name-asc",say("Name A–Z","Nom A–Z","Name A–Z")],["name-desc",say("Name Z–A","Nom Z–A","Name Z–A")],
-      ["price-desc",say("Preis: hoch zuerst","Prix : élevé d'abord","Price: high first")],["price-asc",say("Preis: niedrig zuerst","Prix : bas d'abord","Price: low first")]]
+      ["price-desc",say("Preis: hoch zuerst","Prix : élevé d'abord","Price: high first")],["price-asc",say("Preis: niedrig zuerst","Prix : bas d'abord","Price: low first")]],
+    relicGroup: () => [["kind",say("Wirkung","Effet","Effect")],["deck",say("Passendes Deck","Deck visé","Deck it suits")],["class",say("Normal, fusioniert, Schatten","Normales, fusionnées, obscures","Normal, fused, shadow")]]
   };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS) || "{}");
@@ -1389,6 +1393,89 @@ export default function (api) {
   const cardZone = row => row.zone || (row.extra ? "extra" : "other");
   const relicZone = row => row.shadow ? "shadow" : row.fused === true ? "fused" : "normal";
 
+  // --- What a relic does ---------------------------------------------------------------------------------------------
+  // The game files most relics under "other". Their English rules text is regular enough to read two things from it: what
+  // the relic does (several answers possible, the first one leads) and which deck it is meant for.
+  const RELIC_KINDS = () => [
+    ["summon",say("Beschwörung","Invocation","Summoning")],["cards",say("Ziehen & Suchen","Pioche et recherche","Draw & search")],
+    ["grave",say("Friedhof","Cimetière","Graveyard")],["attack",say("Angriff","Attaque","Attack")],
+    ["burn",say("Effektschaden","Dégâts directs","Effect damage")],["control",say("Gegner stören","Gêner l'adversaire","Disrupt opponent")],
+    ["defense",say("Schutz","Protection","Protection")],["life",say("Life Points","Points de vie","Life Points")],
+    ["money",say("Münzen, Shop & Belohnungen","Pièces, boutique et récompenses","Coins, shop & rewards")],["change",say("Typ, Attribut, Stufe","Type, Attribut, Niveau","Type, Attribute, Level")],
+    ["board",say("Ausrüsten & Bewegen","Équiper et déplacer","Equip & move")],["other",say("Sonderregeln & Sonstige","Règles spéciales et autres","Special rules & other")]];
+  const KIND_RULES = [
+    ["money", /\b(?:earn|gain|get|refund|receive|lose|costs?)\b[^.]{0,60}\b(?:coins?|rerolls?)\b|\bcoins? (?:back|more)\b|\brerolls?\b|\bshops?\b|\bprices?\b|\bcheaper\b|\bdiscount|\bboosters?\b|\bpacks?\b|\bcard pool\b|\bcoins?\b|\bwhen you buy\b|\bpurchased?\b|\b(?:shadow|regular) relics?\b|\bas a single\b|\brewards?\b|\bcopies of (?:that|the purchased) monster/],
+    ["burn", /\binflicts? (?:an additional |an extra |that much |the same |half |\d+ (?:\w+ )?|[^.]{0,40}?)damage\b(?! to you\b)(?! by battle)|\bincrease (?:that|the|this)[^.]{0,20} damage\b|\bincrease effect damage\b|\bopponent takes? [^.]{0,20}\d+ damage/],
+    ["cards", /\bdraws? (?:\d|a|1|that|until|cards|an|up|the|one|two)\b|\badd (?:up to )?(?:\d+|a|an|it|that|one|them|the)\b(?:(?! from (?:your|either|the|their) (?:GY|Graveyard|banish))[^.;])*\b(?:hand)\b|\bexcavate|\blook at the top|\bopening hand\b|\bstart(?:ing)? hand\b|\b(?:extra|additional) cards?\b|\bSet [^.]{0,80}\bfrom your Deck\b|\bdraw phase\b/],
+    ["grave", /\b(?:add|return|shuffle|place|set|special summon|attach|equip|banish|summon)\b[^.;]{0,140}\bfrom (?:your|either|the|their) (?:GY|Graveyard|hand or GY|Deck or GY|hand, Deck,? (?:or|and\/or) GY)|\bsend [^.;]{0,90}\bfrom your (?:Deck|hand|Extra Deck)[^.;]{0,30}\bto (?:the|your) GY|\b(?:sent|goes) to the GY|\breturn [^.;]{0,60}banished/],
+    ["summon", /\b(?:special|normal|tribute|fusion|synchro|xyz|link|ritual|pendulum|flip) summon\b|\bsummon (?:\d|it|that|a|1)\b|\b(?:additional|extra|second) normal summon|\bwithout tribut|\b(?:as|for) (?:material|the tribute)|\btribute summon|\btokens?\b|\bas (?:a |1 |one |\w+ )?(?:substitute )?material|\bunaffected by|\bnormal set\b/],
+    ["attack", /\bgains?\b[^.;]{0,40}\b(?:ATK|attack)\b|\b(?:increase|double|raise)[^.;]{0,50}\bATK\b|\bATK (?:becomes|is)\b|\bpiercing\b|\battacks? (?:directly|twice|again|an additional|all)|\b(?:second|additional|extra|third) (?:attack|time)|\bmake [^.]{0,30}attacks?\b|\bcan attack\b|\bbattle damage your opponent takes\b|\b(?:\d+|more) ATK\b|\bbattle damage\b[^.;]{0,40}\b(?:doubled|increase)|\b(?:double|increase)[^.;]{0,40}battle damage/],
+    ["control", /\b(?:destroy|negate|banish|return|change|take control|send|switch|move|set|shuffle|target|apply)\b[^.;]{0,110}\b(?:opponent|on the field|either field|opponent's)\b|\bnegate\b|\bopponent[^.;]{0,60}\b(?:cannot|must|loses|lose|discard|can only|skips?)\b|\bdestroy (?:1|that|it|all|the|up)\b|\bloses? \d+ (?:ATK|DEF|ATK\/DEF)|\b(?:reveal|look at)[^.;]{0,40}opponent|\bchange (?:1|that|it|its|the|any)[^.;]{0,90}\bposition\b|\battacker loses/],
+    ["defense", /\b(?:cannot|not|can't) be (?:destroyed|targeted|affected|banished|negated)|\bprevent\b|\breduce[^.;]{0,50}\bdamage|\btake no\b|\b(?:half|halve)[^.;]{0,40}damage|\bdamage[^.;]{0,40}\b(?:halved|0|half|reduced)|\bprotect|\bgains?\b[^.;]{0,20}\bDEF\b|\binstead of (?:being )?destroy|\bnot destroyed|\b(?:becomes?|is) 0\b|\bsurvive|\bend the battle phase|\bno damage|\bcannot be (?:reduced|attacked)|\bare halved|\bchange the attack target|\bredirect|\buntil (?:the|your next) (?:end phase|standby phase)[^.]{0,12}instead|\b(?:to the hand|end phase|being destroyed|equip card to the GY|to your hand) instead\b|\bnone of those/],
+    ["life", /\b(?:gain|recover|restore|heal)s?\b[^.;]{0,50}\b(?:LP|life points)\b|\bhealing\b|\bstart[^.;]{0,40}\bLP\b|\brecover\b|\byour LP becomes?\b|\bLP\b[^.;]{0,20}\bincrease/],
+    ["change", /\bbecomes? (?:that|the|a|an|level|1|2|3|4|5|6|7|8|9|LIGHT|DARK|FIRE|WATER|WIND|EARTH|\w+ monsters?)\b|\balso treated as\b|\btreated as\b|\b(?:increase|reduce|change|lower|raise|lowers)[^.;]{0,60}\b(?:level|rank|attribute|type|name|scale)s?\b|\btakes the name\b|\btreat\b|\bmake the (?:level|attack target)|\bcan make the level|\balso has?\b|\bdeclare 1 attribute/],
+    ["board", /\bequip\b|\bmove\b|\bswitch its location|\bpendulum zone\b|\bplace [^.;]{0,90}\b(?:zone|field|counters?|hand|deck)\b|\bset (?:\d|it|that|1)\b|\breturn [^.;]{0,90}\bto (?:the|your) hand\b|\bbanish [^.;]{0,60}\byou control\b|\bcounters?\b/],
+  ];
+  const TYPES = ["Divine-Beast","Winged Beast","Beast-Warrior","Sea Serpent","Spellcaster","Warrior","Dragon","Zombie","Machine","Fiend","Fairy","Insect","Dinosaur","Reptile","Aqua","Fish","Pyro","Thunder","Rock","Plant","Psychic","Wyrm","Cyberse","Illusion","Beast"];
+  const METHODS = ["Fusion","Synchro","Xyz","Link","Ritual","Pendulum","Tribute","Normal Monster","Union","Gemini","Spirit","Toon","Flip","Equip","Field Spell","Counter Trap","Continuous Trap","Tuner","Token"];
+  const relicReadings = new Map();
+  // Drops what only says when a relic works ("If you Special Summon …:") or what it forbids, and keeps what it does.
+  function relicEffects(text) {
+    return text.replace(/[“”]/g,'"').split(/(?<=[.!?])\s+|\n+|●/).map(line => {
+      let rest = line.replace(/\([^)]*\)/g," ").trim();
+      if (/^(?:for the rest of|you cannot|neither player|it cannot|they cannot|but |this turn, you cannot|for this effect|count )/i.test(rest)) return "";
+      if (/^during your next/i.test(rest)) return "";
+      const cut = rest.match(/^(?:[^:]*\b(?:if|when|while|after|during|at the|each time|the first time|once per|start)\b[^:]{0,260}):\s*(.+)$/i);
+      if (cut) rest = cut[1];
+      for (let i = 0; i < 4; i++) {
+        const next = rest.replace(/^(?:once (?:per|each) [^,]{0,30},|(?:then,? )?(?:also,? )?(?:the (?:first|second) time|each time|if|when|whenever|after|while|during|at the|on victory|until|instead,? if)\b[^,]{0,220},)\s*/i,"");
+        if (next === rest) break; rest = next;
+      }
+      return rest.replace(/\bbut (?:it |they |you )?(?:cannot|negate)[^.]*|,? and if you do,? you cannot[^.]*|\bto pay a cost\b/gi," ");
+    }).filter(Boolean);
+  }
+  function relicReading(row) {
+    const key = row.id + "|" + (row.description || "").length;
+    if (relicReadings.has(key)) return relicReadings.get(key);
+    const text = row.description || "", lines = relicEffects(text), found = [];
+    for (const line of lines) {
+      const hits = [];
+      for (const [kind,rule] of KIND_RULES) {
+        const hit = line.match(new RegExp(rule.source,"i"));
+        if (hit && !found.includes(kind)) hits.push([hit.index,kind]);
+      }
+      // From the GY comes before the plain summon or search it is made of.
+      hits.sort((a,b) => a[0] - b[0]);
+      const g = hits.findIndex(h => h[1] === "grave"), near = hits.findIndex(h => h[1] === "summon" || h[1] === "cards");
+      if (g > 0 && near >= 0 && near < g && hits[g][0] - hits[near][0] < 6) hits.splice(near,0,hits.splice(g,1)[0]);
+      for (const [,kind] of hits) if (!found.includes(kind)) found.push(kind);
+    }
+    if (!found.length && new RegExp(KIND_RULES[0][1].source,"i").test(text)) found.push("money");
+    if (!found.length) found.push("other");
+    // Moving a card around is mostly the way to something else: the other use leads.
+    if (found.length > 1 && found[0] === "board") found.push(found.shift());
+    const clean = text.replace(/[“”]/g,'"').replace(/’/g,"'"), decks = [], add = (kind,name) => { if (!decks.some(d => d[1] === name)) decks.push([kind,name]); };
+    for (const m of clean.matchAll(/"([^"]{2,40})"/g)) { const name = m[1].replace(/[,.]$/,""); if (!/Tokens?$|Relic/.test(name)) add("archetype",name); }
+    for (const type of TYPES) if (new RegExp("(?<![-\\w])" + type + "s?(?![-\\w])(?=[^.\"]{0,60}\\b(?:monsters?|Tuners?)\\b)").test(clean.replace(/"[^"]*"/g,'""').replace(/Winged Beast/g,type === "Beast" ? "" : "Winged Beast"))) add("type",type);
+    for (const attribute of ["LIGHT","DARK","FIRE","WATER","WIND","EARTH","DIVINE"]) if (new RegExp("\\b" + attribute + "\\b").test(clean)) add("attribute",attribute);
+    const plain = clean.replace(/\b(?:except|other than)\b[^.;]*/gi," ").replace(/"[^"]*"/g,'""').replace(/non-\w+/g," ");
+    for (const method of METHODS) if (new RegExp("\\b" + method + "s?\\b").test(plain)) add("method",method);
+    const reading = {kinds:found, decks};
+    relicReadings.set(key,reading);
+    return reading;
+  }
+  const DECK_NAMES = {
+    "Divine-Beast":["Göttliches Ungeheuer","Bête Divine"],"Winged Beast":["Geflügeltes Ungeheuer","Bête Ailée"],"Beast-Warrior":["Ungeheuer-Krieger","Bête-Guerrier"],"Sea Serpent":["Seeschlange","Serpent de Mer"],"Spellcaster":["Hexer","Magicien"],"Warrior":["Krieger","Guerrier"],"Dragon":["Drache","Dragon"],"Zombie":["Zombie","Zombie"],"Machine":["Maschine","Machine"],"Fiend":["Unterweltler","Démon"],"Fairy":["Fee","Elfe"],"Insect":["Insekt","Insecte"],"Dinosaur":["Dinosaurier","Dinosaure"],"Reptile":["Reptil","Reptile"],"Aqua":["Aqua","Aqua"],"Fish":["Fisch","Poisson"],"Pyro":["Pyro","Pyro"],"Thunder":["Donner","Tonnerre"],"Rock":["Fels","Rocher"],"Plant":["Pflanze","Plante"],"Psychic":["Psi","Psychique"],"Wyrm":["Wyrm","Wyrm"],"Cyberse":["Cyberse","Cyberse"],"Illusion":["Illusion","Illusion"],"Beast":["Ungeheuer","Bête"],
+    LIGHT:["LICHT","LUMIÈRE"],DARK:["FINSTERNIS","TÉNÈBRES"],FIRE:["FEUER","FEU"],WATER:["WASSER","EAU"],WIND:["WIND","VENT"],EARTH:["ERDE","TERRE"],DIVINE:["GÖTTLICH","DIVIN"],
+    Link:["Link","Lien"],Ritual:["Ritual","Rituel"],Pendulum:["Pendel","Pendule"],Tribute:["Tribut","Sacrifice"],"Normal Monster":["Normales Monster","Monstre Normal"],Gemini:["Zwilling","Gémeau"],Flip:["Flipp","Flip"],Equip:["Ausrüstung","Équipement"],"Field Spell":["Spielfeldzauber","Magie de Terrain"],"Counter Trap":["Konterfalle","Contre-Piège"],"Continuous Trap":["Permanente Falle","Piège Continu"],Tuner:["Empfänger","Syntoniseur"],Token:["Spielmarken","Jetons"]};
+  // Card and archetype names as the game's own French relic texts write them.
+  const FR_THEMES = {"Dark Magician":"Magicien Sombre","Archfiend":"Archdémon","Earth Orb":"Orbe de la Terre","The Sanctuary in the Sky":"Le Sanctuaire Céleste","Magnet Warrior":"Guerrier Magnétique","Valkyrion the Magna Warrior":"Valkyrion, le Guerrier Magnétique","Metalmorph":"Métalmorphe","Amazoness":"Amazonesse","Gravekeeper's":"Protecteurs du Tombeau","Necrovalley":"Vallée Mortuaire","Dark Scorpion":"Scorpion Noir","Ninjitsu Art":"Ninjitsu","Guardian":"Gardien","Destiny Board":"Tableau de la Destinée","Spirit Message":"Message Spirituel","Final Countdown":"Compte à Rebours Final","Healing Echo":"Écho de Guérison","Stronghold the Moving Fortress":"Fortin, la Forteresse Ambulante","Sanga of the Thunder":"Sanga du Tonnerre","Gate Guardian":"Gardien de la Porte","Blue-Eyes White Dragon":"Dragon Blanc aux Yeux Bleus","Blue-Eyes Shining Dragon":"Dragon aux Yeux Bleus Rayonnants","Dark Magician of Chaos":"Magicien Sombre du Chaos","Blue-Eyes":"Yeux Bleus","Red-Eyes":"Yeux Rouges","Harpie Lady":"Dame Harpie","Call of the Haunted":"Appel de l'Être Hanté","Skull Servant":"Crâne Serviteur","Stinkers":"Les Puants","Toon World":"Monde des Toons","Pandemonium":"Pandémonium","Terrorking Archfiend":"Roi de la Terreur - Archdémon","Polymerization":"Polymérisation","Level Up!":"Montée de Niveau !","Pyramid of Light":"Pyramide de Lumière","Queen's Knight":"Chevalier de la Reine","King's Knight":"Chevalier du Roi","Jack's Knight":"Chevalier du Valet","The Agent":"Agent","Forbidden One":"Interdit","Harpie's Pet Dragon":"Dragon de harpie","A Legendary Ocean":"Océan Légendaire","Vampire's Feast":"Festin du Vampire","Ninjitsu Art of Transformation":"Art de la Métamorphose Nin-Jitsu","Synchron":"Synchronique","Junk":"Robot","Resonator":"Diapason","Red Warg":"Warg Rouge","Red Rising Dragon":"Dragon Ascendant Rouge","Lightsworn":"Seigneur Lumière","/Assault Mode":"/Mode Assaut","Ally of Justice":"Allié de la Justice","Batteryman":"Homme-Batterie","Darklord":"Ange Déchu","Frog":"Grenouille","Herald":"Héraut","Hole":"Trappe","Nimble":"Agile","Six Samurai":"Six Samouraïs","Spellbook":"Livre de Magie","Prophecy":"Prophétie","Crowley, the First Propheseer":"Crowley, le Premier Prophèvoyant","Worm":"Ver","Goblin":"Gobelin","Battleguard":"Garde des Laves","Blackwing":"Aile Noire","Rose Dragon":"Dragon Rose","Morphtronic":"Morphtronique","Dragunity":"Dragunité","Ice Barrier":"Barrière de Glace","Scrap":"Ferraille","Jurrac":"Préhistorique","Iron Core of Koa'ki Meiru":"Noyau d'Énergie Koa'ki Meiru","Machina":"Méchabot","Mist Valley":"Vallée de Brume","Fabled":"Mythologique","Vylon Cube":"Cube Vylon","Watt":"Électro","Saber":"Sabre","Commander Gottoms, Swordmaster":"Commandant Gottoms, Maître de l'Épée","Contact with the Aquamirror":"Communication avec l'Aquamiroir","Spiritual Forest":"Forêt Sprituelle","Aesir":"Ases","Symphonic Warrior":"Guerrier Symphonique","Exodia":"Éxodia","Book of Moon":"Le Livre de la Lune","Book of Eclipse":"Livre de l'Éclipse","Knight":"Chevalier","Gaia":"Gaïa","Gem-Knight":"Chevalier-Gemmes","Gem-Knight Aquamarine":"Aigue-Marine, Chevalier-Gemmes","Neo-Spacian Aqua Dolphin":"Dauphin Aquatique Néo-Spacien","Elemental HERO Aqua Neos":"Néos Aquatique, HÉROS Élémentaire","Divine Dragon Aquabizarre":"Dragon Divin Aquasar","Aqua Armor Ninja":"Ninja Armure Eau","Aqua Story - Urashima":"Histoire Aqua - Urashima","Phantom Knights":"Chevaliers Fantômes","Fluffal":"Peluchimal","Edge Imp":"Lutin Tranchant","Dark Contract":"Contrat des Ténèbres","Frightfur":"Frourreur","Melodious":"de la Musique","Destiny HERO":"HÉROS de la Destinée","HERO":"HÉROS","Vision HERO":"HÉROS Vision","Change":"Changement","Masked HERO":"HÉROS Masqué","Ancient Gear":"Rouages Ancients","Atlantean":"Atlantide","Mermail":"Sirènemure","Magician Girl":"Magicienne","Magician's Robe":"Robe du Magicien","Magician's Rod":"Bâton du Magicien","Penguin":"Pingouin","Timelord":"Seigneur du Temps","Chronomaly":"Chronomal","Heraldic Beast":"Bête Héraldique","Heroic":"Héroïque","Phantom Beast":"Bête Fantôme","Mecha Phantom Beast":"Bête Fantôme Méca","Ghostrick":"Fantôruse","Aroma":"Arôma","Artifact":"Artéfact","of the Forest":"de la Forêt","Performapal":"Potartiste","Odd-Eyes":"Yeux Impairs","Performage":"Mageartiste","Performage Trapeze Magician":"Magicien Trapèze Mageartiste","Abyss Actor":"Acteur des Abysses","Abyss Script":"Script des Abysses","Phantom of Chaos":"Fantôme du Chaos","All-Eyes Phantom Dragon":"Dragon Fantôme aux Yeux Complets","Odd-Eyes Phantom Dragon":"Dragon Fantôme aux Yeux Impairs","Rank-Up-Magic":"Magie-Rang-Plus","Windwitch":"Sorcièrevent","Lunalight":"Clair de Lune","Luna Light Perfume":"Parfum de Clair-de-Lune","Superheavy Samurai Soul":"Âme Samouraï Supralourd","Shaddoll":"Marionnette de l'Ombre","Nekroz":"Nékroz","Ritual Beast":"Bête Spirituelle","Metalfoes":"Métalphose","Dinomist":"Dinobrume","Igknight":"Chevaliardent","Majespecter":"Majesspectre","Deskbot":"Robobureau","Supreme King Gate":"Roi Suprême du Portail","Supreme King Dragon":"Roi Suprême du Dragon","Destruction Sword":"Épée Destructrice","Graydle":"Berceau-Gris","Aquaactress":"Aquactrice","Empowered Warrior":"Guerrier Éveillé","Empowering Dragon":"Dragon Éveilleur","Flower Cardian":"Fleur Cardian","Super Quantal Mech Beast":"Bête Méca Super Quantique","Subterror":"Subterreur","Prediction Princess":"Princesse de la Prédiction","Exxod, Master of The Guard":"Exxod, Maître de la Garde","SPYRAL":"ESPIRALE","SPYRAL MISSION":"MISSION ESPIRALE","SPYRAL GEAR":"MATOS ESPIRALE","Zoodiac":"Zoodiaque","PSY-Framegear":"Pièce Structure-PSY","PSY-Frame Driver":"Pilote Structure-PSY","Paleozoic":"Paléozoïque","Phantasm Spiral":"Spirale Spectre","Silent Magician":"Magicien Silencieux","Silent Swordsman":"Spadassin Silencieux","Silent Paladin":"Paladin Silencieux","Fairy Tail":"Animal Féérique","Elemental HERO Neos":"Néos, HÉROS Élémentaire","Neo-Spacian":"Néo-Spacien","Elemental HERO":"HÉROS Élémentaire","Crystal Beast":"Bête Cristalline","Super Polymerization":"Super Polymérisation","Ultra Polymerization":"Ultra Polymérisation","Bonding":"Liaison","Water Dragon":"Dragon de l'Eau","Water Dragon Cluster":"Dragon de l'Eau Rassemblé","Evil HERO":"HÉROS du Mal","Cyberdark":"Cyberténébreux","Blaze Accelerator":"Accélérateur de Flammes","Volcanic":"Volcanique","Gladiator Beast":"Bête Gladiateur","Demise":"Peine","Ruin":"Ruine","Uria, Lord of Searing Flames":"Uria, Seigneur des Flammes Aveuglantes","Hamon, Lord of Striking Thunder":"Hamon, Seigneur du Tonnerre Fracassant","Raviel, Lord of Phantasms":"Raviel, Empereur des Phantasmes","Metal Reflect Slime":"Slime Métallique","Magical Reflect Slime":"Slime Magique","Change Slime":"Bave Changeante","Humanoid Slime":"Gélatine Humanoïde","Revival Jam":"Spectre Revenant","Humanoid Worm Drake":"Ver Drakonien Humanoïde","Gruesome Goo":"Bave Répugnante","Tyler the Great Warrior":"Tyler le grand guerrier","Salamangreat":"Salamangrande","Rokket":"Rokkette","Code Talker":"Codeur Bavard","Noble Knight":"Chevalier Noble","Noble Arms":"Armes Nobles","Madolche":"Magidolce","Fire Formation":"Formation Feu","Numeron Gate":"Porte Numeron","Metaphys":"Métaphysique","Nemeses":"Néméses","Trickstar":"Farstar","Tindangle Acute Cerberus":"Cerbère Aigu Tindangle","Marincess":"Marincesse","Dinowrestler":"Dinolutteur","Topologic":"Topologique","Sky Striker Ace":"Assaut de l'Air - As","Sky Striker":"Assaut de l'Air","Mekk-Knight":"Mekk-Chevalier","Crusadia":"Croisédia","Prank-Kids":"Farce-Gamins","Fur Hire":"Mercefourrure","Dragonmaid":"Dragonirène","Dream Mirror":"Miroir des Rêves","Evil Eye":"Œil Maléfique","Golden Land":"Terre d'Or","Battlewasp":"Guêpe de Bataille","Adamancipator":"Inflexcipateur","Ancient Warriors":"Guerriers Anciens","Appliancer":"Électroménageur","Generaider":"Genèraideur","Magical Musketeer":"Magie de Mousquetaire","Megalith":"Mégalithe","Plunder Patroll":"Patroll du Pillage","The Weather":"Météorologique","Time Thief":"Voleurs de Temps","Unchained":"Désenchaîné","Vendread":"Vendetterreur","Witchcrafter":"Artisanesorcière","Galaxy":"Galactique","Number":"Numéro","Utopia":"Utopie","Utopic":"Utopique","Heroic Challenger":"Challenger Héroïque","Umbral Horror":"Horreur de l'Ombre","Number 104: Masquerade":"Numéro 104 : Mascarade","Wind-Up":"Automate","Hieratic":"Hiératique","Evilswarm":"Colonie du Mal","Steelswarm":"Colonie de Chrome","Butterspy":"Espillon","Moonlit Papillon":"Papillon Lumière de Lune","Duston":"Poussièron","Gorgonic":"Gorgonique","Dark Magician Girl":"Magicienne des Ténèbres","Red-Eyes Black Dragon":"Dragon Noir aux Yeux Rouges","Harpie Lady Sisters":"Sœurs de Harpie","Toon Kingdom":"Royaume Toon","Green Gadget":"Gadget Vert","Red Gadget":"Gadget Rouge","Yellow Gadget":"Gadget Jaune","XYZ-Dragon Cannon":"Canon Dragon-XYZ","XY-Dragon Cannon":"Canon Dragon-XY","XZ-Tank Cannon":"Canon Tank-XZ","YZ-Tank Dragon":"Dragon Tank-YZ","Malefic World":"Monde Corrompu","Bonding - H2O":"Liaison - H2O","Bonding - D2O":"Liaison - D2O","Fossil Fusion":"Fusion Fossile","Black Rose Dragon":"Dragon Rose Noire","Sun Dragon Inti":"Inti le Dragon du Soleil","Moon Dragon Quilla":"Quilla le Dragon de la Lune","The Phantom Knights":"Les Chevaliers Fantômes","Sunseed Genius Loci":"Astucieux Loci Solairgraine","Dark Fusion":"Fusion des Ténèbres","Dark Calling":"Convocation Ténébreuse","Fortune Lady":"Demoiselle de Fortune","Fortune Fairy":"Sorcière de la Bonne Aventure","Meklord Emperor Wisel":"Wisel, Empereur Meklord","Meklord Emperor Skiel":"Skiel, Empereur Meklord","Meklord Emperor Granel":"Granel, Empereur Meklord","Meklord Astro Mekanikle":"Mekanikle, Astre Meklord","Gimmick Puppet":"Poupée Truquée","Meklord Emperor":"Empereur Meklord","Scarlight Red Dragon Archfiend":"Lumicatrice Dragon Rouge Archdémon","Mask Change":"Changement de Masque","Cyber Blader":"Cyber Trancheuse","Black-Winged Dragon":"Dragon Ailes Sombres","Cloudian":"Nuagien","Arcana Force":"Force Arcane","Clock Tower Prison":"Prison de la Tour de l'Horloge","Ambulance Rescueroid":"Ambulance Sauveteuroid","Super Vehicroid Jumbo Drill":"Super Véhicroid Méga-Foreur","Super Vehicroid - Stealth Union":"Super Véhicroid - Alliance Furtive","Chrysalis":"Chrysalide","Neos":"Néos","Infernity":"Enfernité","Boot Sector Launch":"Lancement Secteur de Boot","Toon Harpie Lady":"Dame Harpie Toon","Cyberdark Dragon":"Dragon Cyberténébreux","Venom Swamp":"Marais Venin","Vennominon the King of Poisonous Snakes":"Vénominon, Roi des Serpents Venimeux","Star Seraph":"Séraphin Étoile","Fire Hand":"Main de Feu","Ice Hand":"Main de Glace","Hand":"Main","Fleur Synchron":"Fleur Synchronique","Fairy Cheer Girl":"Pom-Pom Fée","Battlin' Boxer":"Boxeur Indomptable","Nordic":"Nordique","Summon Reactor ・SK":"Réacteur d'Invocation ・FEU","Trap Reactor ・Y FI":"Réacteur de Piège ・DU","Spell Reactor ・RE":"Réacteur de Magie・CIEL","Iron Chain":"Chaîne de Fer","Iron Chain Dragon":"Dragon Chaîne de Fer","Iron Chain Snake":"Serpent Chaîne de Fer","Infernity Barrier":"Barrière Enfernité","Fortissimo the Mobile Fortress":"Fortissimo la Fortresse Mobile","Meklord Army":"Armée Meklord","Meklord Astro Dragon Asterisk":"Dragon Astro Meklord Astérisque","Malefic":"Corrompu","Majestic Dragon":"Dragon Majestueux","Majestic Star Dragon":"Dragon des Étoiles Majestueux","Majestic Red Dragon":"Dragon Rouge Majestueux","Fire Ant Ascator":"Fourmi de Feu Ascator","Charmer":"la Charmeuse","Familiar-Possessed":"Familier Possédé","Earthbound Immortal":"Esprit de la Terre Immortel","Earthbound Linewalker":"Esprit de la Terre Linewalker","Poison Chain":"Chaîne de Poison","Paralyzing Chain":"Chaîne de Paralysie","Mokey Mokey Smackdown":"Explosion de Mokey Mokey","Human-Wave Tactics":"Tactique de la Marée Humaine","Mokey Mokey King":"Roi Mokey Mokey","Treeborn Frog":"Grenouille d'Arbre","Gorz the Emissary of Darkness":"Gorz, l'Émissaire des Ténèbres","Blackwing - Blizzard the Far North":"Aile Noire - Blizzard, la Tempête d'Extrême Nord","Machina Force":"Force Méchabot","Unpossessed":"Non Possédé","Awakening of the Possessed":"Éveil des Possédées","Dark Spirit Art - Greed":"Art Spirituel des Ténèbres - Avarice","Earthbound":"Esprit de la Terre","Hundred Eyes Dragon":"Dragon aux Cent Yeux","Solemn":"Solennel"};
+  const deckName = ([kind,name]) => DECK_NAMES[name] && kind !== "archetype" ? say(DECK_NAMES[name][0],DECK_NAMES[name][1],name) : kind === "archetype" ? (french() && FR_THEMES[name]) || shownName({name}) : name;
+  const DECK_ZONES = () => [["any",say("Für jedes Deck","Pour n'importe quel deck","For any deck")],["archetype",say("Für bestimmte Karten","Pour des cartes précises","For specific cards")],
+    ["type",say("Für einen Monstertyp","Pour un Type de monstre","For a monster Type")],["attribute",say("Für ein Attribut","Pour un Attribut","For an Attribute")],["method",say("Für eine Spielweise","Pour une façon de jouer","For a way of playing")]];
+  const relicZones = group => group === "class" ? RELIC_ZONES() : group === "deck" ? DECK_ZONES() : RELIC_KINDS();
+  const relicGroupOf = (row, group) => group === "class" ? relicZone(row) : group === "deck" ? relicReading(row).decks[0]?.[0] || "any" : relicReading(row).kinds[0];
+
   const archivePage = {
     id: "archive", title: "Deck Legacy", music: "title",
     render(root, page) {
@@ -1400,6 +1487,7 @@ export default function (api) {
       let data = null, source = null, select = [], draft = [], relicSelect = [], relicDraft = [], query = "", sortMode = archivePrefs.cardSort, relicSortMode = archivePrefs.relicSort, filter = "all", busy = false, error = "", claimConfirm = false;
       // Starting selections: the one shown, the duelist the page was opened for, and the changes still to be saved.
       const forDuelist = typeof opts.character === "string" ? opts.character : "";
+      let relicGroup = archivePrefs.relicGroup, relicDeck = "";
       let setId = null, firstView = true, askDelete = false, saveTimer = 0, saving = Promise.resolve(), pending = new Set(), saveState = "";
       const host = el("div", "legacy-wrap" + (tab.startsWith("relic-") ? " community-relic-wrap" : ""));
       root.replaceChildren(host);
@@ -1464,7 +1552,7 @@ export default function (api) {
         if (busy || id === setId) return;
         busy = true;
         try { await flush(); } catch (_) {}
-        busy = false; setId = id; query = ""; filter = "all";
+        busy = false; setId = id; query = ""; filter = "all"; relicDeck = "";
         await refresh(source, true);
       }
       function askName(row) {
@@ -1535,7 +1623,7 @@ export default function (api) {
       }
       function changeTab(next) {
         if (busy) return;
-        tab = next; query = ""; filter = "all"; claimConfirm=false; draw();
+        tab = next; query = ""; filter = "all"; relicDeck = ""; claimConfirm=false; draw();
       }
       const relicTab = () => tab.startsWith("relic-");
       const savingTab = () => tab === "save" || tab === "relic-save";
@@ -1561,8 +1649,12 @@ export default function (api) {
         return [...rows].sort((a,b) => known(a[field]) !== known(b[field]) ? (known(a[field]) ? -1 : 1) :
           known(a[field]) ? sign*(a[field]-b[field]) || name(a,b) : name(a,b));
       }
+      // "For which deck": "" shows everything, "any" what suits every deck, otherwise one Type, Attribute, mechanic or card.
+      const inDeck = row => !relicDeck || (relicDeck === "any" ? !relicReading(row).decks.length : relicReading(row).decks.some(d => d.join(":") === relicDeck));
+      // The search also looks into the effect, in the language on screen and in English.
+      const relicWords = row => { const r = relicReading(row), kinds = Object.fromEntries(RELIC_KINDS()); return [shownName({name:row.description||""}),row.description,...r.kinds.map(k => kinds[k]),...r.decks.map(deckName),...r.decks.map(d => d[1])].join(" "); };
       const inFilter = (row, id) => id === "all" || (id === "picked" ? current().includes(row.id) :
-        relicTab() ? relicZone(row) === id : id === "extra" ? !MAIN_ZONES.includes(cardZone(row)) : cardZone(row) === id);
+        relicTab() ? (relicGroup === "kind" ? relicReading(row).kinds.includes(id) : relicGroupOf(row,relicGroup) === id) : id === "extra" ? !MAIN_ZONES.includes(cardZone(row)) : cardZone(row) === id);
       function alter(row, delta) {
         if (busy || (delta > 0 && row.available === false)) return;
         const picks = current();
@@ -1585,14 +1677,16 @@ export default function (api) {
         const picks = current();
         const q = query.trim().toLocaleLowerCase(locale());
         const catalog=localizedCatalog();
-        const matching = (relicTab()?rows:rows.map(r=>localizedCard(r,catalog))).filter(r => !q || (shownName(r)+" "+r.name+" "+(r.originalName||"")).toLocaleLowerCase(locale()).includes(q) || String(r.id).includes(q)).filter(r => inFilter(r, filter));
+        const matching = (relicTab()?rows:rows.map(r=>localizedCard(r,catalog))).filter(r => !relicTab() || inDeck(r)).filter(r => !q || (shownName(r)+" "+r.name+" "+(r.originalName||"")+(relicTab() ? " "+relicWords(r) : "")).toLocaleLowerCase(locale()).includes(q) || String(r.id).includes(q)).filter(r => inFilter(r, filter));
         if (!matching.length) {
           container.append(el("p", "legacy-muted", q || filter !== "all" ? say("Nichts in dieser Ansicht.","Rien dans cette vue.","Nothing in this view.") : t("Keine weiteren ") + itemName() + t(" verfügbar.")));
           return;
         }
         if (relicTab()) {
-          for (const [kind,heading] of RELIC_ZONES()) {
-            const zone = sortRows(matching.filter(r => relicZone(r) === kind));
+          const kindNames = Object.fromEntries(RELIC_KINDS()), chosen = relicGroup === "kind" && kindNames[filter] ? filter : null;
+          // A relic that does several things is listed under the main one, or under the one being filtered.
+          for (const [kind,heading] of relicZones(relicGroup)) {
+            const zone = sortRows(matching.filter(r => (chosen || relicGroupOf(r,relicGroup)) === kind));
             if (!zone.length) continue;
             container.append(el("h3", "legacy-zone", heading + " (" + zone.length + ")"));
             const grid = el("div", "legacy-relic-grid");
@@ -1613,12 +1707,20 @@ export default function (api) {
               const info = el("div","legacy-relic-info");
               info.append(el("strong","",row.name),el("small","legacy-muted",t(row.reason) || (tab === "relic-start" ? t("Im Archiv") : t("Aus diesem Run"))));
               top.append(picture, info);
+              const reading = relicReading(row), tags = el("div","legacy-relic-tags");
+              tags.setAttribute("data-no-i18n","");
+              for (const k of reading.kinds.slice(0,4)) tags.append(el("span","legacy-tag legacy-tag-" + k,kindNames[k]));
+              if (relicZone(row) !== "normal") tags.append(el("span","legacy-tag legacy-tag-class",row.shadow ? say("Schatten","Obscure","Shadow") : say("Fusioniert","Fusionnée","Fused")));
+              const suits = el("p","legacy-relic-deck");
+              suits.setAttribute("data-no-i18n","");
+              suits.append(el("span","legacy-muted",say("Für: ","Pour\u00a0: ","For: ")), reading.decks.length ?
+                reading.decks.slice(0,4).map(deckName).join(", ") + (reading.decks.length > 4 ? " …" : "") : say("jedes Deck","n'importe quel deck","any deck"));
               const desc = el("p","legacy-relic-desc",row.description || "");
               const toggle = btn(n ? t("Abwählen") : t("Auswählen"), () => alter(row,n ? -1 : 1),n ? "legacy-active" : "");
               toggle.setAttribute("aria-label",row.name+(n ? t(" abwählen") : t(" auswählen")));
               toggle.setAttribute("aria-pressed",String(!!n));
               toggle.disabled = busy || (!n && (picks.length >= cap() || !row.count || row.available === false));
-              tile.append(top,desc,toggle); grid.append(tile);
+              tile.append(top,tags,suits,desc,toggle); grid.append(tile);
             }
             container.append(grid);
           }
@@ -1668,9 +1770,10 @@ export default function (api) {
         search.type = "search"; search.placeholder = relicTab() ? t("Relikt suchen …") : t("Karte suchen …"); search.value = query;
         search.setAttribute("aria-label", relicTab() ? t("Relikt suchen") : t("Karte suchen"));
         const results = el("div", "legacy-results");
+        let fillDecks = null;
         const redraw = () => { results.replaceChildren(); cardsGrid(results, rows); };
         const catalog = localizedCatalog();
-        learnNames(rows.map(r => relicTab() ? r.name : localizedCard(r,catalog).name)).then(changed => { if (changed && results.isConnected) redraw(); }).catch(() => {});
+        learnNames(rows.flatMap(r => relicTab() ? [r.name,r.description,...relicReading(r).decks.filter(d => d[0] === "archetype").map(d => d[1])] : [localizedCard(r,catalog).name])).then(changed => { if (changed && results.isConnected) { redraw(); fillDecks?.(); } }).catch(() => {});
         search.addEventListener("input", () => { query = search.value; redraw(); });
         const tools = el("div","legacy-filterbar");
         const sort = el("select");
@@ -1684,13 +1787,41 @@ export default function (api) {
         sort.addEventListener("change", () => { if (isRelic) relicSortMode = sort.value; else sortMode = sort.value; savePref(prefKey, sort.value); redraw(); });
         const label = el("label","legacy-sort");
         label.append(el("span","",t("Sortieren nach")),sort);
-        tools.append(search,label); container.append(tools);
+        tools.append(search,label);
+        if (isRelic) {
+          const labelled = (text,select) => { const box = el("label","legacy-sort"); select.setAttribute("aria-label",text); box.append(el("span","",text),select); return box; };
+          const group = el("select");
+          for (const [value,text] of SORTS.relicGroup()) { const o = el("option","",text); o.value = value; o.selected = value === relicGroup; group.append(o); }
+          group.addEventListener("change", () => { relicGroup = group.value; filter = "all"; savePref("relicGroup",relicGroup); fillChips(); redraw(); });
+          const deck = el("select");
+          fillDecks = () => {
+            deck.replaceChildren();
+            const option = (value,text,to) => { const o = el("option","",text); o.value = value; o.selected = value === relicDeck; o.setAttribute("data-no-i18n",""); to.append(o); };
+            option("",say("Alle","Tous","All"),deck);
+            option("any",say("Für jedes Deck","Pour n'importe quel deck","For any deck"),deck);
+            const found = new Map();
+            for (const row of rows) for (const d of relicReading(row).decks) found.set(d.join(":"),d);
+            for (const [kind,heading] of [["type",say("Typ","Type","Type")],["attribute",say("Attribut","Attribut","Attribute")],["method",say("Spielweise","Façon de jouer","Way of playing")],["archetype",say("Karten","Cartes précises","Specific cards")]]) {
+              const entries = [...found].filter(([,d]) => d[0] === kind).map(([value,d]) => [value,deckName(d)]).sort((a,b) => a[1].localeCompare(b[1]));
+              if (!entries.length) continue;
+              const part = el("optgroup"); part.label = heading; part.setAttribute("data-no-i18n","");
+              for (const [value,text] of entries) option(value,text,part);
+              deck.append(part);
+            }
+          };
+          fillDecks();
+          deck.addEventListener("change", () => { relicDeck = deck.value; fillChips(); redraw(); });
+          tools.append(labelled(say("Gruppieren nach","Ranger par","Group by"),group),labelled(say("Für welches Deck","Pour quel deck","For which deck"),deck));
+        }
+        container.append(tools);
         const chips = el("div","legacy-chips");
+        const fillChips = () => {
+        chips.replaceChildren();
         chips.setAttribute("role","group"); chips.setAttribute("aria-label",say("Filtern","Filtrer","Filter"));
         const choices = [["all",say("Alle","Tout","All")],["picked",say("Ausgewählt","Choisies","Selected")],
-          ...(isRelic ? RELIC_ZONES() : [...CARD_ZONES().filter(([id]) => MAIN_ZONES.includes(id)),["extra","Extra Deck"]])];
+          ...(isRelic ? relicZones(relicGroup) : [...CARD_ZONES().filter(([id]) => MAIN_ZONES.includes(id)),["extra","Extra Deck"]])];
         for (const [id,text] of choices) {
-          const total = rows.filter(r => inFilter(r,id)).length;
+          const total = rows.filter(r => inFilter(r,id) && (!isRelic || inDeck(r))).length;
           if (!total && id !== "all" && id !== "picked" && id !== filter) continue;
           const chip = btn(text + " (" + total + ")", () => {
             filter = id; redraw();
@@ -1698,6 +1829,8 @@ export default function (api) {
           }, "legacy-chip" + (filter === id ? " legacy-active" : ""));
           chip.setAttribute("aria-pressed",String(filter === id)); chips.append(chip);
         }
+        };
+        fillChips();
         container.append(chips);
         container.append(results);
         cardsGrid(results, rows);

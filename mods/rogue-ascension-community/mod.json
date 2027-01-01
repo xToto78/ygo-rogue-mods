@@ -2,13 +2,22 @@
   "format": 1,
   "id": "rogue-ascension-community",
   "name": "Rogue Ascension – Community Edition (perso)",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "author": "Rogue Ascension",
   "description": "Deck Legacy · Relic Legacy · Card Forge · Victory Streak · Duelist Progression · Deck Builder Helper. Français / English / Deutsch. Solo runs only.",
   "separateSave": true,
   "requires": [],
   "loadAfter": [],
   "changelog": [
+    {
+      "version": "1.7.0",
+      "date": "2027-01-01",
+      "notes": [
+        "Reliques rangées par effet (Invocation, Pioche, Cimetière, Attaque, Pièces…), par deck visé, ou comme avant.",
+        "Chaque relique affiche des étiquettes de couleur et « Pour : » avec le deck auquel elle sert.",
+        "Nouveau filtre « Pour quel deck », et la recherche regarde aussi dans le texte des effets."
+      ]
+    },
     {
       "version": "1.6.0",
       "date": "2027-01-01",
