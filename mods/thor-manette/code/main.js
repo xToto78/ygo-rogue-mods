@@ -21,7 +21,7 @@ function usable(el) {
 }
 
 export default function (api) {
-  const options = { buttons: true, swap: false, always_hide: false, help: true, prompts: true, hide_tips: true, bottom_follow: true, bottom_question: true, bottom_button: true, split_deck: true, keyboard: true, pages: true, ...(api.options || {}) };
+  const options = { buttons: true, swap: false, always_hide: false, help: true, prompts: true, hide_tips: true, bottom_follow: true, bottom_question: true, bottom_button: true, split_deck: true, piles: true, tidy_relics: true, keyboard: true, pages: true, ...(api.options || {}) };
   const app = () => $("#app");
   const screen = () => {
     try {
@@ -69,7 +69,7 @@ export default function (api) {
       relay = document.createElement("button");
       relay.type = "button";
       relay.className = "thor-relay";
-      relay.setAttribute("aria-hidden", "true");
+      relay.tabIndex = -1;
       relay.style.left = r.left + r.width / 2 + "px";
       relay.style.top = r.top + r.height / 2 + "px";
       (dialog() || document.body).append(relay);
@@ -80,7 +80,7 @@ export default function (api) {
   }
   function travelStep() {
     if (!travel) return false;
-    if (travel.relay && (travel.relay.hasAttribute("data-pad-focus") || travel.frames > 8)) {
+    if (travel.relay && (travel.relay.hasAttribute("data-pad-focus") || !focused() || travel.frames > 8)) {
       travel.el.setAttribute("data-pad-hold", "");
       travel.relay.removeAttribute("data-pad-hold");
       travel.gone = travel.relay;
@@ -371,7 +371,9 @@ export default function (api) {
   function jumpOpponent(way) {
     const list = $$("#app .routes .opponent"), at = list.indexOf(focused()?.closest(".opponent"));
     if (!list.length) return false;
-    return goTo($$('[data-do="start"]', list[at < 0 ? 0 : (at + way + list.length) % list.length]).find(usable));
+    const row = list[at < 0 ? 0 : (at + way + list.length) % list.length], el = $$('[data-do="start"]', row).find(usable);
+    row.scrollIntoView({ block: "nearest", inline: "center" });
+    return goTo(el);
   }
 
   // Chaque ligne a les mêmes colonnes : révéler (ou le duelliste), bonus, relique, booster, combat. Haut et bas gardent la
@@ -409,28 +411,54 @@ export default function (api) {
     if (!from) return false;
     if (ask) return goTo(from === ask.yes ? ask.no : ask.yes) || true;
     const list = routeRows(), row = from.closest(".opponent"), at = list.indexOf(row);
-    if (at < 0) {
-      const head = $$("#app :is(button,a[href],[role='button'])").filter((el) => usable(el) && !el.closest(".opponent,.thor-help"));
-      const to = dx ? across(head, from, dx) : along(head, from, dy, middle(from)) || (dy > 0 && list[0] && closest(routeCells(list[0]), middle(from)));
-      if (to) goTo(to);
+    if (!list.length) return false;
+    // Trois étages : la barre du haut et la progression, les adversaires, puis ce qui est dessous (Relancer).
+    const boss = !!$("#app .route-page.boss"), edge = box(list[0]).top;
+    const out = $$(STOPS, app()).filter((el) => usable(el) && !el.closest(".opponent,.thor-help,dialog") && !out1(el));
+    const show = (el) => {
+      if (!el) return true;
+      goTo(el);
+      (boss && el.closest(".opponent") || el).scrollIntoView({ block: "nearest", inline: boss ? "center" : "nearest" });
       return true;
+    };
+    const entry = (dy, x) => {
+      const near = list.includes(lastRoute) ? lastRoute : boss ? closest(list, innerWidth / 2) : dy > 0 ? list[0] : list.at(-1);
+      const cells = routeCells(near);
+      if (!boss) return closest(cells, x);
+      return cells.find((el) => columnOf(el) === "fight") || cells[0];
+    };
+    if (at < 0) {
+      if (dx) return show(across(out, from, dx));
+      const next = along(out, from, dy, (column ??= middle(from))), above = midY(from) < edge;
+      const crosses = next ? (midY(next) < edge) !== above : above === dy > 0;
+      return show(crosses ? entry(dy, middle(from)) : next);
     }
+    lastRoute = row;
     const cells = routeCells(row), cell = cells.includes(from) ? from : cells.filter((el) => el.contains(from)).at(-1) || from;
-    let to;
-    if (dx) to = cells[cells.indexOf(cell) + dx];
-    else if (list[at + dy]) {
-      const next = routeCells(list[at + dy]), kind = columnOf(cell);
-      to = next.find((el) => columnOf(el) === kind) || next.reduce((a, b) => (Math.abs(routeX(b) - routeX(cell)) < Math.abs(routeX(a) - routeX(cell)) ? b : a));
-    } else if (dy < 0) {
-      const head = $$("#app :is(button,a[href],[role='button'])").filter((el) => usable(el) && !el.closest(".opponent,.thor-help"));
-      to = head.length ? closest(head, middle(cell)) : null;
+    const kind = columnOf(cell);
+    const same = (other) => {
+      const next = routeCells(other);
+      return next.find((el) => columnOf(el) === kind) || next.reduce((a, b) => (Math.abs(routeX(b) - routeX(cell)) < Math.abs(routeX(a) - routeX(cell)) ? b : a));
+    };
+    const leave = () => {
+      const side = out.filter((el) => midY(el) < edge === dy < 0);
+      return side.length ? along(side, cell, dy, middle(cell)) : null;
+    };
+    if (boss) {
+      // Un boss est une fiche : ses boutons sont les uns sous les autres, et les autres boss sont à gauche et à droite.
+      if (dx) return show(bossSide(cells, cell, dx) || (list[at + dx] && same(list[at + dx])));
+      return show(along(cells.filter((el) => !el.contains(cell) && !cell.contains(el)), cell, dy, (column ??= middle(cell))) || leave());
     }
-    if (to) {
-      goTo(to);
-      to.scrollIntoView({ block: "nearest", inline: "nearest" });
-    }
-    return true;
+    if (dx) return show(cells[cells.indexOf(cell) + dx]);
+    return show(list[at + dy] ? same(list[at + dy]) : leave());
   }
+  let lastRoute = null;
+  const out1 = (el) => !!el.parentElement.closest("button,a[href],[role='button']");
+  // Dans la fiche d'un boss, le bonus et sa relique sont sur la même ligne.
+  const bossSide = (cells, cell, dx) => {
+    const relic = cells.find((el) => columnOf(el) === "relic"), bonus = cells.find((el) => columnOf(el) === "bonus");
+    return dx > 0 ? cell === bonus && relic : cell === relic && bonus;
+  };
 
   // ---- Traduction des boutons. Rend la liste des boutons que le jeu doit voir appuyés. ----
   let queue = []; // boutons à rendre au jeu, un appui par élément
@@ -489,13 +517,149 @@ export default function (api) {
     return { [L1]: step(-1), [R1]: step(1), [Y]: none, [L2]: none, [R2]: none };
   };
   function scheme() {
+    if (options.buttons && pileOpen()) return pileScheme();
+    if (options.buttons && pileBack && inDuel() && dialog() && $(".inspect", dialog())) return { [B]: backToPile };
     if (!options.buttons || dialog()) return null;
     if (popButtons().length) return popScheme();
     if ($(".lesson-coach")) return null;
     if (options.pages && inModPage()) return pageScheme();
     const name = inDuel() ? "duel" : screen();
-    return schemes[name]?.() || null;
+    // La relique de l'ombre et les étapes sans boutique s'affichent sous le nom « shop » : elles gardent les touches du jeu.
+    if (name === "shop" && !$("#app .shop-layout")) return null;
+    if (schemes[name]) return schemes[name]() || null;
+    if (name !== "draft" && badge()) return { [Y]: () => badge()?.click() };
+    return null;
   }
+
+  // ---- Extra Deck, Cimetières, cartes bannies : une seule grande fenêtre. ----
+  // Des onglets pour passer d'une pile à l'autre (L1 / R1), plus de cartes par ligne, et les cartes jouables d'abord, avec
+  // ce que A va faire écrit dessus. Les données et les actions restent celles du jeu.
+  const PILES = [["0,extra", "Extra Deck", "Extra Deck", "0,64"], ["0,grave", "Cimetière", "Graveyard", "0,16"], ["0,banished", "Bannies", "Banished", "0,32"],
+    ["1,grave", "Cimetière adverse", "Enemy Graveyard", "1,16"], ["1,banished", "Bannies adverses", "Enemy banished", "1,32"]];
+  let pileAsked = "";
+  document.addEventListener("click", (event) => {
+    const pile = event.target.closest?.("#app .duel [data-pile]");
+    if (pile) pileAsked = pile.dataset.pile;
+  }, true);
+  const pileOpen = () => (inDuel() && options.piles && dialog() ? $(".pile-inspection.thor-piles", dialog()) : null);
+  const pileCount = (id) => {
+    const el = $(`#app .duel [data-pile="${id}"]`);
+    return el ? Number(el.textContent.match(/\d+/)?.[0]) || 0 : 0;
+  };
+  const pileDoes = (tile) => $$('[data-do="pile-action"]', tile?.closest?.(".thor-piles > *") || document.createElement("i"));
+  const pileList = () => PILES.filter(([id]) => $(`#app .duel [data-pile="${id}"]`));
+  function dressPile() {
+    const box = dialog(), grid = box && inDuel() && options.piles ? $(":scope .pile-inspection", box) : null;
+    if (box && !grid) box.classList.remove("thor-pile-window");
+    if (!grid || grid.classList.contains("thor-piles") || $(".inspect", box)) return;
+    const place = $("[data-location]", grid)?.dataset.location?.split(",").slice(0, 2).join(",");
+    const now = PILES.find(([, , , where]) => where === place) || (!place && PILES.find(([id]) => id === pileAsked));
+    if (!now) return;
+    box.classList.add("thor-pile-window");
+    grid.classList.add("thor-piles");
+    const tiles = [...grid.children];
+    grid.dataset.size = tiles.length <= 5 ? "few" : tiles.length <= 14 ? "some" : "many";
+    // Jouables d'abord, sans changer l'ordre du reste.
+    for (const tile of tiles) if ($('[data-do="pile-action"]', tile)) tile.classList.add("thor-can");
+    grid.prepend(...tiles.filter((tile) => tile.classList.contains("thor-can")));
+    const tabs = document.createElement("div");
+    tabs.className = "thor-pile-tabs";
+    tabs.dataset.noI18n = "";
+    for (const [id, french, english] of pileList()) {
+      const tab = document.createElement("button"), count = document.createElement("b");
+      tab.type = "button";
+      tab.dataset.thorPile = id;
+      tab.append(say(french, english), count);
+      count.textContent = id === now[0] ? tiles.length : pileCount(id);
+      tab.classList.toggle("on", id === now[0]);
+      tab.disabled = id !== now[0] && !pileCount(id);
+      tab.onclick = () => openPile(id);
+      tabs.append(tab);
+    }
+    const head = $(".modal-head", box);
+    if (head) head.prepend(tabs);
+    else grid.before(tabs);
+    // Le jeu part du bouton Fermer : la sélection commence sur la première carte.
+    if (root.classList.contains("pad-active")) {
+      const first = $(".cardbtn", grid) || $(".on", tabs);
+      if (first) setTimeout(() => first.isConnected && goTo(first), 60);
+    }
+  }
+  function openPile(id) {
+    const pile = $(`#app .duel [data-pile="${id}"]`), box = dialog();
+    if (!pile) return;
+    $('.modal-head [data-do="close"]', box)?.click();
+    if (box?.open) box.close();
+    pile.click();
+    // Le Cimetière et le Deck passent d'abord par un petit menu : « Examiner » est son dernier bouton.
+    $$(".action-pop button").at(-1)?.click();
+    dressPile();
+  }
+  function turnPile(way) {
+    const list = pileList().filter(([id]) => pileCount(id) || $(`.thor-pile-tabs .on[data-thor-pile="${id}"]`));
+    const at = list.findIndex(([id]) => $(`.thor-pile-tabs .on[data-thor-pile="${id}"]`));
+    if (list.length > 1 && at >= 0) openPile(list[(at + way + list.length) % list.length][0]);
+  }
+  function pileScheme() {
+    const map = { [L1]: () => turnPile(-1), [R1]: () => turnPile(1), [START]: () => {} }, does = pileDoes(focused());
+    if (does.length === 1) map[A] = () => pileDoes(focused())[0]?.click();
+    return map;
+  }
+  function pileHelp() {
+    const el = focused(), does = pileDoes(el), card = el?.closest(".thor-piles");
+    return [
+      card && ["a", does.length === 1 ? does[0].textContent.trim() : does.length ? say("Choisir l'action", "Choose action") : say("Examiner", "View")],
+      !card && ["a", say("Choisir", "Select")],
+      card && does.length > 0 && ["x", say("Examiner", "View")],
+      [["lb", "rb"], say("Autre pile", "Other pile")], ["b", say("Fermer", "Close")],
+    ].filter(Boolean);
+  }
+  // ---- Reliques en duel : rangées à gauche du terrain, sans le recouvrir (thor.css). Au-delà de 24, « +N » ouvre la liste. ----
+  const RELICS = 24;
+  function tidyRelics() {
+    root.classList.toggle("thor-relics", inDuel() && options.tidy_relics);
+    const strip = inDuel() && options.tidy_relics && $("#app .duel > .portrait-relics > .active-relic-strip");
+    if (!strip) return;
+    const count = $$(":scope > button:not(.thor-more)", strip).length, more = $(":scope > .thor-more", strip);
+    strip.dataset.thorCount = count > RELICS ? "full" : count > 12 ? "three" : "two";
+    if (count <= RELICS) return more?.remove();
+    const label = "+" + (count - RELICS + 1);
+    if (more) return void (more.textContent === label || (more.textContent = label));
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "thor-more";
+    button.dataset.do = "relic-ledger";
+    button.dataset.noI18n = "";
+    button.setAttribute("aria-label", say("Toutes les reliques", "All relics"));
+    button.textContent = label;
+    strip.append(button);
+  }
+  // Une carte examinée depuis une pile : B revient à la pile, sur la même carte.
+  let pileNow = null, pileBack = null;
+  function watchPile() {
+    const grid = pileOpen(), box = dialog();
+    if (grid) {
+      const el = focused()?.closest(".thor-piles") ? focused() : null;
+      pileNow = { id: $(".thor-pile-tabs .on", box)?.dataset.thorPile, spot: el?.dataset.location || pileNow?.spot };
+      pileBack = null;
+    } else if (box && $(".inspect", box)) {
+      if (pileNow) [pileBack, pileNow] = [pileNow, null];
+    } else pileNow = pileBack = null;
+  }
+  function backToPile() {
+    const { id, spot } = pileBack;
+    pileBack = null;
+    openPile(id);
+    const el = spot && $(`.thor-piles [data-location="${spot}"]`);
+    if (el) setTimeout(() => el.isConnected && goTo(el), 90);
+  }
+  const dress = () => {
+    watchPile();
+    dressPile();
+    tidyRelics();
+  };
+  new MutationObserver(dress).observe($("#modal") || document.body, { childList: true });
+  setInterval(dress, 200);
 
   // ---- Déplacements haut / bas / gauche / droite ----
   // En duel : des rangées, comme on les voit. Haut et bas passent à la rangée voisine qui contient quelque chose, dans la
@@ -765,16 +929,18 @@ export default function (api) {
   }
 
   // Écrans à cartes du jeu : la sélection part de la première carte, pas de la barre de recherche ou des filtres.
-  const FIRST = { collection: ".scroll [data-inspect],[data-inspect]", draft: "[data-pick]" };
+  const FIRST = { collection: ".scroll [data-inspect],[data-inspect]", draft: "[data-pick]", ombre: '.cursed-options [data-do="cursed-choose"]', boss: '.opponent [data-do="start"]' };
+  const place = () => ($("#app .cursed-options") ? "ombre" : $("#app .route-page.boss .opponent") ? "boss" : screen());
   let entered = "", fresh = false;
   function cardStart() {
-    const name = screen();
+    const name = place();
     if (name !== entered) {
       entered = name;
       fresh = name in FIRST;
     }
     if (!fresh || travel || dialog() || $(".lesson-coach") || !root.classList.contains("pad-active")) return;
-    const first = $$("#app :is(" + FIRST[name] + ")").find((el) => usable(el) && el.checkVisibility());
+    const first = $$("#app :is(" + FIRST[name] + ")").filter((el) => usable(el) && el.checkVisibility())
+      .reduce((a, b) => (!a || (name === "boss" && Math.abs(middle(b) - innerWidth / 2) < Math.abs(middle(a) - innerWidth / 2)) ? b : a), null);
     if (!first) return;
     fresh = false;
     if (first !== focused()) goTo(first);
@@ -786,6 +952,8 @@ export default function (api) {
   function follow(way) {
     const el = focused();
     if (el === lastFocus) return;
+    // Le jeu ou un écran a posé la sélection lui-même : ce n'est pas un chemin à reprendre.
+    if (!travel && $("[data-pad-hold]")) way = column = null;
     if (way && lastFocus?.isConnected && el && !travel) {
       trail.push({ from: lastFocus, to: el, way });
       if (trail.length > 40) trail.shift();
@@ -809,54 +977,146 @@ export default function (api) {
       if (node.scrollHeight > node.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(node).overflowY)) return node;
     return null;
   }
-  function inList(way) {
-    const from = focused(), dy = way[1], list = dy && scrollerOf(from);
-    if (!list) return false;
-    const room = dy > 0 ? list.scrollHeight - list.clientHeight - list.scrollTop : list.scrollTop;
-    if (room < 4) return false;
-    const all = $$(STOPS, list).filter((el) => usable(el) && !el.closest('[inert],[aria-hidden="true"]') && el.checkVisibility());
-    const set = new Set(all), outer = all.filter((el) => {
-      for (let up = el.parentElement; up && up !== list; up = up.parentElement) if (set.has(up)) return false;
+  // ---- Déplacement commun à tous les menus et toutes les fenêtres. ----
+  // Le jeu va « au plus proche », éléments cachés compris : la sélection finissait sur un réglage défilé sous la barre du
+  // bas, ou sautait d'un panneau à l'autre. Ici, on ne va que vers ce qui se voit, ou vers la suite de la liste où l'on est.
+  const ANY = STOPS + ',[data-hand],[data-zone],[data-pile],[data-enemy-relic],[data-curse],label:has(input[type="radio"]),label:has(input[type="checkbox"])';
+  const INNER = ".route-relic-chip,.relic-lock,.relic-banish,.relic-banish-confirm,.relic-banish-yes,.relic-banish-no";
+  const shown = (el) =>
+    usable(el) && !el.closest("[inert],.pad-cursor,.thor-help,.thor-relay") && (el.dataset.do || !el.closest('[aria-hidden="true"]')) &&
+    box(el).width > 2 && box(el).height > 2 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && getComputedStyle(el).pointerEvents !== "none";
+  function stopsIn(scope) {
+    const all = $$(ANY, scope).filter((el) => {
+      if (!shown(el) || (scope.tagName !== "DIALOG" && el.closest("dialog"))) return false;
+      const input = el.tagName === "LABEL" && $('input[type="radio"],input[type="checkbox"]', el);
+      return !input || (!input.disabled && !shown(input));
+    });
+    const set = new Set(all);
+    return all.filter((el) => {
+      if (el.matches(INNER)) return true;
+      if (ownerOf(el, all) || (el.matches('[data-do="pile-action"]') && el.closest(".thor-piles"))) return false;
+      for (let up = el.parentElement; up && up !== scope; up = up.parentElement) if (set.has(up)) return false;
       return true;
     });
-    const mine = outer.find((el) => el === from || el.contains(from)) || from;
-    const to = along(outer.filter((el) => el !== mine), mine, dy, (column ??= middle(from)));
-    const edge = box(list);
-    // Encore visible : le jeu s'en charge très bien.
-    if (!to || (box(to).top >= edge.top && box(to).bottom <= edge.bottom)) return false;
-    if (!goTo(to)) return false;
-    to.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+  }
+  // Petit bouton posé sur une vignette (étoile d'un booster, partage d'un replay) : pas un arrêt de plus, il a sa touche, Y.
+  function ownerOf(el, all) {
+    const a = box(el);
+    if (a.width > 60 || a.height > 60) return null;
+    return [...(el.parentElement?.children || [])].find((other) => {
+      if (other === el || !all.includes(other)) return false;
+      const b = box(other), wide = Math.min(a.right, b.right) - Math.max(a.left, b.left), tall = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      return b.width * b.height > a.width * a.height * 6 && wide > a.width * 0.6 && tall > a.height * 0.6;
+    }) || null;
+  }
+  function badge() {
+    const el = focused(), near = el && [...(el.parentElement?.children || [])].filter((other) => other !== el && other.matches("button,[data-do]") && shown(other));
+    return (near?.length && near.find((other) => ownerOf(other, [el]) === el)) || null;
+  }
+  const badgeName = (el) =>
+    el.matches('[data-do="pack-favourite"]') ? say("Favori", "Favourite") : el.matches('[data-do="share-replay"]') ? say("Partager", "Share") : (el.title || el.getAttribute("aria-label") || el.textContent).trim().slice(0, 22);
+  function clipsOf(el) {
+    const list = [];
+    for (let node = el.parentElement; node && node !== document.body && node.tagName !== "DIALOG"; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (/auto|scroll|hidden|clip/.test(style.overflowX + " " + style.overflowY)) list.push(node);
+    }
+    return list;
+  }
+// Un bord qui dépasse à peine ne compte pas comme visible.
+  const outOf = (a, b) =>
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) < Math.min(a.width, b.width) * 0.25 + 2 ||
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) < Math.min(a.height, b.height) * 0.25 + 2;
+  const hiddenIn = (el) => {
+    const a = box(el);
+    return clipsOf(el).find((node) => outOf(a, box(node))) || null;
+  };
+  const CHOSEN = '[aria-selected="true"],[aria-pressed="true"],[aria-current="true"],[aria-current="page"],.active,.selected,.primary';
+  function flow([dx, dy]) {
+    const from = focused(), scope = dialog() || app();
+    if (!from || !scope?.contains(from) || writing) return false;
+    if (dx && from.matches('input[type="range"],input[type="number"]')) return false;
+    const a = box(from), x = dy ? (column ??= middle(from)) : middle(from), y = midY(from), homes = clipsOf(from);
+    const list = [];
+    for (const el of stopsIn(scope)) {
+      if (el === from) continue;
+      const nested = el.contains(from) || from.contains(el), hid = hiddenIn(el);
+      if (hid && !homes.includes(hid)) continue;
+      const r = box(el);
+      list.push({ el, r, hid, nested, kin: el.parentElement === from.parentElement, home: homes[0] && homes[0].contains(el) });
+    }
+    const inner = (it) => it.nested && (it.el.matches(INNER) || from.matches(INNER));
+    const open = list.filter((it) => !it.nested || inner(it));
+    const gap = ({ r }) => (dx > 0 ? r.left - a.right : dx < 0 ? a.left - r.right : dy > 0 ? r.top - a.bottom : a.top - r.bottom);
+    const lead = ({ r }) => (dx ? ((r.left + r.right) / 2 - (a.left + a.right) / 2) * dx : ((r.top + r.bottom) / 2 - y) * dy);
+    const size = ({ r }) => (dx ? Math.min(r.width, a.width) : Math.min(r.height, a.height));
+    const ahead = open.filter((it) => lead(it) > 2 && (gap(it) >= -size(it) * 0.35 || inner(it) || (it.kin && lead(it) > 4 && it.el.matches("[data-hand],[data-pack],.pack-card,.booster"))));
+    const cross = ({ r }) => (dx ? Math.min(r.bottom, a.bottom) - Math.max(r.top, a.top) : Math.min(r.right, a.right) - Math.max(r.left, a.left));
+    const pick = (items, score) => items.reduce((best, it) => { const n = score(it); return !best || n < best.n ? { it, n } : best; }, null)?.it;
+    let to = null;
+    if (dx) {
+      // 1. Sur la même ligne. 2. Dans une grille, la ligne suivante ou précédente. 3. Le panneau d'à côté.
+      const row = ahead.filter((it) => cross(it) >= Math.min(it.r.height, a.height) * 0.35);
+      to = pick(row, (it) => Math.max(gap(it), 0) + Math.abs(midY(it.el) - y) * 0.35);
+      if (!to) {
+        const kin = open.filter((it) => it.kin), index = [...from.parentElement.children];
+        const grid = kin.some((it) => Math.abs(it.r.top - a.top) < a.height * 0.4) && kin.some((it) => Math.abs(it.r.top - a.top) >= a.height * 0.6);
+        if (grid && new Set([a.left, ...kin.map((it) => it.r.left)].map(Math.round)).size >= 3) {
+          const at = index.indexOf(from), next = kin.filter((it) => (index.indexOf(it.el) - at) * dx > 0);
+          to = pick(next, (it) => Math.abs(index.indexOf(it.el) - at));
+        }
+      }
+      if (!to) {
+        const beside = ahead.filter((it) => !it.hid && gap(it) >= -4 && !(dx > 0 ? it.r.top < a.top - innerHeight * 0.45 : false));
+        to = pick(beside, (it) => Math.max(gap(it), 0) + Math.max(it.r.top - a.bottom, a.top - it.r.bottom, 0) * 2);
+      }
+      // D'un panneau vers sa liste d'onglets : on revient sur l'onglet ouvert.
+      if (to && !to.kin && to.el.matches('[role="tab"],[data-do="settings-tab"],[data-do="collection-kind"],[data-do="stats-kind"]')) {
+        const tab = ahead.find((it) => it.el.parentElement === to.el.parentElement && it.el.matches(CHOSEN));
+        if (tab && !tab.hid) to = tab;
+      }
+    } else {
+      const away = ({ r }) => Math.max(r.left - x, x - r.right, 0);
+      const score = (it) => Math.max(gap(it), 0) + away(it) * (cross(it) > 0 ? 0.6 : 2) + Math.abs(middle(it.el) - x) * 0.02;
+      // D'abord la suite de la liste où l'on est, même défilée hors de vue ; ensuite le reste de l'écran.
+      const home = scrollerOf(from);
+      if (home && scope.contains(home)) to = pick(ahead.filter((it) => home.contains(it.el)), score);
+      to ||= pick(ahead.filter((it) => !it.hid), score);
+    }
+    if (to) {
+      goTo(to.el);
+      if (to.hid || homes.length || clipsOf(to.el).length) to.el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+      return true;
+    }
+    if (dy) {
+      // Plus rien à sélectionner de ce côté : la suite du texte défile.
+      const pane = scrollerOf(from) || scope.tagName === "DIALOG" && [scope, ...$$("*", scope)].find((node) => node.scrollHeight > node.clientHeight + 8 && node.clientHeight > 80 && /auto|scroll/.test(getComputedStyle(node).overflowY));
+      const room = pane && (dy > 0 ? pane.scrollHeight - pane.clientHeight - pane.scrollTop : pane.scrollTop);
+      if (room > 2) pane.scrollBy({ top: dy * Math.min(room, pane.clientHeight * 0.4), behavior: "smooth" });
+    }
     return true;
   }
-  // La sélection ne reste jamais hors de l'écran après un déplacement.
+  // La sélection ne reste jamais hors de l'écran : après un déplacement, et quand un écran la pose lui-même.
+  let kept = null;
   function keepVisible() {
     const el = focused();
-    if (!el || travel || performance.now() - repeatAt > 1500 || inDuel() || (screen() === "title" && !dialog())) return;
+    if (!el || travel || inDuel() || (screen() === "title" && !dialog())) return;
+    if (el === kept && performance.now() - repeatAt > 1500) return;
+    kept = el;
     const list = scrollerOf(el);
     if (!list) return;
     const a = box(el), b = box(list);
     if (a.height < b.height && (a.bottom > b.bottom + 2 || a.top < b.top - 2)) el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
   }
-  const OWN_WAY = new Set(["title", "characters"]); // carrousel et galerie : le jeu s'en occupe entièrement
-  // Écran du deck, rangée Tous / Monstre / Magie / Piège : gauche et droite restent dans la rangée. Sans ça, une carte
-  // défilée hors de vue, à la même hauteur, attrapait la sélection.
-  function typesMove(dx) {
-    const row = here()?.closest("#app .deck-quick-types");
-    if (!row) return false;
-    const list = $$("button", row).filter(usable), next = list[list.indexOf(here()) + dx];
-    const after = dx > 0 && !row.closest(".deck-sort-row") && $$("#app .deck-sort-row :is(button,select)").find(usable);
-    if (next || after) goTo(next || after);
-    return !!next || !row.closest(".deck-sort-row");
-  }
+  const OWN_WAY = new Set(["title"]); // le carrousel : le jeu s'en occupe entièrement
   function steerStep(way) {
     if ($(".lesson-coach")) return false;
     if (inDuel() && !dialog()) return duelMove(...way);
     if (options.pages && inModPage() && !dialog()) return pageMove(...way);
     if (screen() === "shop" && !dialog() && $("#app .shop-layout")) return shopMove(...way);
     if (screen() === "routes" && !dialog() && $("#app .routes .opponent")) return routesMove(...way);
-    if (screen() === "draft" && !dialog() && way[0] && typesMove(way[0])) return true;
     if (OWN_WAY.has(screen()) && !dialog()) return false;
-    return stepBack(way) || inList(way);
+    return stepBack(way) || flow(way);
   }
   let steering = false, wayKey = "", repeatAt = 0;
   // Une seule direction à la fois : celle où le stick penche le plus. Le jeu faisait toujours passer haut et bas avant
@@ -1160,17 +1420,19 @@ export default function (api) {
   function gameHelp() {
     const box = $$(".pad-legend.on").at(-1);
     if (!box) return [];
-    return $$("span", box).map((span) => [
+    const extra = !dialog() && options.buttons && !schemes[screen()] && screen() !== "draft" && badge();
+    return [...$$("span", box).map((span) => [
       $$("img", span).map((img) => img.src.match(/-([a-z]+)\.svg/)?.[1]).filter(Boolean),
       span.textContent.trim(),
-    ]);
+    ]), ...(extra ? [["y", badgeName(extra)]] : [])];
   }
   function help() {
     const on = options.help && root.classList.contains("pad-active") && !!$(".pad-legend.on");
     let entries = [];
     if (on) {
       const own = scheme() && { duel: duelHelp, shop: shopHelp, routes: routesHelp, "mod-page": pageHelp }[inDuel() ? "duel" : screen()];
-      entries = own ? own() : gameHelp();
+      const plain = screen() === "shop" && !dialog() && !$("#app .shop-layout"); // l'aide du jeu décrit la boutique
+      entries = scheme() && pileOpen() ? pileHelp() : own ? own() : plain ? [["a", say("Sélectionner", "Select")]] : gameHelp();
       if (options.keyboard && isText(focused())) {
         entries = entries.filter(([keys]) => !["a", ...(writing ? ["b"] : [])].includes([].concat(keys)[0]));
         entries.unshift(writing ? ["b", say("Fermer le clavier", "Close keyboard")] : ["a", say("Écrire", "Type")]);

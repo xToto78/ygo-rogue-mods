@@ -1,8 +1,13 @@
 {
-  "version": "1.3.5",
-  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/thor-manette-1.3.5.zip",
+  "version": "1.3.6",
+  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/thor-manette-1.3.6.zip",
   "notes": [
-    "The mod's name and options are now in English, and in French when the game is in French."
+    "Boss screen: every button is reachable. Left and right change boss, L1/R1 too, START goes to the duel.",
+    "All menus and windows: the selection only goes to what is visible, in the direction you press. It no longer hides under a bar or jumps across the screen.",
+    "Collection: Y marks a favourite pack or shares a replay.",
+    "Shadow relic choice: right button help, and the whole text can be read.",
+    "Duels: the Extra Deck, Graveyards and banished cards share one large window. L1/R1 change pile, playable cards come first and show what A does.",
+    "Duels: relics are lined up beside the field and no longer cover it, even with a lot of them."
   ],
-  "sha256": "ec69078144a6ede79a696119a5f717db3070035104080c77d97a98a5f369cba6"
+  "sha256": "aac9b72d454de19de16a32a1907203b1ec921b4b75923917fb16b7142c990162"
 }

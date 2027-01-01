@@ -199,3 +199,47 @@
   --split-rest: 6 !important;
 }
 .thor-deck-split #app .deck-split { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) !important; }
+
+/* Relique de l'ombre : l'image laisse la place au texte, que le bouton recouvrait sur un petit écran. */
+@media (max-height: 640px) {
+  .thor-mode #app .cursed-options article > .relic-artwork { height: 64px; max-height: 64px; margin-block: 2px 6px; }
+  .thor-mode #app .cursed-options article > :is(.relic-benefit, .relic-drawback) { padding-block: 6px; margin-block: 4px; }
+}
+
+/* Extra Deck, Cimetières, bannies en duel (dressPile). */
+dialog.thor-pile-window { width: min(1180px, 97vw) !important; max-width: none !important; max-height: calc(100vh - 44px) !important; margin: 8px auto auto !important; padding: 10px 14px 12px !important; overflow-x: hidden; }
+.thor-pile-window .modal-head { position: sticky; top: -10px; z-index: 5; display: flex; align-items: center; gap: 10px; min-height: 0; margin: -10px -14px 8px; padding: 10px 14px 8px; background: inherit; background-color: #10242e; border-bottom: 1px solid rgba(130, 190, 215, .3); }
+.thor-pile-window .modal-head > h2 { display: none; }
+.thor-pile-window .modal-head > [data-do="close"] { margin-left: auto; flex: none; min-height: 34px; padding: 4px 12px; }
+.thor-pile-tabs { display: flex; flex: 1; min-width: 0; flex-wrap: wrap; gap: 6px; }
+.thor-pile-tabs > button { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 4px 11px; border-radius: 9px; font-size: 13px; line-height: 1.1; white-space: nowrap; }
+.thor-pile-tabs > button > b { min-width: 20px; padding: 2px 6px; border-radius: 9px; background: rgba(0, 0, 0, .38); color: inherit; font-size: 12px; text-align: center; }
+.thor-pile-tabs > button.on { background: #bfe0f5; color: #0c2530; border-color: #e6f5ff; }
+.thor-pile-tabs > button.on > b { background: #0c2530; color: #fff; }
+.thor-pile-tabs > button:disabled { opacity: .4; }
+.pile-inspection.thor-piles { display: grid !important; grid-template-columns: repeat(8, minmax(0, 1fr)) !important; gap: 10px 8px !important; padding: 6px !important; justify-content: center; align-items: start; }
+.pile-inspection.thor-piles[data-size="some"] { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; }
+.pile-inspection.thor-piles[data-size="few"] { grid-template-columns: repeat(auto-fit, minmax(0, 150px)) !important; padding-block: 16px !important; }
+.thor-piles > * { position: relative; width: 100%; min-width: 0; border-radius: 5px; }
+.thor-piles > img { display: block; height: auto; aspect-ratio: .686; }
+.thor-piles .cardbtn { width: 100%; height: auto; padding: 0 !important; border: 0 !important; background: none !important; display: block; }
+.thor-piles .cardbtn > img { display: block; width: 100%; height: auto; aspect-ratio: .686; object-fit: fill; border-radius: 4px; }
+/* Jouable maintenant : contour doré, et l'action écrite au pied de la carte. */
+.thor-piles > .thor-can { box-shadow: 0 0 0 2px #ffd76a, 0 0 14px 2px rgba(255, 200, 80, .55); }
+.thor-piles > .thor-can > [data-do="pile-action"] { display: block; width: 100%; min-height: 24px; margin: 0; padding: 3px 4px; border: 0; border-radius: 0 0 4px 4px; background: #ffd76a; color: #2a1d00; font-size: 11px; font-weight: 700; line-height: 1.15; }
+.thor-piles > .thor-can > [data-do="pile-action"] + [data-do="pile-action"] { border-top: 1px solid rgba(60, 40, 0, .45); }
+.thor-pile-window > p { padding: 34px 0; text-align: center; font-size: 15px; opacity: .8; }
+.thor-pile-window .floating-chain-control { display: none !important; }
+
+/* Reliques en duel (tidyRelics) : un bloc aligné entre le bord et le terrain. */
+@media (orientation: landscape) and (max-height: 640px) {
+  .thor-relics #app .duel > .portrait-relics > .active-relic-strip { display: grid !important; grid-auto-flow: row; grid-template-columns: repeat(2, 30px); gap: 4px !important; width: max-content !important; max-width: none; height: auto !important; max-height: none; overflow: visible; align-content: start; justify-content: start; padding: 4px; border-radius: 9px; background: rgba(8, 24, 33, .62); box-shadow: inset 0 0 0 1px rgba(130, 190, 215, .22); }
+  .thor-relics #app .duel > .portrait-relics > .active-relic-strip:is([data-thor-count="three"], [data-thor-count="full"], :has(> button:nth-child(13))) { grid-template-columns: repeat(3, 24px); gap: 3px !important; }
+  .thor-relics #app .duel > .portrait-relics > .active-relic-strip > button { position: relative; width: 30px !important; height: 30px !important; min-height: 0 !important; margin: 0 !important; flex: none; }
+  .thor-relics #app .duel > .portrait-relics > .active-relic-strip:is([data-thor-count="three"], [data-thor-count="full"], :has(> button:nth-child(13))) > button { width: 24px !important; height: 24px !important; border-radius: 5px; }
+  .thor-relics #app .duel > .portrait-relics > .active-relic-strip:has(> button:only-child) { grid-template-columns: 30px; }
+  /* Une relique utilisable maintenant passe devant les autres. */
+  .thor-relics #app .duel > .portrait-relics > .active-relic-strip > button.usable { order: -1; }
+  .thor-relics #app .active-relic-strip:is([data-thor-count="full"], :has(> button:nth-child(25))) > button:not(.thor-more):nth-child(n + 24) { display: none !important; }
+  .thor-relics #app .active-relic-strip > .thor-more { order: 9; padding: 0; font-size: 11px; font-weight: 700; letter-spacing: -.3px; }
+}

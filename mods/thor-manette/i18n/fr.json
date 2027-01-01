@@ -25,6 +25,16 @@
   "Deck screen, without lowering the UI scale": "Écran du deck, sans baisser l'échelle de l'interface",
   "Thor Mode: controller and dual screen": "Mode Thor : manette et double écran",
   "For the AYN Thor and Android handhelds with a controller. In Duels, the duplicate card view leaves the top screen and the field takes all the room. Controls rebuilt to play entirely with buttons: L1/R1 jump between zones, Y goes to the next phase, button help on a single line. Changes neither the rules nor your saves. Choose your normal save when enabling it.": "Pour l'AYN Thor et les consoles Android à manette. En duel, la carte affichée en double disparaît de l'écran du haut et le terrain prend toute la place. Commandes refaites pour jouer entièrement aux boutons : saut de zone avec L1/R1, phase suivante avec Y, aide des boutons sur une seule ligne. Ne change ni les règles, ni les sauvegardes. Choisis « Ma sauvegarde normale » à l'activation.",
-  "The mod's name and options are now in English, and in French when the game is in French.": "Le nom et les options du mod sont en anglais, et en français quand le jeu est en français."
+  "The mod's name and options are now in English, and in French when the game is in French.": "Le nom et les options du mod sont en anglais, et en français quand le jeu est en français.",
+  "Boss screen: every button is reachable. Left and right change boss, L1/R1 too, START goes to the duel.": "Duel de boss : tous les boutons sont accessibles. Gauche et droite changent de boss, L1/R1 aussi, START va au duel.",
+  "All menus and windows: the selection only goes to what is visible, in the direction you press. It no longer hides under a bar or jumps across the screen.": "Tous les menus et toutes les fenêtres : la sélection ne va que vers ce qui se voit, dans la direction demandée. Elle ne se cache plus sous une barre et ne saute plus à travers l'écran.",
+  "Collection: Y marks a favourite pack or shares a replay.": "Collection : Y met un booster en favori ou partage un replay.",
+  "Shadow relic choice: right button help, and the whole text can be read.": "Choix de la relique de l'ombre : bonne aide des boutons, et tout le texte se lit.",
+  "Graveyard and Extra Deck in one window": "Cimetière et Extra Deck dans une seule fenêtre",
+  "Tabs, more cards per row, playable cards first": "Onglets, plus de cartes par ligne, les cartes jouables d'abord",
+  "Relics tidied up in Duels": "Reliques rangées en duel",
+  "They no longer cover the field": "Elles ne recouvrent plus le terrain",
+  "Duels: the Extra Deck, Graveyards and banished cards share one large window. L1/R1 change pile, playable cards come first and show what A does.": "Duel : l'Extra Deck, les Cimetières et les cartes bannies partagent une grande fenêtre. L1/R1 changent de pile, les cartes jouables sont devant et montrent ce que fait A.",
+  "Duels: relics are lined up beside the field and no longer cover it, even with a lot of them.": "Duel : les reliques sont alignées à côté du terrain et ne le recouvrent plus, même quand il y en a beaucoup."
  }
 }

@@ -8,7 +8,7 @@ Mods for [Yu-Gi-Oh! Rogue Duelist](https://thronior.itch.io/ygo-rogue).
 
 | You want to… | Mod | Download |
 | --- | --- | --- |
-| Play entirely with a controller, or use both screens of an **AYN Thor** | **Thor Mode** | [**Download 1.3.5**](https://github.com/xToto78/ygo-rogue-mods/raw/main/downloads/thor-manette-1.3.5.zip) |
+| Play entirely with a controller, or use both screens of an **AYN Thor** | **Thor Mode** | [**Download 1.3.6**](https://github.com/xToto78/ygo-rogue-mods/raw/main/downloads/thor-manette-1.3.6.zip) |
 | Keep cards and relics from one run to the next, forge cards and level up | **Rogue Ascension** (updated version) | [**Download 1.7.4**](https://github.com/xToto78/ygo-rogue-mods/raw/main/downloads/rogue-ascension-community-1.7.4.zip) |
 | Use Rogue Ascension **together with** Rogue Duelist Expanded | **Bridge** (only adds the pictures of Expanded's cards) | [**Download 1.0.2**](https://github.com/xToto78/ygo-rogue-mods/raw/main/downloads/ascension-collection-bridge-1.0.2.zip) |
 
@@ -43,7 +43,7 @@ Mods pour [Yu-Gi-Oh! Rogue Duelist](https://thronior.itch.io/ygo-rogue).
 
 | Tu veux… | Mod | Télécharger |
 | --- | --- | --- |
-| Jouer entièrement à la manette, ou utiliser les deux écrans d'une **AYN Thor** | **Mode Thor** | [**Télécharger 1.3.5**](https://github.com/xToto78/ygo-rogue-mods/raw/main/downloads/thor-manette-1.3.5.zip) |
+| Jouer entièrement à la manette, ou utiliser les deux écrans d'une **AYN Thor** | **Mode Thor** | [**Télécharger 1.3.6**](https://github.com/xToto78/ygo-rogue-mods/raw/main/downloads/thor-manette-1.3.6.zip) |
 | Garder des cartes et des reliques d'une partie à l'autre, forger des cartes, monter de niveau | **Rogue Ascension** (version mise à jour) | [**Télécharger 1.7.4**](https://github.com/xToto78/ygo-rogue-mods/raw/main/downloads/rogue-ascension-community-1.7.4.zip) |
 | Utiliser Rogue Ascension **avec** Rogue Duelist Expanded | **Pont** (ajoute seulement les images des cartes d'Expanded) | [**Télécharger 1.0.2**](https://github.com/xToto78/ygo-rogue-mods/raw/main/downloads/ascension-collection-bridge-1.0.2.zip) |
 
