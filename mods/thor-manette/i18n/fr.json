@@ -1,1 +1,30 @@
-{"ui":{"Clear favourites":"Vider les favoris","Remove every favourite pack of this duelist":"Retirer tous les boosters favoris de ce duelliste"}}
+{
+ "ui": {
+  "Clear favourites": "Vider les favoris",
+  "Remove every favourite pack of this duelist": "Retirer tous les boosters favoris de ce duelliste",
+  "New controller layout": "Nouvelles commandes à la manette",
+  "Off: the game's original buttons": "Désactivé : les boutons du jeu d'origine",
+  "Swap A/B and X/Y": "Inverser A/B et X/Y",
+  "If A cancels instead of confirming on your console": "Si A annule au lieu de valider sur ta console",
+  "Hide the top card view even without a second screen": "Cacher la carte du haut même sans second écran",
+  "Simpler effect prompts": "Questions d'effet simplifiées",
+  "A activates, B passes, in a single press": "A active, B passe, en un seul appui",
+  "Deck Legacy, relics and Forge with a controller": "Deck Héritage, reliques et Forge à la manette",
+  "One card = one stop: A adds, Y removes, X details": "Une carte = un arrêt : A ajoute, Y retire, X détails",
+  "Keyboard only on A": "Clavier seulement sur A",
+  "Moving onto a search bar no longer opens the keyboard": "Passer sur une barre de recherche n'ouvre plus le clavier",
+  "Button help bar": "Barre d'aide des boutons",
+  "Descriptions on the bottom screen only": "Descriptions seulement sur l'écran du bas",
+  "Hides the text bubbles on top (shop, deck, relics)": "Cache les bulles de texte du haut (boutique, deck, reliques)",
+  "The bottom screen follows the selection everywhere": "L'écran du bas suit la sélection partout",
+  "Deck Legacy, relics, Forge, Collection": "Deck Héritage, reliques, Forge, Collection",
+  "Duel prompts explained on the bottom screen": "Questions de duel expliquées en bas",
+  "Handy button on the bottom screen": "Bouton utile sur l'écran du bas",
+  "Pass, End Turn, Choose... instead of \"Copy state\"": "Passer, Fin du tour, Choisir... à la place de « Copier l'état »",
+  "Deck and Collection side by side": "Deck et collection côte à côte",
+  "Deck screen, without lowering the UI scale": "Écran du deck, sans baisser l'échelle de l'interface",
+  "Thor Mode: controller and dual screen": "Mode Thor : manette et double écran",
+  "For the AYN Thor and Android handhelds with a controller. In Duels, the duplicate card view leaves the top screen and the field takes all the room. Controls rebuilt to play entirely with buttons: L1/R1 jump between zones, Y goes to the next phase, button help on a single line. Changes neither the rules nor your saves. Choose your normal save when enabling it.": "Pour l'AYN Thor et les consoles Android à manette. En duel, la carte affichée en double disparaît de l'écran du haut et le terrain prend toute la place. Commandes refaites pour jouer entièrement aux boutons : saut de zone avec L1/R1, phase suivante avec Y, aide des boutons sur une seule ligne. Ne change ni les règles, ni les sauvegardes. Choisis « Ma sauvegarde normale » à l'activation.",
+  "The mod's name and options are now in English, and in French when the game is in French.": "Le nom et les options du mod sont en anglais, et en français quand le jeu est en français."
+ }
+}

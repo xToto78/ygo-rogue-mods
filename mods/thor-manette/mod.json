@@ -1,94 +1,101 @@
 {
   "format": 1,
   "id": "thor-manette",
-  "name": "Mode Thor : manette et double écran",
-  "version": "1.3.4",
-  "description": "Pour l'AYN Thor et les consoles Android à manette. En duel, la carte affichée en double disparaît de l'écran du haut et le terrain prend toute la place. Commandes refaites pour jouer entièrement aux boutons : saut de zone avec L1/R1, phase suivante avec Y, aide des boutons sur une seule ligne. Ne change ni les règles, ni les sauvegardes. Choisis « Ma sauvegarde normale » à l'activation.",
+  "name": "Thor Mode: controller and dual screen",
+  "version": "1.3.5",
+  "description": "For the AYN Thor and Android handhelds with a controller. In Duels, the duplicate card view leaves the top screen and the field takes all the room. Controls rebuilt to play entirely with buttons: L1/R1 jump between zones, Y goes to the next phase, button help on a single line. Changes neither the rules nor your saves. Choose your normal save when enabling it.",
   "separateSave": false,
   "options": [
     {
       "id": "buttons",
-      "label": "Nouvelles commandes à la manette",
+      "label": "New controller layout",
       "type": "toggle",
       "default": true,
-      "hint": "Désactivé : les boutons du jeu d'origine"
+      "hint": "Off: the game's original buttons"
     },
     {
       "id": "swap",
-      "label": "Inverser A/B et X/Y",
+      "label": "Swap A/B and X/Y",
       "type": "toggle",
       "default": false,
-      "hint": "Si A annule au lieu de valider sur ta console"
+      "hint": "If A cancels instead of confirming on your console"
     },
     {
       "id": "always_hide",
-      "label": "Cacher la carte du haut même sans second écran",
+      "label": "Hide the top card view even without a second screen",
       "type": "toggle",
       "default": false
     },
     {
       "id": "prompts",
-      "label": "Questions d'effet simplifiées",
+      "label": "Simpler effect prompts",
       "type": "toggle",
       "default": true,
-      "hint": "A active, B passe, en un seul appui"
+      "hint": "A activates, B passes, in a single press"
     },
     {
       "id": "pages",
-      "label": "Deck Héritage, reliques et Forge à la manette",
+      "label": "Deck Legacy, relics and Forge with a controller",
       "type": "toggle",
       "default": true,
-      "hint": "Une carte = un arrêt : A ajoute, Y retire, X détails"
+      "hint": "One card = one stop: A adds, Y removes, X details"
     },
     {
       "id": "keyboard",
-      "label": "Clavier seulement sur A",
+      "label": "Keyboard only on A",
       "type": "toggle",
       "default": true,
-      "hint": "Passer sur une barre de recherche n'ouvre plus le clavier"
+      "hint": "Moving onto a search bar no longer opens the keyboard"
     },
     {
       "id": "help",
-      "label": "Barre d'aide des boutons",
+      "label": "Button help bar",
       "type": "toggle",
       "default": true
     },
     {
       "id": "hide_tips",
-      "label": "Descriptions seulement sur l'écran du bas",
+      "label": "Descriptions on the bottom screen only",
       "type": "toggle",
       "default": true,
-      "hint": "Cache les bulles de texte du haut (boutique, deck, reliques)"
+      "hint": "Hides the text bubbles on top (shop, deck, relics)"
     },
     {
       "id": "bottom_follow",
-      "label": "L'écran du bas suit la sélection partout",
+      "label": "The bottom screen follows the selection everywhere",
       "type": "toggle",
       "default": true,
-      "hint": "Deck Héritage, reliques, Forge, Collection"
+      "hint": "Deck Legacy, relics, Forge, Collection"
     },
     {
       "id": "bottom_question",
-      "label": "Questions de duel expliquées en bas",
+      "label": "Duel prompts explained on the bottom screen",
       "type": "toggle",
       "default": true
     },
     {
       "id": "bottom_button",
-      "label": "Bouton utile sur l'écran du bas",
+      "label": "Handy button on the bottom screen",
       "type": "toggle",
       "default": true,
-      "hint": "Passer, Fin du tour, Choisir... à la place de « Copier l'état »"
+      "hint": "Pass, End Turn, Choose... instead of \"Copy state\""
     },
     {
       "id": "split_deck",
-      "label": "Deck et collection côte à côte",
+      "label": "Deck and Collection side by side",
       "type": "toggle",
       "default": true,
-      "hint": "Écran du deck, sans baisser l'échelle de l'interface"
+      "hint": "Deck screen, without lowering the UI scale"
     }
   ],
   "changelog": [
+    {
+      "version": "1.3.5",
+      "date": "2027-01-01",
+      "notes": [
+        "The mod's name and options are now in English, and in French when the game is in French."
+      ]
+    },
     {
       "version": "1.3.4",
       "date": "2027-01-01",

@@ -1,8 +1,8 @@
 {
-  "version": "1.3.4",
-  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/thor-manette-1.3.4.zip",
+  "version": "1.3.5",
+  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/thor-manette-1.3.5.zip",
   "notes": [
-    "Deck : 4 cartes par ligne dans le deck et 6 dans la collection, donc des cartes plus grandes."
+    "The mod's name and options are now in English, and in French when the game is in French."
   ],
-  "sha256": "b98c5de745c65e3eadff236da1cb667b98405092e49dea83ed14fbf38c0385da"
+  "sha256": "ec69078144a6ede79a696119a5f717db3070035104080c77d97a98a5f369cba6"
 }
