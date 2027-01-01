@@ -351,10 +351,11 @@ export default function (api) {
       rows: [
         ...cards(".hand [data-hand]"),
         ...cards(".mat .zone[data-zone]").filter(filled),
-        ...cards(".mat [data-pile]").filter((el) => el.matches("[data-code]") || Number(el.textContent.match(/\d+/)?.[0]) > 0),
+        ...cards('.mat [data-pile]:not([data-pile$=",deck"])').filter((el) => el.matches("[data-code]") || Number(el.textContent.match(/\d+/)?.[0]) > 0),
         ...duelAll(".rd-launch").filter(usable),
       ],
-      side: duelAll(".active-relic-strip :is(button,[data-relic]),.duel-tools button").filter(usable),
+      // Le journal et les paramètres n'en font pas partie : SELECT ouvre les options.
+      side: duelAll(".active-relic-strip :is(button,[data-relic])").filter(usable).filter((el) => !el.parentElement.closest("button,[data-relic]")),
     };
   }
   function across(list, from, dx) {
@@ -384,6 +385,32 @@ export default function (api) {
     }
     return first;
   }
+  // Ma première rangée, en partant de mes monstres : là où l'on revient quand la sélection n'a plus de place.
+  const homeRow = () => [zones(0, 4), zones(0, 8), cards(".hand [data-hand]")].find((list) => list.length) || [];
+  // Une carte garde son adresse (zone, pile, carte en main) même quand le jeu redessine le terrain.
+  const address = (el) =>
+    el.dataset.zone ? `[data-zone="${el.dataset.zone}"]` : el.dataset.pile ? `[data-pile="${el.dataset.pile}"]` : el.dataset.hand != null ? `.hand [data-hand="${el.dataset.hand}"]` : "";
+  let lastSpot = "", lostSince = 0;
+  // Après une fenêtre, le jeu pose la sélection sur l'élément le plus proche, souvent une zone vide. On la ramène sur la
+  // dernière carte choisie, sinon sur mes monstres, sinon sur ma main.
+  function keepOnCards() {
+    if (travel || (current && current.kind !== "react") || popButtons().length || $(".lesson-coach") || !root.classList.contains("pad-active")) return;
+    const el = focused(), { rows: list, side } = boardTargets();
+    if (!el || !list.length) return;
+    if (list.includes(el) || side.includes(el) || piles().includes(el) || el.matches(".phases *")) {
+      if (list.includes(el)) lastSpot = address(el);
+      lostSince = 0;
+      return;
+    }
+    const now = performance.now();
+    lostSince ||= now;
+    if (now - lostSince < 120) return; // le temps que le jeu finisse de redessiner
+    lostSince = 0;
+    const back = lastSpot && list.find((card) => card.matches(lastSpot));
+    const home = homeRow().filter((card) => list.includes(card));
+    goTo(current?.list[0] || back || (home.length ? closest(home, middle(el)) : closest(list, middle(el))));
+  }
+  let lastStep = null; // dernier haut / bas : { from, to, dy }, pour revenir exactement d'où l'on vient
   function duelMove(dx, dy) {
     const from = here();
     if (!from) return false;
@@ -403,22 +430,35 @@ export default function (api) {
     }
     const { rows: list, side } = boardTargets();
     const onSide = side.includes(from), onPhase = from.matches(".phases *");
+    if (!list.length) return true;
+    if (!onSide && !onPhase && !list.includes(from)) {
+      const home = homeRow().filter((card) => list.includes(card));
+      return goTo(closest(home.length ? home : list, middle(from)));
+    }
     if (dx) {
       column = null;
-      const row = onPhase ? cards(".phases [data-phase]").filter((el) => !el.disabled) : onSide ? [...side, ...list] : list;
-      let to = across(row, from, dx);
-      // Au bout d'une rangée : les reliques à gauche, les boutons à droite ; depuis eux, retour au terrain.
-      if (!to) {
-        const beyond = (onSide ? list : side).filter((el) => (middle(el) - middle(from)) * dx > 20);
-        if (beyond.length) to = beyond.reduce((p, q) => (Math.abs(midY(q) - midY(from)) < Math.abs(midY(p) - midY(from)) ? q : p));
+      if (onSide) {
+        // Depuis les reliques : la relique voisine, sinon retour sur mes cartes.
+        const to = across(side, from, dx) || (dx > 0 && homeRow()[0]);
+        if (to) goTo(to);
+        return true;
       }
+      const row = onPhase ? cards(".phases [data-phase]").filter((el) => !el.disabled) : list;
+      let to = across(row, from, dx);
+      // Les reliques sont tout à gauche, au bout des rangées du haut.
+      if (!to && dx < 0 && side.length && !onPhase && midY(from) < innerHeight / 2)
+        to = side.reduce((p, q) => (Math.abs(midY(q) - midY(from)) < Math.abs(midY(p) - midY(from)) ? q : p));
       if (to) goTo(to);
       return true;
     }
-    if (column === null) column = middle(from);
-    const own = onSide ? side.filter((el) => Math.abs(middle(el) - middle(from)) < box(from).width) : list;
-    const to = along(own, from, dy, column);
-    if (to) goTo(to);
+    const x = middle(from), back = lastStep?.to === from && lastStep.dy === -dy && list.includes(lastStep.from) ? lastStep.from : null;
+    const to = onSide
+      ? along(side.filter((el) => Math.abs(middle(el) - x) < box(from).width), from, dy, x) || (dy > 0 && homeRow()[0])
+      : back || along(list.filter((el) => !el.matches("[data-pile]") || Math.abs(middle(el) - x) < box(el).width * 0.8), from, dy, x) || along(list, from, dy, x);
+    if (to) {
+      lastStep = { from, to, dy };
+      goTo(to);
+    }
     return true;
   }
   // ---- Pages de Rogue Ascension (Deck Héritage, Relic Legacy, Forge...) ----
@@ -615,10 +655,21 @@ export default function (api) {
     return stepBack(way) || inList(way);
   }
   let steering = false, wayKey = "", repeatAt = 0;
+  // Une seule direction à la fois : celle où le stick penche le plus. Le jeu faisait toujours passer haut et bas avant
+  // gauche et droite, et une poussée un peu en diagonale partait de travers.
+  function direction(down, [x, y]) {
+    const held = [UP, DOWN, LEFT, RIGHT].filter((i) => down[i]);
+    if (held.length) return held.includes(wayKey) ? wayKey : held.at(-1);
+    const ax = Math.abs(x), ay = Math.abs(y), flat = x < 0 ? LEFT : RIGHT, tall = y < 0 ? UP : DOWN;
+    const same = wayKey === flat ? ax : wayKey === tall ? ay : 0, other = wayKey === flat ? ay : ax;
+    // Déjà engagé : la direction tient jusqu'au relâchement, sauf si l'autre domine nettement.
+    if (same > 0.35 && other < same * 1.5) return wayKey;
+    if (Math.max(ax, ay) < 0.55 || Math.max(ax, ay) < Math.min(ax, ay) * 1.25) return "";
+    return ax > ay ? flat : tall;
+  }
   // Rend vrai tant que le mod s'occupe de la direction tenue ; le jeu ne la voit alors pas.
   function steer(down, axes, awake) {
-    const key =
-      down[UP] || axes[1] < -0.5 ? UP : down[DOWN] || axes[1] > 0.5 ? DOWN : down[LEFT] || axes[0] < -0.5 ? LEFT : down[RIGHT] || axes[0] > 0.5 ? RIGHT : "";
+    const key = direction(down, axes);
     const way = KEYS[key] || null, now = performance.now();
     follow(way || (now - repeatAt < 400 ? lastWay : null));
     if (!way) {
@@ -628,11 +679,11 @@ export default function (api) {
     if (key !== wayKey) {
       wayKey = key;
       lastWay = way;
-      repeatAt = now + 320;
+      repeatAt = now + 380;
       if (way[0]) column = null;
       steering = awake && steerStep(way);
     } else if (steering && now >= repeatAt) {
-      repeatAt = now + 120;
+      repeatAt = now + 150;
       steering = steerStep(way);
     }
     return steering;
@@ -709,6 +760,7 @@ export default function (api) {
     if (inDuel() && !dialog()) {
       watchQuestion();
       finishActivation();
+      if (options.buttons) keepOnCards();
     } else current = null;
     if (options.pages && inModPage() && !dialog()) pageStart();
     let now = scheme();
@@ -726,7 +778,7 @@ export default function (api) {
       else wake = true; // le premier appui réveille seulement la sélection
     });
     for (const i of owned) out[i] = false;
-    if (steer(down, stick, awake)) for (const i of [UP, DOWN, LEFT, RIGHT]) out[i] = false;
+    if (options.buttons && steer(down, stick, awake)) for (const i of [UP, DOWN, LEFT, RIGHT]) out[i] = false;
     before = down;
     // Un appui rendu au jeu dure une image, suivie d'une image relâchée.
     if (sending !== null) {
@@ -739,6 +791,7 @@ export default function (api) {
     const moving = travelStep();
     const axes = [0, 1, 2, 3].map((i) => pad.axes[i] || 0);
     if (steering) axes[0] = axes[1] = 0;
+    else if (awake && options.buttons) [axes[0], axes[1]] = Math.max(Math.abs(axes[0]), Math.abs(axes[1])) > 0.35 ? KEYS[wayKey] || [0, 0] : [0, 0];
     // Une poussée minuscule du stick droit : le jeu relit tout de suite où va la sélection.
     if (moving || wake) axes[2] = 0.51;
     list[at] = {

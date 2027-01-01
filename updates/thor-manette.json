@@ -1,8 +1,10 @@
 {
-  "version": "1.2.1",
-  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/thor-manette-1.2.1.zip",
+  "version": "1.2.2",
+  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/thor-manette-1.2.2.zip",
   "notes": [
-    "Mises à jour automatiques depuis GitHub."
+    "Duel : la sélection ne va plus que sur de vraies cartes. Après une fenêtre, elle revient sur ta dernière carte au lieu d'une zone vide.",
+    "Stick : une poussée en diagonale suit la direction la plus marquée, sans partir de travers.",
+    "Les boutons journal et paramètres ne sont plus sur le chemin (SELECT ouvre les options). Depuis les reliques, bas ou droite ramène sur tes cartes."
   ],
-  "sha256": "5dc5535faf265990e3a27c432903fa9c7b7e217e5837293854f6a8f3b5bd1d31"
+  "sha256": "cbddcd70f573c9e5e609035aa25c61c07fee961e98c5cca814abcf69fa907c8e"
 }
