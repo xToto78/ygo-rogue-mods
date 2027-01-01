@@ -1,0 +1,93 @@
+{
+  "format": 1,
+  "id": "thor-manette",
+  "name": "Mode Thor : manette et double écran",
+  "version": "1.2.1",
+  "description": "Pour l'AYN Thor et les consoles Android à manette. En duel, la carte affichée en double disparaît de l'écran du haut et le terrain prend toute la place. Commandes refaites pour jouer entièrement aux boutons : saut de zone avec L1/R1, phase suivante avec Y, aide des boutons sur une seule ligne. Ne change ni les règles, ni les sauvegardes. Choisis « Ma sauvegarde normale » à l'activation.",
+  "separateSave": false,
+  "options": [
+    {
+      "id": "buttons",
+      "label": "Nouvelles commandes à la manette",
+      "type": "toggle",
+      "default": true,
+      "hint": "Désactivé : les boutons du jeu d'origine"
+    },
+    {
+      "id": "swap",
+      "label": "Inverser A/B et X/Y",
+      "type": "toggle",
+      "default": false,
+      "hint": "Si A annule au lieu de valider sur ta console"
+    },
+    {
+      "id": "always_hide",
+      "label": "Cacher la carte du haut même sans second écran",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "id": "prompts",
+      "label": "Questions d'effet simplifiées",
+      "type": "toggle",
+      "default": true,
+      "hint": "A active, B passe, en un seul appui"
+    },
+    {
+      "id": "pages",
+      "label": "Deck Héritage, reliques et Forge à la manette",
+      "type": "toggle",
+      "default": true,
+      "hint": "Une carte = un arrêt : A ajoute, Y retire, X détails"
+    },
+    {
+      "id": "keyboard",
+      "label": "Clavier seulement sur A",
+      "type": "toggle",
+      "default": true,
+      "hint": "Passer sur une barre de recherche n'ouvre plus le clavier"
+    },
+    {
+      "id": "help",
+      "label": "Barre d'aide des boutons",
+      "type": "toggle",
+      "default": true
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.2.1",
+      "date": "2027-01-01",
+      "notes": [
+        "Mises à jour automatiques depuis GitHub."
+      ]
+    },
+    {
+      "version": "1.2.0",
+      "date": "2027-01-01",
+      "notes": [
+        "Duel : haut et bas passent d'une rangée à l'autre dans la même colonne, jusqu'à la main, sans s'arrêter sur les zones vides ni tourner en boucle.",
+        "Deck Héritage, Relic Legacy et Forge : une carte = un arrêt, A ajoute, Y retire, X montre les détails, L1/R1 changent de filtre, L2/R2 d'onglet.",
+        "Partout ailleurs : revenir en arrière ramène exactement d'où l'on vient.",
+        "Le clavier ne s'ouvre plus en passant sur une barre de recherche : A pour écrire, B pour le fermer."
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "date": "2027-01-01",
+      "notes": [
+        "Effets : A active, B passe, en un seul appui, avec des boutons lisibles et le nom de la carte.",
+        "Questions oui/non : fenêtre compacte en bas, le terrain reste visible.",
+        "Choix d'une carte : la sélection va dans la fenêtre au lieu de rester sur les cartes cachées derrière."
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2027-01-01",
+      "notes": [
+        "Première version."
+      ]
+    }
+  ],
+  "updateUrl": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/updates/thor-manette.json"
+}

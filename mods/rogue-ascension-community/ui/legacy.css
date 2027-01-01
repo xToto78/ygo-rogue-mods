@@ -1,0 +1,223 @@
+/* All styles scoped to Deck Legacy's own controls. */
+.legacy-wrap { --legacy-accent:#e8c879; max-width:1100px; margin:0 auto; padding:16px; color:inherit; }
+.legacy-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+.legacy-title h2 { margin:0; color:var(--legacy-accent); font-size:clamp(23px,3vw,34px); }
+.legacy-title p { margin:4px 0 0; }
+.legacy-muted { opacity:.82; line-height:1.45; }
+.legacy-tabs { display:flex; flex-wrap:wrap; gap:8px; padding:14px 0; border-bottom:1px solid #aa956a66; }
+.legacy-wrap button, .legacy-entry { border:1px solid #aa956a99; border-radius:5px; background:#25283a; color:#f6f1e7; padding:8px 12px; cursor:pointer; font:inherit; min-height:36px; }
+.legacy-wrap button:disabled { opacity:.4; cursor:default; }
+.legacy-entry { color:#ffe7a4; border-color:#c5a45d; }
+.legacy-wrap .legacy-active { color:#ffe7a4; background:#493e2b; border-color:#e8c879; }
+.legacy-wrap .legacy-primary { background:#e8c879; color:#241d12; border-color:#e8c879; font-weight:700; }
+.legacy-wrap input, .legacy-wrap select { box-sizing:border-box; width:100%; min-height:38px; padding:7px 10px; border:1px solid #aa956a88; border-radius:5px; color:#f6f1e7; background:#171b28; font:inherit; }
+.legacy-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:14px 0; padding:12px; border:1px solid #aa956a77; border-radius:6px; background:#171b28; }
+.legacy-toolbar strong { color:var(--legacy-accent); margin-right:auto; }
+.legacy-zone { margin:14px 0 8px; color:#e8c879; font-size:17px; }
+.legacy-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; }
+.legacy-card { box-sizing:border-box; display:flex; flex-direction:column; gap:5px; text-align:center; min-width:0; background:#121624c9; border:1px solid #777c8c66; border-radius:6px; padding:7px; }
+.legacy-picked { border:2px solid #e8c879; padding:6px; box-shadow:0 0 8px #e8c87933; }
+.legacy-picture { width:100%; display:flex; justify-content:center; align-items:center; height:130px; overflow:hidden; background:#272735; border-radius:4px; color:#e8c879; font-size:28px; }
+.legacy-picture img { width:100%; height:100%; object-fit:contain; }
+.legacy-name { font-size:13px; font-weight:700; overflow-wrap:anywhere; min-height:2.4em; display:flex; align-items:center; justify-content:center; }
+.legacy-card small { font-size:11px; }
+.legacy-counter { display:flex; justify-content:space-between; align-items:center; gap:5px; margin-top:auto; }
+.legacy-counter button { padding:3px 10px; min-width:34px; min-height:36px; font-size:18px; }
+.legacy-counter strong { color:#f6f1e7; font-size:13px; }
+.legacy-empty,.legacy-error { border:1px solid #aa956a88; border-radius:5px; padding:14px; background:#191e2c; line-height:1.5; }
+.legacy-error { color:#ffb5a5; }
+@media(max-width:520px) { .legacy-wrap { padding:9px; } .legacy-grid { grid-template-columns:repeat(auto-fill,minmax(108px,1fr)); gap:6px; } .legacy-picture { height:104px; } .legacy-toolbar { padding:7px; } .legacy-toolbar .legacy-primary { width:100%; } .legacy-entry { font-size:12px; } }
+.legacy-relic-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:10px; }
+.legacy-relic { display:flex; flex-direction:column; gap:9px; border:1px solid #777c8c66; border-radius:6px; background:#121624c9; padding:10px; }
+.legacy-relic.legacy-picked { border:2px solid #e8c879; padding:9px; }
+.legacy-relic-top { display:flex; align-items:center; gap:10px; }
+.legacy-relic-picture { width:65px; height:65px; flex:none; display:grid; place-items:center; border-radius:5px; background:#272735; color:#e8c879; font-size:26px; }
+.legacy-relic-picture img { width:100%; height:100%; object-fit:contain; }
+.legacy-relic-info { display:flex; flex-direction:column; gap:4px; min-width:0; overflow-wrap:anywhere; }
+.legacy-relic-desc { font-size:12px; line-height:1.45; color:#e5e0d5; margin:0 0 4px; }
+.legacy-relic button { margin-top:auto; }
+/* Only Rogue Ascension's own page and entry buttons. */
+.ascension-metric { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:5px 16px; padding:16px; margin:14px 0; border:1px solid #aa956a88; border-radius:8px; background:#171b28; }
+.ascension-metric strong { grid-row:span 2; font-size:clamp(35px,8vw,60px); color:#e8c879; font-variant-numeric:tabular-nums; }
+.ascension-metric span { font-weight:700; font-size:17px; }
+.ascension-milestones { display:grid; gap:6px; }
+.ascension-milestone { display:flex; flex-wrap:wrap; gap:8px 14px; justify-content:space-between; padding:11px 12px; border:1px solid #aa956a44; border-radius:6px; background:#151927; }
+.ascension-done { border-color:#e8c879; }
+.ascension-done strong { color:#e8c879; }
+.ascension-reward { padding:9px 12px; border-left:3px solid #e8c879; background:#171b28; }
+.ascension-entry { white-space:normal; }
+/* Deck Legacy card inspector and archive sorting. */
+.legacy-filterbar {display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px}
+.legacy-filterbar>input {flex:1 1 200px;width:auto;min-width:0}
+.legacy-sort {display:flex;flex-direction:column;gap:4px;flex:0 1 220px;font-size:12px}
+.legacy-sort select {font-size:14px}
+.legacy-wrap button.legacy-preview-image {padding:0;min-height:0;border:1px solid #aa956a66;background:#272735;border-radius:4px;width:100%;cursor:zoom-in}
+.legacy-wrap button.legacy-preview-image:hover,.legacy-wrap button.legacy-preview-image:focus-visible {border-color:#e8c879;outline:2px solid #e8c879;outline-offset:1px}
+.legacy-card .legacy-detail-button {font-size:12px;min-height:32px;padding:4px 7px}
+.legacy-card-detail {box-sizing:border-box;width:min(760px,94vw);max-width:94vw;max-height:88vh;overflow:auto;background:#171b28;color:#f6f1e7;border:1px solid #d6b66a;border-radius:12px;padding:18px;box-shadow:0 14px 60px #000b}
+.legacy-card-detail::backdrop {background:#080b13c9}
+.legacy-detail-head {display:flex;gap:14px;align-items:flex-start;justify-content:space-between;margin-bottom:16px}
+.legacy-detail-head h2 {margin:0;color:#e8c879;font-size:clamp(20px,4vw,27px);overflow-wrap:anywhere;line-height:1.2}
+.legacy-detail-head button {flex:none}
+.legacy-detail-layout {display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:18px;align-items:start}
+.legacy-detail-art {display:grid;place-items:center;min-height:140px;background:#272735;border-radius:5px;color:#e8c879;font-size:28px;overflow:hidden}
+.legacy-detail-art img {display:block;width:100%;max-height:320px;object-fit:contain}
+.legacy-detail-body {min-width:0}
+.legacy-detail-type {font-size:13px;color:#c5b9a2;margin:0 0 12px}
+.legacy-detail-body h3 {margin:0 0 10px;color:#e8c879;font-size:16px}
+.legacy-detail-text {font:inherit;font-size:16px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+@media(max-width:520px) {
+  .legacy-sort {flex:1 1 100%;max-width:none}
+  .legacy-card-detail {padding:12px;max-height:90vh}
+  .legacy-detail-layout {grid-template-columns:minmax(0,1fr);gap:12px}
+  .legacy-detail-art {max-width:190px;width:100%;justify-self:center;min-height:0}
+  .legacy-detail-art img {max-height:220px}
+}
+
+/* Independent card forge, sharing Deck Legacy card details and controls. */
+.card-forge-entry {border-color:#85c1b2;color:#bceee1}
+.card-forge-wrap .legacy-title h2,.card-forge-wrap .legacy-zone {color:#bceee1}
+.card-forge-wrap .forge-toolbar {position:sticky;top:0;z-index:3;box-shadow:0 3px 12px #080b137a}
+.forge-toolbar .forge-target-label {flex:1 1 175px;min-width:0;overflow-wrap:anywhere}
+.forge-pick-summary {display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}
+.forge-pick-chip {font-size:12px;padding:4px 8px;border:1px solid #aa956a66;border-radius:4px;background:#282c39;overflow-wrap:anywhere}
+.card-forge-wrap .legacy-card .legacy-primary {font-size:12px;padding:6px;min-height:36px;margin-top:auto}
+@media(max-width:520px){.card-forge-wrap .forge-toolbar{position:static}}
+
+/* Character sources in the card forge. */
+.forge-target-modes {display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.forge-target-modes button {flex:1 1 175px}
+.forge-card-source {font-size:11px;line-height:1.35;color:#a8b8c5;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.forge-new-card {color:#bceee1;font-weight:700}
+.card-forge-wrap .legacy-filterbar .legacy-sort {min-width:145px}
+
+/* Deck Legacy: status of the selected completed run. */
+.legacy-run-status {display:flex;flex-wrap:wrap;gap:8px 14px;font-size:13px;margin:6px 0 12px}
+.legacy-run-status .legacy-run-done {color:#bceee1;font-weight:600}
+
+/* Distinct archive and profile palettes, all scoped to mod pages. */
+.community-relic-wrap {--legacy-accent:#a3e4c2}
+.community-relic-wrap .legacy-zone {color:#a3e4c2}
+.community-streak-wrap {--legacy-accent:#f6aba3}
+.community-streak-wrap .ascension-metric strong {color:#f6aba3}
+.community-progress-wrap {--legacy-accent:#cfb7ff}
+.community-progress-wrap .legacy-zone {color:var(--legacy-accent)}
+.community-level-hero {display:flex;align-items:center;gap:20px;padding:24px;margin:18px 0;background:linear-gradient(125deg,#28213a,#161827);border:1px solid #af89ee80;border-radius:12px}
+.community-emblem {display:grid;place-items:center;flex:none;width:96px;height:96px;border:1px solid #ceb4ff;border-radius:50%;background:#352855;color:#edddff;font-size:52px;box-shadow:0 0 25px #9469d640}
+.community-level-profile {flex:1;min-width:0}
+.community-level-profile h3 {margin:0 0 5px;color:#e3d2ff}
+.community-level-number {font-size:clamp(24px,4vw,36px);color:#fff}
+.community-level-progress {height:12px;background:#13121c;border-radius:9px;overflow:hidden;margin-top:12px}
+.community-level-fill {height:100%;background:linear-gradient(90deg,#7353ca,#ddc5ff);border-radius:9px}
+.community-level-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.community-progress-wrap .ascension-done {border-color:#b99af9}
+.community-progress-wrap .ascension-done strong {color:#e5ccff}
+@media(max-width:520px){.community-level-hero{padding:14px;gap:12px}.community-emblem{width:62px;height:62px;font-size:36px}}
+
+
+/* Community 1.1: compact responsive header actions, without resizing game controls. */
+#app header .tools .ra-community-header-actions {
+  display:flex; flex:0 1 auto; min-width:0; max-width:100%;
+  flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:4px;
+}
+#app header .tools .ra-community-header-actions > button.legacy-entry {
+  box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center;
+  flex:0 0 auto; width:auto!important; min-width:0!important; max-width:100%;
+  height:32px!important; min-height:0!important; padding:4px 8px!important;
+  font-size:12px!important; line-height:1.15!important; white-space:nowrap;
+}
+.ra-community-ending-actions {display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+@media(max-width:720px) {
+  #app header .tools .ra-community-header-actions {max-width:42vw;gap:3px;}
+  #app header .tools .ra-community-header-actions > button.legacy-entry {
+    height:29px!important;padding:3px 6px!important;font-size:11px!important;
+  }
+}
+@media(max-width:380px) {
+  #app header .tools .ra-community-header-actions > button.legacy-entry {
+    padding:3px 4px!important;font-size:10px!important;
+  }
+}
+
+/* Deck Builder Helper: compact comparisons and a distinct blue palette. */
+.community-helper-wrap {--legacy-accent:#9bd9ff}
+.community-helper-wrap .legacy-zone {color:var(--legacy-accent)}
+.ra-community-helper-entry {color:#b4dfff;border-color:#76bce9}
+.helper-context {display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin-top:16px}
+.helper-context h3 {margin:0;color:#e5f4ff;overflow-wrap:anywhere}
+.helper-context p {margin:0}
+.helper-reference {margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.helper-reference select {width:auto;min-width:145px}
+.helper-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin:12px 0}
+.helper-stat {padding:12px;background:#182533;border:1px solid #78b6e055;border-radius:7px;display:grid;gap:5px}
+.helper-stat strong {font-size:clamp(18px,3vw,26px);color:#e8f6ff;font-variant-numeric:tabular-nums}
+.helper-limit,.helper-relic {color:#a7d6ef;overflow-wrap:anywhere}
+.helper-filter {margin:12px 0}
+.helper-card-row {display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;margin:5px 0;background:#171d29;border:1px solid #738aa640;border-radius:6px}
+.helper-card-art {width:46px;height:62px;background:#222839;border-radius:3px;display:grid;place-items:center;overflow:hidden}
+.helper-card-art img {width:100%;height:100%;object-fit:contain}
+.helper-card-info,.helper-card-counts {display:grid;gap:4px;min-width:0}
+.community-helper-wrap button.helper-card-name {text-align:left;color:#e4effa;background:transparent;border:0;min-height:0;padding:0;text-decoration:underline;font-weight:650;overflow-wrap:anywhere}
+.helper-card-counts {text-align:right;font-variant-numeric:tabular-nums}
+.helper-plus,.helper-success {color:#a5e8bc}
+.helper-minus,.helper-missing {color:#ffb5a5}
+.helper-actions {border-color:#76bce977;margin-top:18px}
+.helper-confirm-text {flex:1 1 100%;margin:2px 0}
+@media(max-width:520px){.helper-reference{margin-left:0;width:100%}.helper-reference select{flex:1;min-width:0}.helper-card-row{gap:6px;padding:6px}.helper-card-counts small{font-size:11px}}
+
+/* Deck Helper 1.3: strategy first, concrete actions second. */
+.helper-strategy {background:#182533;border:1px solid #78b6e055;padding:16px;border-radius:8px;margin:12px 0}
+.helper-strategy h3 {margin:5px 0 8px;color:#c5e8ff;font-size:clamp(20px,3vw,26px)}
+.helper-strategy p {margin:0;line-height:1.55;max-width:75ch}
+.helper-advanced {margin-left:auto;font-size:13px!important}
+.helper-reference-box {padding:8px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.helper-reference-box .helper-reference {margin-left:0}
+.helper-highlight {border-color:#a9d8b8!important;background:#1a302e!important}
+.helper-notice {border-left:3px solid #e8bb64;padding:6px 12px;background:#302a22;border-radius:4px;margin:12px 0}
+.helper-notice p {margin:5px 0;line-height:1.45}
+.helper-change-summary {display:flex;gap:8px 20px;flex-wrap:wrap;margin:12px 0;font-weight:600}
+.helper-card-row .helper-card-counts small {max-width:130px;overflow-wrap:anywhere}
+@media(max-width:520px){.helper-advanced{margin-left:0}.helper-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.helper-card-row .helper-card-counts small{max-width:85px}}
+
+/* Quiet, click-through hints on native shop cards and pack art. */
+.ra-wish-shop-mark {
+  position:absolute; top:5px; right:5px; z-index:3; pointer-events:none;
+  font-size:clamp(10px,1vw,13px); padding:3px 5px; border-radius:4px;
+  background:rgba(21,27,34,.86); color:#e8c67b;
+  border:1px solid rgba(200,169,95,.65); line-height:1;
+  font-weight:600; white-space:nowrap;
+}
+.ra-wish-shop-mark.ra-wish-pack { color:#e1d3ae; border-color:rgba(204,190,154,.5); }
+.ra-wish-forge-label { color:#e8c67b; font-size:11px; line-height:1.3; font-weight:600; }
+
+.ra-wish-art-anchor { position:relative; }
+
+/* Read-only native deck advice. Do not cover the stack controls at the bottom. */
+.ra-deck-marker-anchor { position:relative; }
+.ra-deck-marker {
+  position:absolute; top:3px; right:3px; z-index:4; pointer-events:none;
+  font-size:clamp(10px,1vw,13px); padding:2px 4px; border-radius:4px;
+  background:rgba(17,23,30,.89); border:1px solid currentColor;
+  line-height:1; font-weight:700; white-space:nowrap; box-shadow:0 1px 3px #0006;
+}
+.ra-deck-marker.ra-deck-add { color:#f0cc76; }
+.ra-deck-marker.ra-deck-keep { color:#9bd7a9; }
+.ra-deck-marker.ra-deck-remove { color:#c2c7d0; opacity:.85; }
+
+/* Deck Helper 1.6: always-visible mode selector, no hidden advanced switch. */
+.helper-reference-box {display:grid;grid-template-columns:1fr;gap:6px;margin:10px 0;padding:10px 12px;border:1px solid #78b6e055;border-radius:8px;background:#182533}
+.helper-reference-box .helper-reference {margin:0;gap:8px 12px}
+.helper-reference-box .helper-reference select {max-width:100%;min-width:0}
+.helper-reference-box p {margin:0;line-height:1.45}
+.helper-reference-box small {overflow-wrap:anywhere;line-height:1.35}
+
+/* Character forge: compact explanation, no additional badge or score. */
+.forge-fit-reasons {
+  color: #b7d9bb;
+  font-size: .75rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.legacy-chips {display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.legacy-wrap .legacy-chip {font-size:13px;min-height:34px;padding:5px 11px;border-radius:17px}

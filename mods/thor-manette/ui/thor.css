@@ -1,0 +1,179 @@
+/* Duel avec second écran : la carte en double quitte l'écran du haut, le terrain prend toute la largeur. */
+:root.thor-duel #app .duel:not(.cpu-watch) { grid-template-columns: minmax(0, 1fr) !important; }
+:root.thor-duel #app .duel:not(.cpu-watch) > .inspection {
+  position: absolute !important; width: 1px !important; height: 1px !important; min-width: 0 !important;
+  overflow: hidden !important; clip-path: inset(50%); pointer-events: none; border: 0 !important; padding: 0 !important;
+}
+:root.thor-duel #app .duel:not(.cpu-watch) > .duel-main { grid-column: 1 / -1 !important; min-width: 0; }
+
+/* Une seule rangée, sinon les reliques en prennent la moitié. Elles passent en colonne sous les Life Points, à gauche. */
+:root.thor-duel #app .duel:not(.cpu-watch) { grid-template-rows: minmax(0, 1fr) !important; }
+:root.thor-duel #app .duel:not(.cpu-watch) > .duel-main { grid-row: 1 / -1 !important; }
+:root.thor-duel #app .duel:not(.cpu-watch) > .portrait-relics {
+  position: absolute !important; left: 6px; top: 42px; width: auto !important; height: auto !important; max-height: 46%; z-index: 4;
+  background: none !important; border: 0 !important; padding: 0 !important; overflow: visible;
+}
+:root.thor-duel #app .duel:not(.cpu-watch) > .portrait-relics .active-relic-strip {
+  display: flex; flex-flow: column wrap; gap: 4px; max-height: 42vh; width: auto !important; align-content: flex-start;
+}
+/* La barre d'aide a sa propre place : elle ne recouvre plus la main ni les menus. */
+:root.thor-help-on #app .duel:not(.cpu-watch), :root.thor-help-on #app > .page { box-sizing: border-box; padding-bottom: 26px !important; }
+
+:root.thor-help-on .lesson-coach { margin-bottom: 30px !important; }
+
+/* La flèche de souris devient un cadre lumineux autour de l'élément choisi. */
+:root.thor-mode .pad-cursor > i, :root.thor-mode .pad-cursor::before, :root.thor-mode .pad-cursor::after { display: none !important; }
+:root.thor-mode .pad-cursor.on {
+  box-sizing: border-box; border: 3px solid #ffd75e; border-radius: 8px;
+  box-shadow: 0 0 0 1px #2b1c00, 0 0 14px 3px #ffc83dbb, inset 0 0 8px #ffc83d66;
+  animation: thor-glow 1.1s ease-in-out infinite alternate;
+}
+@keyframes thor-glow { from { border-color: #ffd75e; } to { border-color: #fff6d0; } }
+@media (prefers-reduced-motion: reduce) { :root.thor-mode .pad-cursor.on { animation: none; } }
+
+/* Aide des boutons sur une ligne. */
+.thor-help b::before { content: attr(data-name); }
+.thor-help span::after { content: attr(data-label); }
+:root.thor-own-help .pad-legend { visibility: hidden !important; }
+.thor-help { display: none; }
+:root.thor-help-on .thor-help {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147483000; box-sizing: border-box; height: 26px; padding: 0 10px;
+  display: flex; align-items: center; justify-content: center; gap: clamp(6px, 1.35vw, 16px); overflow: hidden; white-space: nowrap; pointer-events: none;
+  background: #050c14f2; border-top: 1px solid #ffffff2e; color: #f2f6fa; font: 600 clamp(9px, 1.3vw, 13px)/1 system-ui, sans-serif;
+}
+.thor-help span { display: inline-flex; align-items: center; gap: 5px; }
+.thor-help b {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: 5px;
+  background: #33475a; color: #fff; font: 800 10px/1 system-ui, sans-serif;
+}
+.thor-help b:is([data-key="a"], [data-key="b"], [data-key="x"], [data-key="y"]) { border-radius: 50%; padding: 0; width: 18px; font-size: 11px; color: #101418; }
+.thor-help b[data-key="a"] { background: #7fd35c; }
+.thor-help b[data-key="b"] { background: #ff8068; }
+.thor-help b[data-key="x"] { background: #62b4ff; }
+.thor-help b[data-key="y"] { background: #ffcf4a; }
+
+/* ---- Questions d'effet ---- */
+.thor-ask { --thor-a: "Activer"; --thor-b: "Passer"; --thor-y: "Ne plus demander"; --thor-back: "Annuler"; --thor-yes: "Oui"; --thor-no: "Non"; --thor-ok: "Valider"; }
+:root.thor-ask:not(.thor-fr) { --thor-a: "Activate"; --thor-b: "Pass"; --thor-y: "Stop asking"; --thor-back: "Cancel"; --thor-yes: "Yes"; --thor-no: "No"; --thor-ok: "Confirm"; }
+
+/* Android agrandit de lui-même les textes des blocs larges : une ligne devenait énorme et se retrouvait coupée. */
+:root.thor-ask .duel { --thor-t: clamp(12px, 1.45vw, 17px); --thor-card: clamp(54px, 13.3vh, 96px); }
+:root.thor-ask .duel, :root.thor-ask .duel :is(.prompt, .field-selection, .selection-dialog, .field-reaction), :root.thor-ask .duel :is(.prompt, .field-selection, .selection-dialog, .field-reaction) * {
+  -webkit-text-size-adjust: none !important; text-size-adjust: none !important;
+}
+:root.thor-ask .duel .rd-choice-origin * { font-size: inherit !important; }
+
+/* Effet activable : une barre sur la ligne des phases, avec le nom de la carte et des boutons qui disent ce qu'ils font. */
+:root.thor-ask .duel .field-reaction { max-width: none !important; z-index: 24; }
+:root.thor-ask .duel .field-reaction .reaction-buttons {
+  gap: 8px !important; padding: 5px 8px; border-radius: 12px; pointer-events: auto;
+  background: #0b1622f7; border: 2px solid #ffd75e; box-shadow: 0 4px 18px #000c;
+}
+:root.thor-ask .duel .field-reaction .reaction-buttons::before {
+  content: var(--thor-ask, ""); max-width: 30vw; margin: 0 6px 0 4px; overflow: hidden; white-space: pre; text-overflow: ellipsis;
+  text-align: left; color: #fff; font: 700 var(--thor-t)/1.25 system-ui, sans-serif;
+}
+:root.thor-ask .duel .field-reaction .reaction-context { display: none; }
+
+/* Boutons communs : rond de la couleur de la touche, puis le mot. */
+:root.thor-ask .duel .field-reaction .reaction-buttons > button,
+:root.thor-ask .duel .prompt .choices:has(> .duel-confirm[data-response]):has(> .duel-cancel[data-response]) > :is(.duel-confirm, .duel-cancel, .rd-mute) {
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 3.5px !important; filter: none !important; flex: 0 0 auto !important;
+  width: auto !important; max-width: none !important; min-width: 0 !important; height: 34px !important; min-height: 34px !important; margin: 0 !important; padding: 0 12px 0 8px !important;
+  border: 1px solid #ffffff3d !important; border-radius: 9px !important; background: #24384c !important; box-shadow: none !important;
+  color: #fff !important; font-size: 0 !important; opacity: 1 !important; text-shadow: none; -webkit-text-stroke: 0;
+}
+:root.thor-ask .duel .field-reaction .reaction-buttons > button::before,
+:root.thor-ask .duel .prompt .choices:has(> .duel-confirm[data-response]):has(> .duel-cancel[data-response]) > :is(.duel-confirm, .duel-cancel, .rd-mute)::before {
+  content: "A"; position: static; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #7fd35c; color: #101418; opacity: 1; filter: none;
+  font: 800 12px/1 system-ui, sans-serif;
+}
+:root.thor-ask .duel .field-reaction .reaction-buttons > button::after,
+:root.thor-ask .duel .prompt .choices:has(> .duel-confirm[data-response]):has(> .duel-cancel[data-response]) > :is(.duel-confirm, .duel-cancel, .rd-mute)::after {
+  content: var(--thor-a); position: static; display: inline; width: auto; height: auto; background: none; color: #fff; font: 700 var(--thor-t)/1 system-ui, sans-serif;
+}
+:root.thor-ask .duel .field-reaction .reaction-buttons > .reaction-confirm,
+:root.thor-ask .duel .prompt .choices > .duel-confirm[data-response]:has(~ .duel-cancel[data-response]) { background: #1f5a34 !important; border-color: #7fd35c !important; }
+:root.thor-ask .duel .field-reaction .reaction-buttons > .reaction-decline::before, :root.thor-ask .duel .prompt .choices > .duel-cancel[data-response]::before { content: "B" !important; background: #ff8068 !important; }
+:root.thor-ask .duel .field-reaction .reaction-buttons > .reaction-decline::after { content: var(--thor-b); }
+:root.thor-ask .duel .field-reaction .reaction-buttons > .reaction-decline[data-do="choice-back"]::after { content: var(--thor-back); }
+:root.thor-ask .duel .field-reaction .reaction-buttons > .rd-mute::before, :root.thor-ask .duel .prompt .choices > .rd-mute::before { content: "Y" !important; background: #ffcf4a !important; }
+:root.thor-ask .duel .field-reaction .reaction-buttons > .rd-mute::after, :root.thor-ask .duel .prompt .choices > .rd-mute::after { content: var(--thor-y) !important; }
+:root.thor-ask .duel .prompt .choices > .duel-confirm[data-response]::after { content: var(--thor-yes) !important; }
+:root.thor-ask .duel .prompt .choices > .duel-cancel[data-response]::after { content: var(--thor-no) !important; }
+:root.thor-ask .duel :is(.reaction-buttons, .choices) > .rd-mute svg { display: none; }
+/* Activation obligatoire : rien à passer. */
+:root.thor-ask .duel:has([data-reaction-forced]) .field-reaction .reaction-decline[data-do="reaction-decline"] { display: none !important; }
+
+/* Oui / non : fenêtre compacte sur la main ; le terrain reste visible. */
+:root.thor-ask .duel .prompt:has(> .choices > .duel-confirm[data-response]):has(> .choices > .duel-cancel[data-response]) {
+  display: flex !important; flex-direction: column; gap: 5px; box-sizing: border-box;
+  left: 50% !important; right: auto !important; top: auto !important; bottom: 4px !important; translate: -50% 0; transform: none !important;
+  width: min(660px, 76%) !important; max-height: 46% !important; padding: 9px 14px !important; overflow: auto;
+  background: #0b1622f7 !important; border: 2px solid #ffd75e !important; border-radius: 12px !important;
+}
+:root.thor-ask .duel .prompt:has(> .choices > .duel-confirm[data-response]):has(> .choices > .duel-cancel[data-response]) > .choices {
+  display: flex !important; flex-wrap: wrap; justify-content: center; gap: 10px !important; margin: 0 !important; padding: 4px 0 0 !important; background: #0b1622 !important;
+}
+:root.thor-ask .duel .prompt .choices:has(> .duel-confirm[data-response]):has(> .duel-cancel[data-response]) > button > * { display: none !important; }
+:root.thor-ask.pad-active .duel .prompt > :is(.rd-pile-tools, .view-field-button) { display: none !important; }
+:root.thor-ask .duel .prompt.rd-ask > .rd-detail { padding: 0 !important; }
+:root.thor-ask .duel .prompt.rd-ask .rd-kicker { display: none; }
+:root.thor-ask .duel .prompt.rd-ask .rd-source { font-size: calc(var(--thor-t) + 1px); }
+:root.thor-ask .duel .prompt.rd-ask .rd-source img { width: 24px; height: 24px; }
+:root.thor-ask .duel .prompt.rd-ask .rd-copy { margin: 2px 0 0 !important; font-size: var(--thor-t) !important; line-height: 1.3 !important; }
+/* Le titre répété sous la description ne dit rien de plus. */
+:root.thor-ask .duel .prompt.rd-ask:has(> .rd-detail) > :is(h3, .notice).thor-same { display: none !important; }
+:root.thor-ask .duel .prompt > h3 { margin: 0; }
+
+/* Choisir une carte : une rangée de grandes cartes, rien qui flotte par-dessus. */
+:root.thor-ask .duel .field-selection:has(.off-field-options) {
+  box-sizing: border-box; left: 50% !important; right: auto !important; top: auto !important; bottom: 4px !important; transform: none !important; translate: -50% 0;
+  width: max-content !important; min-width: min(420px, 80%); max-width: 90% !important; height: auto !important; max-height: 78% !important;
+  display: flex !important; flex-direction: column; align-items: center; gap: 6px; padding: 9px 12px !important; z-index: 30 !important; pointer-events: auto;
+  background: #0b1622fa !important; border: 2px solid #ffd75e; border-radius: 12px; box-shadow: 0 4px 22px #000d;
+}
+:root.thor-ask .duel .field-selection:has(.off-field-options) > .field-selection-panel {
+  display: flex !important; flex-direction: column; align-items: center; gap: 5px; width: 100%; max-width: none !important; max-height: none !important;
+  min-height: 0; margin: 0 !important; padding: 0 !important; overflow: visible; background: none !important; border: 0 !important; box-shadow: none !important; color: #fff;
+}
+:root.thor-ask .duel .field-selection:has(.off-field-options) .rd-choice-origin {
+  display: block; flex: 0 1 auto; min-height: 1.2em; width: 100% !important; max-width: 100%; max-height: 4.2em !important; margin: 0 !important; padding: 0 4px !important; border: 0 !important; background: none !important;
+  overflow: hidden auto !important; scrollbar-width: none; box-shadow: none !important; font-size: var(--thor-t) !important; line-height: 1.25;
+}
+:root.thor-ask .duel .field-selection:has(.off-field-options) .field-selection-panel > strong { flex: none; font-size: var(--thor-t); }
+:root.thor-ask .duel .off-field-options {
+  display: flex !important; flex-wrap: nowrap !important; justify-content: safe center; gap: 8px !important; width: 100%; max-height: none !important; margin: 0 !important; padding: 4px !important;
+  flex: none; overflow: auto hidden !important; box-sizing: border-box;
+}
+:root.thor-ask .duel .off-field-options > .cardbtn { flex: 0 0 auto !important; width: calc(var(--thor-card) + 20px) !important; height: auto !important; max-height: none !important; }
+:root.thor-ask .duel .off-field-options > .cardbtn > span { align-self: center; width: 100% !important; margin: 0 !important; padding: 0 !important; text-align: center; font-size: clamp(9px, calc(var(--thor-card) * .15), 13px) !important; line-height: 1.15; overflow: hidden; overflow-wrap: normal !important; word-break: normal !important; }
+:root.thor-ask .duel .off-field-options > .cardbtn > img { width: var(--thor-card) !important; height: calc(var(--thor-card) * 1.46) !important; max-height: none !important; object-fit: contain; }
+:root.thor-ask .duel .prompt .cardgrid > .cardbtn > span {
+  align-self: center; width: calc(100% + 12px); max-width: none; margin: 0 -6px !important; padding: 0 !important; letter-spacing: -.02em; text-align: center; font-size: 10.5px !important; line-height: 1.15; overflow-wrap: normal !important; word-break: normal !important; hyphens: none; overflow: hidden;
+}
+:root.thor-ask .duel .field-selection:has(.off-field-options) > .selection-actions {
+  position: static !important; width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; display: flex; align-items: center; justify-content: center; gap: 10px; background: none !important;
+}
+:root.thor-ask .duel .field-selection:has(.off-field-options) .selection-status { width: auto; margin: 0; padding: 0; background: none !important; font-size: 12px; color: #c6d4e0; }
+/* Le bouton de validation n'apparaît que quand il sert. */
+:root.thor-ask.pad-active .duel :is(.field-selection, .selection-dialog) .selection-actions > .duel-confirm:disabled { display: none !important; }
+:root.thor-ask .duel .selection-actions > .duel-confirm:not(:disabled) {
+  display: inline-flex !important; align-items: center; gap: 7px; width: auto !important; height: 34px !important; padding: 0 14px 0 8px !important;
+  border: 1px solid #7fd35c !important; border-radius: 9px !important; background: #1f5a34 !important;
+}
+:root.thor-ask .duel .selection-actions > .duel-confirm:not(:disabled) > * { display: none !important; }
+:root.thor-ask .duel .selection-actions > .duel-confirm:not(:disabled)::before { content: "START"; position: static; width: auto; height: auto; padding: 4px 6px; border-radius: 5px; background: #33475a; color: #fff; font: 800 10px/1 system-ui, sans-serif; }
+:root.thor-ask .duel .selection-actions > .duel-confirm:not(:disabled)::after { content: var(--thor-ok); position: static; width: auto; height: auto; background: none; color: #fff; font: 700 var(--thor-t)/1 system-ui, sans-serif; }
+
+/* Les boutons flottants s'effacent pendant une question. */
+:root.thor-ask body:has(.duel :is(.off-field-options, .prompt, .selection-dialog)) :is(.floating-chain-control, #rd-muted) { visibility: hidden !important; pointer-events: none !important; }
+
+/* Une relique s'active ou se passe ; les autres questions gardent Oui / Non. */
+:root.thor-ask .duel .prompt.rd-ask > .choices > .duel-confirm[data-response]::after { content: var(--thor-a) !important; }
+:root.thor-ask .duel .prompt.rd-ask > .choices > .duel-cancel[data-response]::after { content: var(--thor-b) !important; }
+@media (max-height: 460px) { :root.thor-ask .duel .field-selection:has(.off-field-options) .selection-status { display: none; } }
+
+/* Pages de Rogue Ascension : la carte choisie entière, et de la marge quand la liste défile. */
+:root.thor-mode .mod-page-screen :is([data-pad-id], button, select, input) { scroll-margin: 14px 0; }
+:root.thor-mode .mod-page-screen [data-pad-id]:focus { outline: none; }

@@ -1,0 +1,64 @@
+ROGUE ASCENSION – COMMUNITY EDITION 1.2.1 | 24.12.2026
+====================================================
+DEUTSCH
+- Kompatibilitätsupdate für All In One 3.0.20: Spielmarken werden anhand
+  ihres registrierten Kartentyps eindeutig erkannt und aus Schmiede,
+  Opferauswahl, Archivierung, Startkarten und Deck-Helfer ausgeschlossen.
+- Keine Empfehlungen oder positiven Wunschkarten-Markierungen für
+  Spielmarken, auch nicht bei Freie-Duell-Vorlagen. Alte Archive und
+  Kartenpools werden nicht gelöscht; vorhandene Spielmarken können nicht
+  mitgenommen werden. Eine bestätigte Deckübernahme wählt sie ab.
+- Mod-ID, Speicherformat, Inhalte, Kosten, Limits, Spielfortschritt und
+  automatische DE/EN-Sprache unverändert. Weiterhin nur Solo-Runs.
+
+ENGLISH
+- All In One 3.0.20 compatibility update: Tokens are identified by their
+  registered type and excluded from Forge targets and sacrifices,
+  archive claims, starting cards and Deck Builder Helper recommendations.
+- No positive wishlist markers or Free Duel template requirements for
+  tokens. Existing archive/pool entries are not deleted; archived tokens
+  cannot be granted. Confirmed deck application can deselect tokens.
+- Same ID, save schema, features, costs, limits, progression and automatic
+  German/English localization. Solo runs only.
+
+ROGUE ASCENSION – COMMUNITY EDITION 1.2 | 24.12.2026
+==================================================
+Sammelupdate aller Änderungen seit 1.1 / Consolidated update since 1.1
+
+DEUTSCH
+- Deck-Helfer neu: Charakter- und Variantenstrategie, echte Freie-Duell-
+  Deckvorlagen, vollständige Rezeptliste, fehlende Karten, erkennbarer
+  Beschwörungsweg, Kartentexte und bestätigte Deckübernahme.
+- Dezente Markierungen: Wunschkarte/Booster im Shop, Wunschkarten in der
+  Schmiede, Hinzufügen/Behalten/Entfernen im nativen Kartenpool.
+- Kartenschmiede erweitert: fehlende Vorlagenkarten, deckbasierte passende
+  Charakterkarten, Standard-Zauber/Fallen, passende Unterstützung und
+  optionale übrige Charakterkarten. Neue Sortierung und Gründe.
+  Schutz für Wunschkarten und Vorlagen bei der automatischen Opferauswahl.
+- All In One 3.0.18 berücksichtigt, einschließlich neuer Charaktere,
+  alternativer Startvarianten, Kartenlimits, Freigaben und Booster-Slots.
+- Stabilität: eindeutige Siegesserien, ausstehende Entscheidungen,
+  getrennte Archivvalidierung, Bestätigung vor Archivierung, Meldung bei
+  übersprungenen Startrelikten, native Lokalisierung, Kartenanalyse-Cache.
+- Solo-Runs; keine Tag-Duell-Unterstützung.
+- Alle sechs Systeme, die Mod-ID, Speicherformat, Balancing, Limits und
+  automatische deutsche/englische Oberfläche bleiben erhalten.
+
+ENGLISH
+- New Deck Builder Helper: character/loadout strategy, actual Free Duel
+  templates, full recipe, missing cards, recognizable summon routes,
+  card text and confirmed deck application.
+- Subtle wishlist/booster marks in shops and Forge; add/keep/remove hints
+  in the native card pool.
+- Expanded Card Forge: missing template cards, deck-fit character cards,
+  staple spells/traps, synergistic support and optional other character
+  cards. New sorting and reasons; wishlist and template protection in
+  automatic sacrifices.
+- All In One 3.0.18 support, including new characters, alternate loadouts,
+  native card limits, unlocks and booster slots.
+- Stability: unique streak encounters, pending choice guards, independent
+  archive validation, archive confirmation, skipped starter relic feedback,
+  native localization and cached card analysis.
+- Solo runs only; Tag Duels are not supported.
+- All six systems, ID, save schema, balance, limits and automatic
+  German/English interface retained.

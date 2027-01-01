@@ -1,0 +1,47 @@
+{
+  "main": [
+    {
+      "label": "Deck Legacy",
+      "art": "ra-community-deck",
+      "subtitle": "Archive cards",
+      "page": "archive",
+      "frame": "spell"
+    },
+    {
+      "label": "Relic Legacy",
+      "art": "ra-community-relic",
+      "subtitle": "Archive relics",
+      "page": "relic-archive",
+      "frame": "trap"
+    },
+    {
+      "label": "Victory Streak",
+      "art": "ra-community-streak",
+      "subtitle": "Run victory bonuses",
+      "page": "ascension",
+      "frame": "trap"
+    },
+    {
+      "label": "Duelist Progression",
+      "art": "ra-community-level",
+      "subtitle": "Levels & titles",
+      "page": "progression",
+      "frame": "spell"
+    }
+  ],
+  "menus": {
+    "ascension-refresh": {
+      "title": "Rogue Ascension",
+      "items": [
+        {
+          "button": "Refresh",
+          "do": [
+            {
+              "coins": 0
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

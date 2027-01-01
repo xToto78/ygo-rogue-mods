@@ -1,0 +1,76 @@
+{
+  "format": 1,
+  "id": "rogue-ascension-community",
+  "name": "Rogue Ascension – Community Edition (perso)",
+  "version": "1.5.1",
+  "author": "Rogue Ascension",
+  "description": "Deck Legacy · Relic Legacy · Card Forge · Victory Streak · Duelist Progression · Deck Builder Helper. English / Deutsch. Solo runs only.",
+  "separateSave": true,
+  "requires": [],
+  "loadAfter": [],
+  "changelog": [
+    {
+      "version": "1.5.1",
+      "date": "2027-01-01",
+      "notes": [
+        "Mises à jour automatiques depuis GitHub. Mod d'origine : Rogue Ascension, publié avec l'accord de son auteur."
+      ]
+    },
+    {
+      "version": "1.5.0",
+      "date": "2027-01-01",
+      "notes": [
+        "Deck Héritage : cartes rangées par catégorie (Monstres, Magies, Pièges, puis Fusion, Synchro, Xyz, Lien), filtres rapides et tri par nom, niveau, ATK ou exemplaires.",
+        "Relic Legacy : reliques normales, fusionnées et obscures séparées, filtres rapides et tri par nom ou prix.",
+        "Le tri choisi est retenu."
+      ]
+    },
+    {
+      "version": "1.4.0",
+      "date": "2026-12-29",
+      "notes": [
+        "Version personnelle : le nombre de cartes de départ (5 à 30) et de reliques de départ (1 à 5) augmente avec le niveau de Duelist Progression. Archivage : 5 cartes et 5 reliques par partie, comme à l'origine."
+      ]
+    },
+    {
+      "version": "1.2.1",
+      "date": "2026-12-24",
+      "notes": [
+        "All In One 3.0.20 compatibility: exclude registered Token cards from Card Forge targets and sacrifices, Deck Legacy claims and starting loadouts, Deck Builder Helper recommendations, template checklists and wishlist markers.",
+        "Existing archived tokens remain inspectable but cannot be granted. Tokens already in a pool are not deleted; a confirmed legal deck recommendation can deselect them.",
+        "Tested in simulated game APIs against 106 additional character registrations, 196 alternate loadouts and the 150 newly registered tokens. Same mod ID, save schema, balancing, limits, German/English localization and solo-run scope."
+      ]
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-12-24",
+      "notes": [
+        "Consolidated release: in-run Deck Builder Helper, live character/loadout advice, recognizable combinations and summon routes; select actual loaded Free Duel decks including installed mod characters. Exact template copy requirements, full checklist, missing-card wishlist and explicitly confirmed selection-only application.",
+        "Subtle wishlist markers in shop and Card Forge; exact owned-instance deck/pool recommendations. Normal/free-duel template and character crafting, ranked deck-fit suggestions, optional other character cards, permitted staple Spells/Traps and protected automatic sacrifice. Native limits and randomized-pool restrictions retained.",
+        "All In One 3.0.18 compatibility: live registrations, card availability, native zero-copy limits, 106 additional characters and 196 alternate loadouts tested in simulations. No third-party card or deck data bundled.",
+        "Stability: guard pending rewards, monotonic victory tracking, correct any-slot booster hints, archive/progression isolation, independent starter grants, confirmation before archiving, skipped relic feedback, native localization and cached card analysis.",
+        "Same mod ID, save schema, limits, costs, XP and rewards. Automatic German/English."
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-22",
+      "notes": [
+        "Compact responsive run and character-selection buttons.",
+        "Card Forge is accessible from the shop only, not the main menu.",
+        "German and English follow the active game language automatically; removed manual language controls."
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-22",
+      "notes": [
+        "Community release: 5 cards to archive and 5 starting cards, 5 relics to archive and 1 starting relic.",
+        "Card Forge and Victory Streak retained; cosmetic progression to level 50, bilingual interface and original menu art.",
+        "No custom cards, custom booster, Relic Forge or Black Market."
+      ]
+    }
+  ],
+  "icon": "icon.jpg",
+  "updateUrl": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/updates/rogue-ascension-community.json"
+}

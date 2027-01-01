@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "id": "ascension-collection-bridge",
+  "name": "Pont Rogue Ascension + Complete Collection",
+  "version": "1.0.2",
+  "description": "Affiche dans Rogue Ascension (Deck Legacy, Card Forge, aide au deck) les images des cartes ajoutées par Rogue Duelist - Complete Collection. Ne modifie ni les deux mods, ni les règles, ni les sauvegardes. Choisis « Ma sauvegarde normale » à l'activation.",
+  "separateSave": false,
+  "requires": [],
+  "loadAfter": [
+    "rd-complete-collection",
+    "rogue-ascension-community"
+  ],
+  "changelog": [
+    {
+      "version": "1.0.2",
+      "date": "2027-01-01",
+      "notes": [
+        "Mises à jour automatiques depuis GitHub."
+      ]
+    },
+    {
+      "version": "1.0.1",
+      "date": "2026-12-29",
+      "notes": [
+        "Corrigé : les images des cartes de Complete Collection s'affichent maintenant vraiment."
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "notes": [
+        "Première version : images des cartes de Complete Collection dans les écrans de Rogue Ascension."
+      ]
+    }
+  ],
+  "updateUrl": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/updates/ascension-collection-bridge.json"
+}

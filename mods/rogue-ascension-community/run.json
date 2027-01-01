@@ -1,0 +1,34 @@
+{
+  "rules": [
+    {
+      "when": "run_start",
+      "do": {
+        "python": "rules/legacy-start.py"
+      }
+    },
+    {
+      "when": "duel_won",
+      "do": {
+        "python": "rules/ascension.py"
+      }
+    },
+    {
+      "when": "duel_lost",
+      "do": {
+        "python": "rules/ascension.py"
+      }
+    },
+    {
+      "when": "duel_won",
+      "do": {
+        "python": "rules/progression.py"
+      }
+    },
+    {
+      "when": "run_won",
+      "do": {
+        "python": "rules/progression.py"
+      }
+    }
+  ]
+}
