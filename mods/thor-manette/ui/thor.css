@@ -192,3 +192,7 @@
 /* « Vider les favoris » débordait sur le premier booster. */
 :root.thor-mode .shop-layout h3 .fav-clear { min-height: 0 !important; height: 18px !important; padding: 0 9px !important; font-size: 10px !important; line-height: 1 !important; vertical-align: middle; text-shadow: none !important; -webkit-text-stroke: 0 !important; }
 .thor-relay { position: fixed; z-index: 2147482000; width: 4px; height: 4px; min-width: 0; min-height: 0; padding: 0; border: 0; opacity: .02; }
+
+/* Écran du deck : Deck, Extra Deck et Collection côte à côte (splitDeck). */
+.thor-deck-split #app header:has(.draft-count),
+.thor-deck-split #app .draft-scroll { zoom: var(--thor-deck-zoom, 1); }

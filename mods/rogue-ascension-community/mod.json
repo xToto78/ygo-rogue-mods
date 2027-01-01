@@ -2,13 +2,20 @@
   "format": 1,
   "id": "rogue-ascension-community",
   "name": "Rogue Ascension – Community Edition (perso)",
-  "version": "1.7.2",
+  "version": "1.7.3",
   "author": "Rogue Ascension",
   "description": "Deck Legacy · Relic Legacy · Card Forge · Victory Streak · Duelist Progression · Deck Builder Helper. Français / English / Deutsch. Solo runs only.",
   "separateSave": true,
   "requires": [],
   "loadAfter": [],
   "changelog": [
+    {
+      "version": "1.7.3",
+      "date": "2027-01-01",
+      "notes": [
+        "Écran du deck : les boutons « Aide au deck » et « Rogue Ascension » restent sur une ligne et ne recouvrent plus le texte."
+      ]
+    },
     {
       "version": "1.7.2",
       "date": "2027-01-01",

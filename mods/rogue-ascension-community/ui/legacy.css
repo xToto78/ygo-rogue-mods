@@ -340,3 +340,6 @@ html:not(.pad-active) .legacy-wrap :is(button,select,input):focus-visible {outli
 .ra-shop-menu .ra-icon svg {width:17px;height:17px}
 /* The four corners of a booster are the game's (price, favourite, marked cards, tick box): below the favourite star. */
 .shop-product .ra-wish-shop-mark.ra-wish-pack {top:46px;right:8px;bottom:auto;left:auto}
+
+/* Header icons stay side by side: stacked, they covered the search box and the Life Points on small screens. */
+#app header .tools .ra-community-header-actions:has(> .navigation-icon-button) {flex:0 0 auto;flex-wrap:nowrap;max-width:none}

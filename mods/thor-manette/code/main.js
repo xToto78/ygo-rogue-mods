@@ -21,7 +21,7 @@ function usable(el) {
 }
 
 export default function (api) {
-  const options = { buttons: true, swap: false, always_hide: false, help: true, prompts: true, hide_tips: true, bottom_follow: true, bottom_question: true, bottom_button: true, keyboard: true, pages: true, ...(api.options || {}) };
+  const options = { buttons: true, swap: false, always_hide: false, help: true, prompts: true, hide_tips: true, bottom_follow: true, bottom_question: true, bottom_button: true, split_deck: true, keyboard: true, pages: true, ...(api.options || {}) };
   const app = () => $("#app");
   const screen = () => {
     try {
@@ -1188,6 +1188,44 @@ export default function (api) {
   }
 
   root.classList.add("thor-mode");
+  // ---- Écran du deck : Deck, Extra Deck et Collection côte à côte, sans baisser l'échelle de toute l'interface. ----
+  // Le jeu sépare à partir de 10 cartes par ligne ; un petit écran en montre 9. Sur cet écran seulement, la mise en page
+  // prend la place qu'elle aurait sur 1371 points de large (l'échelle 70 % du jeu) avec 13 cartes par ligne.
+  const DECK_WIDTH = 1371, DECK_COLUMNS = "13";
+  let deckSplitOn = false, deckWasSplit = false;
+  function splitDeck() {
+    const scale = parseFloat(root.style.getPropertyValue("--ui-scale")) || 1, wide = innerWidth / scale;
+    const ours = deckSplitOn && root.style.getPropertyValue("--deck-columns") === DECK_COLUMNS;
+    // Un nombre de cartes par ligne choisi dans les paramètres reste celui du joueur.
+    const chosen = root.hasAttribute("data-deck-columns") && !ours;
+    const on = options.split_deck && screen() === "draft" && innerWidth > innerHeight && wide < DECK_WIDTH + 30 && !chosen;
+    if (on && (!ours || !root.hasAttribute("data-deck-split") || !root.hasAttribute("data-deck-columns"))) {
+      if (!deckSplitOn) deckWasSplit = root.hasAttribute("data-deck-split");
+      deckSplitOn = true;
+      root.setAttribute("data-deck-columns", "");
+      root.setAttribute("data-deck-split", "");
+      root.style.setProperty("--deck-columns", DECK_COLUMNS);
+      // Les anciens navigateurs mesurent mal un élément réduit : ils gardent la barre du haut à sa taille.
+      const zoom = "currentCSSZoom" in Element.prototype ? Math.min(1, Math.max(0.6, wide / DECK_WIDTH)) : 1;
+      root.style.setProperty("--thor-deck-zoom", zoom.toFixed(3));
+      root.classList.add("thor-deck-split");
+      dispatchEvent(new Event("resize"));
+    } else if (!on && deckSplitOn) {
+      deckSplitOn = false;
+      root.classList.remove("thor-deck-split");
+      if (ours) {
+        root.removeAttribute("data-deck-columns");
+        root.style.setProperty("--deck-columns", "");
+        root.toggleAttribute("data-deck-split", deckWasSplit);
+      }
+      if (screen() === "draft") dispatchEvent(new Event("resize"));
+    }
+  }
+  new MutationObserver(splitDeck).observe($("#app") || document.body, { childList: true });
+  addEventListener("resize", splitDeck);
+  setInterval(splitDeck, 300);
+  splitDeck();
+
   root.classList.toggle("thor-ask", options.prompts);
   root.classList.toggle("thor-fr", fr());
   root.classList.toggle("thor-own-help", options.help);

@@ -1,8 +1,8 @@
 {
-  "version": "1.7.2",
-  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/rogue-ascension-community-1.7.2.zip",
+  "version": "1.7.3",
+  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/rogue-ascension-community-1.7.3.zip",
   "notes": [
-    "Boutique : le repère des cartes souhaitées ne passe plus sous l'étoile des boosters favoris."
+    "Écran du deck : les boutons « Aide au deck » et « Rogue Ascension » restent sur une ligne et ne recouvrent plus le texte."
   ],
-  "sha256": "639e98fafdbebdb91c6e937bf361ad3e97fb7cf8a23f5c7c6a43369e73d61b7c"
+  "sha256": "235ab2a44ccca530ed31a6d2eaa2364b10fee8102ce05abefc58c88a335f7307"
 }
