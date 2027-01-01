@@ -4,7 +4,7 @@
 // place entre la manette et lui. navigator.getGamepads rend une copie de la manette où les boutons dont le rôle change sont
 // retirés ; le mod les traite lui-même, ou les rend au jeu sous un autre numéro. Rien ne touche au moteur de duel.
 
-const A = 0, B = 1, X = 2, Y = 3, L1 = 4, R1 = 5, L2 = 6, R2 = 7, SELECT = 8, START = 9, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15;
+const A = 0, B = 1, X = 2, Y = 3, L1 = 4, R1 = 5, L2 = 6, R2 = 7, SELECT = 8, START = 9, L3 = 10, R3 = 11, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15;
 const DUEL = new Set(["duel", "online-duel"]);
 const SONY = /054c|sony|dualshock|dualsense/i;
 const root = document.documentElement;
@@ -21,7 +21,7 @@ function usable(el) {
 }
 
 export default function (api) {
-  const options = { buttons: true, swap: false, always_hide: false, help: true, prompts: true, keyboard: true, pages: true, ...(api.options || {}) };
+  const options = { buttons: true, swap: false, always_hide: false, help: true, prompts: true, hide_tips: true, bottom_follow: true, bottom_question: true, bottom_button: true, keyboard: true, pages: true, ...(api.options || {}) };
   const app = () => $("#app");
   const screen = () => {
     try {
@@ -270,6 +270,56 @@ export default function (api) {
     return goTo(list[at < 0 ? 0 : (at + way + list.length) % list.length][0]);
   }
 
+  // L'article choisi et ses boutons : verrou ou favori, bannir, et la confirmation quand « bannir » est armé.
+  const article = (el) => el?.closest?.("#app .shop-product") || null;
+  function goods() {
+    const box = article(focused());
+    if (!box) return null;
+    const find = (selector) => $$(selector, box).find(usable) || null;
+    return { lock: find(".relic-lock"), fav: find(".pack-fav"), keep: find(".relic-lock,.pack-fav"), ban: find(".relic-banish"), sure: find(".relic-banish-confirm"), armed: !!find(".relic-banish.armed,.relic-banish-confirm") };
+  }
+  // La boutique est redessinée après l'appui : la sélection revient sur le même article.
+  function shopPress(el) {
+    const index = $("[data-shop-item]", article(el))?.dataset.shopItem, list = $$("#app .shop-layout .shop-product"), at = list.indexOf(article(el));
+    el.click();
+    let tries = 0;
+    const back = setInterval(() => {
+      const to = $(`#app .shop-layout [data-shop-item="${index}"]`) || $("[data-shop-item]", $$("#app .shop-layout .shop-product")[at]);
+      if (++tries > 8 || screen() !== "shop" || dialog()) return clearInterval(back);
+      if (to && !article(to).contains(focused())) goTo(to);
+    }, 90);
+  }
+  const gap = (a, b) => Math.hypot(middle(a) - middle(b), midY(a) - midY(b));
+  const closestTo = (list, from) => list.reduce((a, b) => (!a || gap(b, from) < gap(a, from) ? b : a), null);
+  // Rien sur la même ligne : le plus proche dans cette direction, même un peu plus haut ou plus bas.
+  const toward = (list, from, dx) => closestTo(list.filter((el) => (middle(el) - middle(from)) * dx > box(from).width / 2), from);
+  // Un article = un seul arrêt. Le reste de la boutique (barre du haut, comptoir, boutons du bas) se parcourt autour.
+  function shopMove(dx, dy) {
+    let from = here();
+    if (!from) return false;
+    const tile = article(from);
+    from = (tile && $("[data-shop-item]", tile)) || from;
+    const items = $$("#app .shop-layout [data-shop-item]").filter(usable);
+    const others = $$("#app :is(button,[role='button'],a[href],select,input)").filter((el) => usable(el) && !article(el) && !el.closest(".keeper,.thor-help"));
+    const inner = (el) => others.some((other) => other !== el && other.contains(el));
+    const all = [...items, ...others.filter((el) => !inner(el))];
+    // Trois parties : la barre du haut, les rayons à gauche, le comptoir et les reliques à droite. Haut et bas restent
+    // dans la partie ; gauche et droite passent à la voisine quand la rangée est finie.
+    const part = (el) => (el.closest("header") ? "head" : el.closest("#app .shop-layout aside") ? "side" : "stock");
+    const where = part(from), same = all.filter((el) => part(el) === where), rest = all.filter((el) => part(el) !== "head");
+    let to;
+    if (dx) {
+      column = null;
+      to = across(same, from, dx) || (where !== "head" && (across(rest, from, dx) || toward(rest, from, dx)));
+    } else {
+      if (column === null) column = middle(from);
+      const head = all.filter((el) => part(el) === "head");
+      to = where === "head" ? dy > 0 && closestTo(rest, from) : along(same, from, dy, column) || (dy < 0 && head.length ? closest(head, column) : null);
+    }
+    if (to) goTo(to);
+    return true;
+  }
+
   // ---- Choix de l'adversaire : chaque ligne est un duel ; Start le lance depuis n'importe où sur la ligne. ----
   const opponentRow = () => focused()?.closest(".opponent") || $("#app .routes .opponent");
   const fightButton = () => $$('[data-do="start"]', opponentRow() || app()).find(usable);
@@ -298,14 +348,23 @@ export default function (api) {
         [R2]: () => cycle(piles(), 1),
       };
     },
-    shop: () => ({
-      [L1]: () => jumpShelf(-1),
-      [R1]: () => jumpShelf(1),
-      [Y]: () => tap(R1), // acheter
-      [L2]: () => tap(L1), // relancer
-      [R2]: () => tap(SELECT), // modifier le deck
-      [SELECT]: settings,
-    }),
+    shop: () => {
+      const map = {
+        [L1]: () => jumpShelf(-1),
+        [R1]: () => jumpShelf(1),
+        [Y]: () => tap(R1), // acheter
+        [L2]: () => tap(L1), // relancer
+        [R2]: () => tap(SELECT), // modifier le deck
+        [SELECT]: settings,
+      };
+      const own = goods();
+      if (!own) return map;
+      // Les petits boutons d'un article ont chacun leur touche ; X maintenu garde le rôle de X, les détails.
+      if (own.keep) map[X] = { tap: () => shopPress(own.keep), hold: () => tap(X) };
+      if (own.ban) map[R3] = () => shopPress(own.sure || own.ban);
+      if (own.sure) map[B] = () => shopPress(own.ban);
+      return map;
+    },
     routes: () => ({
       [L1]: () => jumpOpponent(-1),
       [R1]: () => jumpOpponent(1),
@@ -572,6 +631,9 @@ export default function (api) {
     if ($$("#app .mod-page-screen .legacy-chip").length > 1) Object.assign(map, { [L1]: () => turn(".legacy-chip", -1), [R1]: () => turn(".legacy-chip", 1) });
     if ($$("#app .mod-page-screen .legacy-tabs button").length > 1)
       Object.assign(map, { [L2]: () => turn(".legacy-tabs button", -1), [R2]: () => turn(".legacy-tabs button", 1) });
+    // B : le bouton « Retour » de la page, qui revient à l'écran d'où l'on vient (le jeu allait au menu principal).
+    const leave = $$("#app .mod-page-screen .legacy-head button").find(usable);
+    if (leave) map[B] = () => leave.click();
     if (primary()) map[START] = () => void (untouched = false) || (focused() === primary() ? tap(A) : (goTo(primary()), reveal(primary())));
     if (own)
       Object.assign(map, {
@@ -673,6 +735,7 @@ export default function (api) {
     if ($(".lesson-coach")) return false;
     if (inDuel() && !dialog()) return duelMove(...way);
     if (options.pages && inModPage() && !dialog()) return pageMove(...way);
+    if (screen() === "shop" && !dialog() && $("#app .shop-layout")) return shopMove(...way);
     if (OWN_WAY.has(screen()) && !dialog()) return false;
     return stepBack(way) || inList(way);
   }
@@ -773,7 +836,7 @@ export default function (api) {
 
   // ---- Lecture de la manette ----
   const original = navigator.getGamepads.bind(navigator);
-  let stamp = -1, cached = [], before = [], owned = new Set(), sending = null, settled = null;
+  let holding = null, stamp = -1, cached = [], before = [], owned = new Set(), sending = null, settled = null;
   const isOn = (button) => !!button && (button.pressed || button.value > 0.5);
   function read() {
     const list = [...original()];
@@ -804,6 +867,12 @@ export default function (api) {
     if (writing && (!writing.isConnected || (focused() && focused() !== writing))) stopWriting();
     if (options.keyboard && writing) now = { ...now, [B]: stopWriting, [A]: () => {} };
     else if (options.keyboard && isText(focused())) now = { ...now, [A]: () => startWriting(focused()) };
+    // Un bouton à deux rôles : bref au relâchement, long après une demi-seconde.
+    if (holding && (!down[holding.i] || performance.now() - holding.since > 480)) {
+      const act = down[holding.i] ? holding.hold : holding.tap;
+      holding = null;
+      act();
+    }
     down.forEach((value, i) => {
       if (!value) {
         owned.delete(i);
@@ -811,7 +880,8 @@ export default function (api) {
       }
       if (before[i] || !now || !(i in now)) return;
       owned.add(i); // jusqu'à ce qu'il soit relâché, même si l'écran change
-      if (awake) now[i]?.();
+      if (awake && now[i]?.tap) holding = { ...now[i], i, since: performance.now() };
+      else if (awake) now[i]?.();
       else wake = true; // le premier appui réveille seulement la sélection
     });
     for (const i of owned) out[i] = false;
@@ -859,7 +929,7 @@ export default function (api) {
   }
 
   // ---- Barre d'aide : une seule ligne, avec ce que chaque bouton fait ici et maintenant. ----
-  const NAMES = { a: "A", b: "B", x: "X", y: "Y", lb: "L1", rb: "R1", lt: "L2", rt: "R2", start: "START", select: "SELECT", dpad: "✚" };
+  const NAMES = { a: "A", b: "B", x: "X", y: "Y", lb: "L1", rb: "R1", lt: "L2", rt: "R2", rs: "R3", start: "START", select: "SELECT", dpad: "✚" };
   const bar = document.createElement("div");
   bar.className = "thor-help";
   bar.setAttribute("aria-hidden", "true");
@@ -942,11 +1012,18 @@ export default function (api) {
       ["select", say("Options", "Options")],
     ].filter(Boolean);
   }
-  const shopHelp = () => [
-    ["a", say("Cocher", "Pick")], ["y", say("Acheter", "Buy")], ["x", say("Détails", "Details")],
-    [["lb", "rb"], say("Changer de rayon", "Change shelf")], ["lt", say("Relancer", "Reroll")], ["rt", say("Mon deck", "My deck")],
-    ["start", say("Duel suivant", "Next duel")], ["select", "Options"],
-  ];
+  function shopHelp() {
+    const own = goods(), on = own?.keep?.getAttribute("aria-pressed") === "true";
+    if (own?.sure) return [["rs", say("Confirmer le bannissement", "Confirm banish")], ["b", say("Annuler", "Cancel")]];
+    return [
+      ["a", say("Cocher", "Pick")], ["y", say("Acheter", "Buy")],
+      own?.lock ? ["x", on ? say("Déverrouiller", "Unlock") : say("Verrouiller", "Lock")] : own?.fav ? ["x", on ? say("Retirer des favoris", "Unfavourite") : say("Favori", "Favourite")] : ["x", say("Détails", "Details")],
+      own?.ban && ["rs", say("Bannir", "Banish")],
+      own?.keep && !own.ban && ["x", say("Détails (maintenir)", "Details (hold)")],
+      [["lb", "rb"], say("Rayon", "Shelf")], ["lt", say("Relancer", "Reroll")], ["rt", say("Mon deck", "My deck")],
+      ["start", say("Duel suivant", "Next duel")], !own?.keep && ["select", "Options"],
+    ].filter(Boolean);
+  }
   const routesHelp = () => [
     ["a", say("Choisir", "Select")], ["b", say("Retour", "Back")], [["lb", "rb"], say("Adversaire", "Opponent")],
     ["start", say("Combattre", "Fight")], ["select", "Options"],
@@ -997,10 +1074,12 @@ export default function (api) {
   root.classList.toggle("thor-ask", options.prompts);
   root.classList.toggle("thor-fr", fr());
   root.classList.toggle("thor-own-help", options.help);
+  const bottom = bottomScreen({ api, options, active: secondScreen, screen, focused, inDuel, getQuestion: () => question(), ready, press, nextPhase, tileButtons, pressTile });
   setInterval(() => {
     if (document.hidden) return;
     try {
       layout();
+      bottom();
       if (options.buttons && root.classList.contains("pad-active")) keepVisible();
       help();
       askName();
@@ -1008,4 +1087,301 @@ export default function (api) {
       console.warn("[Mode Thor]", error);
     }
   }, 120);
+}
+
+// ---- Écran du bas ----
+// Le jeu envoie à son panneau (dual-screen-panel.html) une description de la partie en JSON, et le panneau ne sait
+// qu'afficher ces données. Le mod complète cette description juste avant l'envoi : la sélection sur tous les écrans, la
+// question posée en duel, un dos de carte quand l'image n'est pas livrée avec le jeu, et un bouton utile à la place de
+// « Copier l'état ». Le jeu garde le reste : deck, boutique, Cimetières, historique.
+function bottomScreen({ api, options, active, screen, focused, inDuel, getQuestion, ready, press, nextPhase, tileButtons, pressTile }) {
+  const KEYS = new Set("screen selected duelIdentity turn player lp enemyLp phase hand ownField enemyField enemyFacedown ownGrave enemyGrave activeEffects duelLog runKey character gold relics deck inventory inventoryTruncated minimum maximum extraLimit copyRules readOnlyDeck offers rewards lang labels".split(" "));
+  const isSnapshot = (v) => !!v && typeof v === "object" && typeof v.screen === "string" && v.screen !== "unavailable" && Object.keys(v).every((key) => KEYS.has(key));
+  const content = () => api.content?.() || {};
+  const clean = (text) => String(text || "").replace(/[ \t\u00a0]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+
+  // Le jeu relit la sélection quand une page reçoit le focus ou change : lui signaler nos propres changements.
+  const refresh = () => document.dispatchEvent(new Event("focusin"));
+
+  // Traduire un texte du jeu : il le fait pour tout ce qui entre dans la page, alors on l'y pose et on relit.
+  const known = new Map();
+  let probe = null;
+  function tr(text) {
+    text = String(text || "");
+    if (!text || /^en/i.test(root.lang || "en")) return text;
+    const key = root.lang + "|" + text, hit = known.get(key);
+    if (hit) return hit.textContent ?? hit;
+    if (!probe?.isConnected) {
+      probe = document.createElement("div");
+      probe.setAttribute("aria-hidden", "true");
+      probe.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden";
+      document.body.append(probe);
+    }
+    const line = document.createElement("div");
+    line.textContent = text;
+    probe.append(line);
+    known.set(key, line); // lisible tout de suite, et traduit dès que le jeu y est passé
+    setTimeout(refresh, 250);
+    setTimeout(() => {
+      known.set(key, line.textContent);
+      line.remove();
+      refresh();
+    }, 1500);
+    return text;
+  }
+
+  // Images : le panneau n'a que celles livrées avec le jeu. Une image absente (cartes d'Expanded) laissait un trou.
+  const BACK = "/assets/card-back.jpg", pictures = new Map();
+  function picture(path) {
+    if (!path) return "";
+    const src = path.replace(/^\//, "");
+    if (!pictures.has(src)) {
+      pictures.set(src, null);
+      const test = new Image();
+      test.onload = () => pictures.set(src, true);
+      test.onerror = () => {
+        pictures.set(src, false);
+        refresh();
+      };
+      test.src = src;
+    }
+    return pictures.get(src) === false ? "" : "/" + src;
+  }
+  const withBack = (row) => {
+    // Le panneau refuse les noms encodés (« Twin%20Banner.png ») que le jeu lui envoie pour les reliques.
+    if (row?.art?.includes("%")) { try { row = { ...row, art: decodeURIComponent(row.art) }; } catch {} }
+    if (!row?.id) return row;
+    const art = picture(row.art);
+    return art ? row : { ...row, art: BACK };
+  };
+
+  // ---- Ce qui est choisi en haut ----
+  const catalog = { source: null, map: null };
+  function card(id) {
+    const cards = content().cards || {};
+    if (!Array.isArray(cards)) return cards[id];
+    if (catalog.source !== cards) Object.assign(catalog, { source: cards, map: new Map(cards.map((c) => [Number(c.id), c])) });
+    return catalog.map.get(Number(id));
+  }
+  function cardRow(id) {
+    const c = card(id);
+    if (!c) return null;
+    const monster = !!(c.data?.type & 1);
+    return {
+      id: Number(id), name: tr(c.name), type: tr(c.type), text: tr(c.desc), art: `/assets/cards/${id}.jpg`, count: 1,
+      ...(monster ? { race: tr(c.race), attribute: tr(c.attribute), level: c.level, atk: c.atk, def: c.defense } : {}),
+    };
+  }
+  const lines = (text) => text.split(/\n+|(?<=[.!])\s+(?=\S)/).reduce((out, part) => {
+    const last = out.at(-1);
+    const open = last !== undefined && ((last.match(/"/g) || []).length % 2 || (last.match(/[(«]/g) || []).length > (last.match(/[)»]/g) || []).length || /(?:^|[\s(])(?:\p{L}|max|min|no|ex)\.$/iu.test(last));
+    if (open) out[out.length - 1] = last + " " + part;
+    else if (part.trim()) out.push(part.trim().replace(/^●\s*/, ""));
+    return out;
+  }, []);
+  const bullets = (text) => { const list = lines(text); return list.length > 1 ? list.map((line) => "• " + line).join("\n") : text; };
+  function relicRow(id, el) {
+    const row = content().artifacts?.[id];
+    if (!row) return null;
+    const info = content().artifactInfo?.[id] || {}, recipe = content().fusionMaterials?.[id], found = api.state?.()?.profile?.fused_relics || [];
+    const name = (key) => tr(content().artifacts?.[key]?.[0] || key);
+    let parts = info.parts;
+    if (parts?.length !== 2 && /^cursed_/.test(id)) {
+      const at = row[2].search(/\.\s+(?=[A-Z])/), but = row[2].indexOf(", but ");
+      parts = but >= 0 ? [row[2].slice(0, but) + ".", row[2].slice(but + 6)] : at >= 0 ? [row[2].slice(0, at + 1), row[2].slice(at + 2)] : null;
+    }
+    const text = [parts?.length === 2 ? `✚ ${tr(parts[0])}\n\n▬ ${tr(parts[1])}` : bullets(tr(row[2]))];
+    const tile = el?.closest?.(".legacy-relic");
+    if (recipe && (tile || found.includes(id))) text.push(say("MATÉRIEL FUSION", "FUSION MATERIAL") + "\n" + recipe.pieces.map(name).join(" + "));
+    const into = Object.entries(content().fusionMaterials || {}).filter(([, entry]) => entry?.pieces?.includes(id));
+    if (into.length) text.push(say("MATÉRIEL FUSION POUR", "FUSION MATERIAL FOR") + "\n" + into.slice(0, 4).map(([key]) => (found.includes(key) ? name(key) : "???")).join(", "));
+    const art = info.art == null ? "" : "/assets/relics/" + (/[.](png|svg|jpe?g|webp|gif)$/i.test(info.art) ? info.art : info.art + ".jpg");
+    const use = clean(tile?.querySelector(".legacy-tag")?.textContent), deck = clean(tile?.querySelector(".legacy-relic-deck")?.textContent);
+    return {
+      name: tr(row[0]), type: parts?.length === 2 ? say("Relique obscure", "Shadow relic") : recipe ? say("Relique fusionnée", "Fused relic") : say("Relique", "Relic"),
+      race: use, attribute: deck, text: text.join("\n\n"), art: picture(art), count: 1,
+    };
+  }
+  // À la souris ou au doigt, la sélection est le dernier élément visé.
+  let pointed = null;
+  for (const type of ["pointerover", "pointerdown"])
+    document.addEventListener(type, (event) => { pointed = event.target; }, { capture: true, passive: true });
+  const target = () => (root.classList.contains("pad-active") ? focused() : pointed?.isConnected ? pointed : null);
+  function chosen() {
+    const el = target();
+    if (!el) return null;
+    const relic = el.closest("[data-ra-relic],[data-relic],[data-enemy-relic],[data-relic-pick],[data-fusion-piece],[data-do='collection-item'][data-id]");
+    if (relic) {
+      const d = relic.dataset, row = relicRow(d.raRelic || d.relic || d.enemyRelic || d.relicPick || d.fusionPiece || d.id, relic);
+      if (row) return row;
+    }
+    const offer = screen() === "shop" && el.closest("[data-shop-item]"), sold = offer && api.state?.()?.run?.shop?.[Number(offer.dataset.shopItem)];
+    if (sold?.kind === "artifact") return relicRow(sold.id, offer);
+    const own = el.closest("[data-ra-card]");
+    return own ? cardRow(own.dataset.raCard) : null;
+  }
+  // Le texte d'un élément, avec un retour à la ligne après chaque bloc.
+  function textOf(node, skip = null) {
+    const parts = [];
+    const walk = (from) => {
+      for (const child of from.childNodes) {
+        if (child === skip) continue;
+        if (child.nodeType === 3) { if (child.data.trim()) parts.push(child.data.trim()); }
+        else if (child.nodeType === 1) { walk(child); if (/^(P|DIV|LI|SECTION|HEADER|H\d|BR|SMALL|STRONG|OUTPUT)$/.test(child.tagName)) parts.push("\n"); }
+      }
+    };
+    walk(node);
+    return clean(parts.join(" "));
+  }
+  // Une bulle du jeu (booster, malédiction...) : son texte, déjà traduit, part en bas.
+  function bubble() {
+    const tip = $$(".mouse-details,.route-relic-hover").find((el) => !el.hidden && el.textContent.trim());
+    if (!tip) return null;
+    const title = $("h2,h3,h4,b,strong", tip), name = clean(title?.textContent);
+    if (!name) return null;
+    const img = $("img", tip)?.getAttribute("src") || "";
+    return { name, type: "", text: textOf(tip, title), art: /^\/?assets\//.test(img) ? picture(img) : "", count: 1 };
+  }
+
+  // ---- Duel : la question posée ----
+  function asking(c) {
+    const ask = inDuel() ? getQuestion() : null;
+    if (!ask || ask.kind === "back") return null;
+    const title = {
+      react: $("#app .duel [data-reaction-forced]") ? say("EFFET OBLIGATOIRE", "MANDATORY EFFECT") : say("TU PEUX ACTIVER CETTE CARTE", "YOU CAN ACTIVATE THIS CARD"),
+      yesno: say("OUI OU NON ?", "YES OR NO?"), options: say("FAIS UN CHOIX", "MAKE A CHOICE"), pick: say("CHOISIS UNE CARTE", "CHOOSE A CARD"),
+    }[ask.kind];
+    const copy = ask.box?.cloneNode(true);
+    for (const el of copy?.querySelectorAll("button,[data-target],[data-response],img,svg,.thor-help") || []) el.remove();
+    const prompt = copy ? textOf(copy).replace(/\n?\s*\b\d+ ?\/ ?\d+\b\s*$/, "").slice(0, 260) : "";
+    const recent = (c.duelLog || []).slice(-2).map((entry) => clean(entry?.text)).filter(Boolean);
+    const answers = ask.kind === "options" ? ask.list.map((el) => (el === focused() ? "▶ " : "• ") + clean(el.textContent)).filter((line) => line.length > 2) : [];
+    return { ask, title, prompt, recent, answers, subject: subject(ask, c, copy) };
+  }
+  // De quoi parle la question : la carte visée, sinon celle (ou la relique) que nomme la fenêtre.
+  function subject(ask, c, copy) {
+    const el = focused(), id = ask.list.includes(el) && (el.dataset.code || el.dataset.preview || $("[data-code]", el)?.dataset.code);
+    const seen = ["hand", "ownField", "enemyField", "ownGrave", "enemyGrave"].flatMap((key) => c[key] || []);
+    if (id && Number(id)) {
+      // Jamais une carte que l'écran du haut garde cachée : elle est connue du panneau, ou son nom est écrit dessous.
+      const row = seen.find((x) => x.id === Number(id)) || cardRow(id);
+      if (row && (seen.includes(row) || clean(el.textContent).includes(row.name))) return row;
+      if (ask.kind === "pick") return null;
+    }
+    const name = clean(copy && $("h2,h3,h4,strong,b", copy)?.textContent);
+    if (!name) return ask.kind === "react" ? c.selected : null;
+    const relic = (api.state?.()?.run?.artifacts || []).find((key) => tr(content().artifacts?.[key]?.[0]) === name);
+    return relic ? relicRow(relic) : seen.find((row) => row.name === name) || null;
+  }
+
+  // ---- Le bouton du bas : le jeu l'appelle « Copier l'état » et ne transmet que son appui. ----
+  let sure = 0;
+  const confirmEnd = () => performance.now() - sure < 3000;
+  function action() {
+    if (!options.bottom_button) return null;
+    if (inDuel()) {
+      const ask = getQuestion();
+      if (ask?.kind === "pick" || ask?.kind === "options") {
+        const done = ask.kind === "pick" && $$("button.duel-confirm", ask.box || document).find((el) => usable(el) && !el.disabled), el = focused();
+        if (done) return { label: say("Valider", "Confirm"), run: () => ready() && done.click() };
+        return ask.list.includes(el) ? { label: say("Choisir", "Choose"), run: () => ready() && el.click() } : null;
+      }
+      if (ask) return (ask.kind === "react" || ask.kind === "yesno") && ask.no && !ask.no.disabled
+        ? { label: ask.kind === "react" ? say("Passer", "Pass") : say("Non", "No"), run: () => ready() && press(ask.no) } : null;
+      const end = $('#app .duel .phases [data-phase="512"]');
+      if (end && usable(end) && nextPhase())
+        return { label: confirmEnd() ? say("Confirmer ?", "Confirm?") : say("Fin du tour", "End turn"), run: () => { if (confirmEnd()) { sure = 0; end.click(); } else { sure = performance.now(); setTimeout(refresh, 3100); } } };
+      return null;
+    }
+    const tile = target()?.closest?.(".legacy-card,.legacy-relic");
+    if (tile) {
+      const own = tileButtons(tile), use = own.plus && !own.plus.disabled ? own.plus : own.minus;
+      if (!use || use.disabled) return { label: say("Maximum atteint", "Maximum reached"), run: () => {} };
+      return { label: use === own.plus ? (own.counter ? say("Ajouter", "Add") : say("Choisir", "Choose")) : say("Retirer", "Remove"), run: () => pressTile(use) };
+    }
+    if (screen() === "draft") {
+      const pick = target()?.closest?.("[data-pick]");
+      return pick ? { label: say("Ajouter / retirer", "Add / remove"), run: () => pick.click() } : null;
+    }
+    if (screen() === "shop") {
+      const item = target()?.closest?.("[data-shop-item]");
+      return item ? { label: say("Cocher", "Select"), run: () => item.click() } : null;
+    }
+    return null;
+  }
+
+  function complete(c) {
+    const out = { ...c, lang: c.lang || (root.lang || "en").slice(0, 2), labels: { ...(c.labels || {}) } }, L = out.labels;
+    for (const key of ["hand", "ownField", "enemyField", "ownGrave", "enemyGrave", "deck", "offers"])
+      if (Array.isArray(out[key])) out[key] = out[key].map(withBack);
+    const pick = options.bottom_follow ? chosen() || (c.selected && !/^(mod-page)$/.test(c.screen) ? c.selected : null) || bubble() : c.selected;
+    out.selected = withBack(pick) || null;
+    // Le prix, que notre fiche de relique n'a pas.
+    if (out.selected && c.selected?.price != null && out.selected.price == null && out.selected.name === c.selected.name) out.selected = { ...out.selected, price: c.selected.price, currency: c.selected.currency };
+    if (out.selected && !out.selected.id && /^(Relique|.*relic)/i.test(out.selected.type || "")) L["Card details"] = say("Relique", "Relic");
+    const own = options.bottom_question ? asking(c) : null;
+    if (own) {
+      const recent = own.recent.length ? say("JUSTE AVANT", "JUST BEFORE") + "\n" + own.recent.join("\n") : "";
+      // La fenêtre répète souvent l'effet : on ne l'écrit qu'une fois.
+      const told = own.subject && clean(own.subject.text).replace(/[•✚▬]/g, "").slice(0, 40).trim(), same = told && own.prompt.replace(/\s+/g, " ").includes(told.replace(/\s+/g, " "));
+      const head = own.subject ? "" : own.prompt.split("\n")[0].slice(0, 90);
+      const body = [own.answers.join("\n"), own.subject?.text, same || own.ask.kind === "pick" ? "" : own.prompt.slice(head.length).trim(), recent].filter(Boolean).join("\n\n");
+      L["Card details"] = (own.ask.kind === "pick" && own.prompt.split("\n")[0].slice(0, 70)) || own.title;
+      out.selected = withBack({ ...(own.subject || { name: head || own.title, art: "", count: 1 }), text: body });
+    }
+    const button = action();
+    if (button) L["Copy snapshot"] = button.label;
+    // Les pages des mods n'ont pas de nom pour le panneau : il les affiche comme l'écran du deck, sous leur vrai titre.
+    if (c.screen === "mod-page") {
+      out.screen = "draft";
+      L.Deck = clean($("#app .mod-page-screen h2")?.textContent) || L.Deck || "Deck";
+      L["Open a deck, shop, or duel to get started."] = say("Choisis une carte ou une relique en haut.", "Pick a card or a relic on the main screen.");
+    }
+    return out;
+  }
+
+  const stringify = JSON.stringify;
+  JSON.stringify = function (value, ...rest) {
+    if (rest.length === 0 && isSnapshot(value) && active()) {
+      try {
+        return stringify(complete(value));
+      } catch (error) {
+        console.warn("[Mode Thor] écran du bas :", error);
+      }
+    }
+    return stringify.call(JSON, value, ...rest);
+  };
+
+  // L'appui sur le bouton arrive par window.RogueDualScreen.openExport().
+  let wrapped = null;
+  function takeButton() {
+    const game = window.RogueDualScreen;
+    if (!game || game === wrapped) return;
+    wrapped = {
+      setActive: (on) => game.setActive(on), setMode: (mode) => game.setMode(mode), displaysChanged: () => game.displaysChanged(),
+      openExport() {
+        const button = action();
+        if (button) button.run();
+        else game.openExport();
+        setTimeout(refresh, 60);
+      },
+      get active() { return game.active; },
+    };
+    window.RogueDualScreen = wrapped;
+  }
+
+  // La sélection peut changer sans que le jeu prévienne le panneau : on compare à chaque battement.
+  let before = "", beforeEl = null;
+  return () => {
+    takeButton();
+    const on = active();
+    root.classList.toggle("thor-no-tips", on && options.hide_tips);
+    if (!on) return;
+    const el = target(), ask = inDuel() ? getQuestion()?.kind : "", key = ask + "|" + !!$(".mouse-details,.route-relic-hover:not([hidden])");
+    if (el !== beforeEl || key !== before) {
+      beforeEl = el;
+      before = key;
+      refresh();
+    }
+  };
 }

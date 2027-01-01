@@ -181,3 +181,6 @@
 :root.thor-mode .mod-page-screen .legacy-wrap:has(.forge-toolbar) [data-pad-id] { scroll-margin-top: 84px; }
 /* Le bouton de chaîne flottant gênait la lecture des fenêtres, et la sélection tombait dessus. L2 garde son rôle en duel. */
 :root.thor-mode.pad-active :is(dialog[open] .floating-chain-control, body:has(dialog[open]) > :is(.floating-chain-control, #rd-muted)) { visibility: hidden !important; pointer-events: none !important; }
+
+/* La description s'affiche sur l'écran du bas : la bulle du haut reste lisible pour le mod, mais ne se voit plus. */
+:root.thor-no-tips :is(.mouse-details,.route-relic-hover) { opacity: 0 !important; pointer-events: none !important; }

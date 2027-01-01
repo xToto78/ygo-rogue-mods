@@ -2,13 +2,27 @@
   "format": 1,
   "id": "rogue-ascension-community",
   "name": "Rogue Ascension – Community Edition (perso)",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "author": "Rogue Ascension",
   "description": "Deck Legacy · Relic Legacy · Card Forge · Victory Streak · Duelist Progression · Deck Builder Helper. Français / English / Deutsch. Solo runs only.",
   "separateSave": true,
   "requires": [],
   "loadAfter": [],
   "changelog": [
+    {
+      "version": "1.7.1",
+      "date": "2027-01-01",
+      "notes": [
+        "Recherche de cartes comme dans la Collection : type, Attribut, Niveau, ATK/DEF, effets, cartes enregistrées. Dans Deck Héritage et dans la Forge.",
+        "Reliques normales, fusionnées et obscures séparées, avec un effet par ligne.",
+        "Les reliques fusionnées montrent leur Matériel Fusion, et les autres la fusion qu'elles permettent.",
+        "Les reliques obscures séparent l'avantage (vert) et le défaut (rouge).",
+        "Bouton Détails pour voir une relique en grand, avec l'effet de chaque matériel.",
+        "Boutique : la Forge est un vrai bouton à côté de « Modifier le deck », et le reste est rangé derrière une étoile près du barème. La barre du haut est dégagée.",
+        "Éditeur de deck et choix de l'adversaire : des icônes comme celles du jeu.",
+        "Choix du duelliste : la sélection de départ se voit et se change juste au-dessus de « Commencer la partie »."
+      ]
+    },
     {
       "version": "1.7.0",
       "date": "2027-01-01",

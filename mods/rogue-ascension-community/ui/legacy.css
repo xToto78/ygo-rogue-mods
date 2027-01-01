@@ -241,27 +241,100 @@
 .legacy-name-dialog .legacy-name-ideas {justify-content:flex-start}
 .legacy-wrap button:hover:not(:disabled) {filter:brightness(1.15)}
 html:not(.pad-active) .legacy-wrap :is(button,select,input):focus-visible {outline:2px solid #e8c879;outline-offset:2px}
-/* Character select: the selection the next run starts with. */
-.duelist-selection > .ra-community-quick-set {flex:none;display:flex;align-items:center;gap:9px;width:100%;min-height:34px;margin:0 0 6px;padding:5px 12px;border:1px solid #aa956a;border-radius:6px;background:#211f2e;color:#f0e6cf;font-size:13px;text-align:left;cursor:pointer}
-.ra-community-quick-set:hover {border-color:#e8c879;background:#2c2940}
-.ra-community-quick-set > span {opacity:.75}
-.ra-community-quick-set > b {flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f0cf7d}
-.ra-community-quick-set > small {margin-left:auto;white-space:nowrap;opacity:.8}
-.ra-community-quick-set > i {font-style:normal;font-size:17px;line-height:1}
-@media (max-width:1280px) {
-  header h2:has(+ .tools .ra-community-deck-start) {display:none}
-  header:has(.ra-community-deck-start) .tools {margin-left:auto}
-}
+/* Character select: the selection the next run starts with, above the start button. */
+.duelist-selection > .ra-community-quick-set {flex:none;display:flex;gap:6px;width:100%;margin:0 0 6px}
+.ra-community-quick-set > button {min-height:36px;padding:5px 12px;border:1px solid #5f8e9a;border-radius:6px;background:#173b49;color:#e5f0f4;font-size:13px;cursor:pointer}
+.ra-community-quick-set > button:hover {border-color:#9fd2df;background:#1f4c5d}
+.ra-community-quick-set > .ra-community-deck-start {flex:1;min-width:0;display:flex;align-items:center;gap:9px;text-align:left}
+.ra-community-deck-start > span {opacity:.75}
+.ra-community-deck-start > b {flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ra-community-deck-start > small {margin-left:auto;white-space:nowrap;opacity:.8}
+.ra-community-quick-set > .ra-community-next-set {flex:none;width:44px;padding:0;font-size:18px}
+.ra-community-next-set[hidden] {display:none}
+/* Run screens: icons in the game's bar, a menu behind them, and the Forge at the shop's counter. */
+.ra-icon {display:inline-flex}.ra-icon svg {width:1.5em;height:1.5em}
+.ra-community-header-actions .navigation-icon-button .ra-icon svg {width:22px;height:22px}
+.ra-forge-button {display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 8px;white-space:nowrap;cursor:pointer}
+.ra-forge-button .ra-icon svg {width:1.25em;height:1.25em}
+.ra-forge-button:hover,.ra-forge-button:focus-visible {filter:brightness(1.1)}
+.ra-run-menu {width:min(430px,94vw);background:#122b35;border-color:#8dc4cf;color:#e5f0f4}
+.ra-run-menu h2 {margin:0;color:#e5f0f4}
+.ra-run-menu-list {display:grid;gap:8px;margin-top:14px}
+.ra-run-menu button {border:1px solid #5f8e9a;border-radius:7px;background:#173b49;color:#e5f0f4;font:inherit;cursor:pointer}
+.ra-run-menu button:hover {border-color:#9fd2df;background:#1f4c5d}
+.ra-run-menu > .ra-run-menu-close {position:absolute;top:16px;right:18px;padding:7px 13px}
+.ra-run-menu-row {display:flex;align-items:center;gap:13px;padding:11px 14px;text-align:left}
+.ra-run-menu-row .ra-icon svg {width:28px;height:28px}
+.ra-run-menu-row > span:last-child {display:grid;gap:2px}
+.ra-run-menu-row small {opacity:.8;min-height:1.2em}
 /* Large screens (PC): use the room there is. */
 @media (min-width:1400px) {
   .legacy-wrap {max-width:min(1560px,92vw);width:100%}
   .legacy-wrap > .legacy-muted {max-width:110ch}
 }
-/* What a relic does and which deck it suits. */
-.legacy-relic-tags {display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 0}
-.legacy-tag {--tag:#9fb0c8;padding:2px 8px;border:1px solid var(--tag);border-radius:99px;color:var(--tag);font-size:11px;line-height:1.35}
-.legacy-tag:first-child {background:var(--tag);color:#12141d;font-weight:700}
+/* Relics: what they do, which deck they suit, both sides of a shadow relic, what a fusion is made of. */
+.legacy-relic-grid {grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;margin-bottom:10px}
+.legacy-relic {--zone:#5b8f9f;border:1px solid #ffffff1f;border-top:3px solid var(--zone);border-radius:10px;padding:12px;background:#122630e6}
+.legacy-relic.legacy-picked {border:2px solid #e8c879;padding:11px;border-top-width:3px}
+.legacy-relic-fused {--zone:#5fd0c0}.legacy-relic-shadow {--zone:#c45b93}
+.legacy-zone-fused,.community-relic-wrap .legacy-zone-fused {color:#7fe3d4}.legacy-zone-shadow,.community-relic-wrap .legacy-zone-shadow {color:#ec93bf}
+.legacy-relic-top {align-items:flex-start;gap:12px}
+.legacy-relic-picture {width:72px;height:72px;border-radius:10px;background:#0b1a22}
+.legacy-relic-info {flex:1;gap:5px}
+.legacy-relic-info strong {font-size:15.5px;line-height:1.2;color:#bfe3f5}
+.legacy-relic-tags {display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;margin:0;font-size:11.5px}
+.legacy-tag {--tag:#9fb0c8;padding:2px 9px;border-radius:99px;background:var(--tag);color:#12141d;font-size:11.5px;font-weight:700;line-height:1.35}
 .legacy-tag-summon {--tag:#c9a6ff}.legacy-tag-cards {--tag:#8fd0ff}.legacy-tag-grave {--tag:#a9b6a0}.legacy-tag-attack {--tag:#ff9a7a}
 .legacy-tag-burn {--tag:#ffb454}.legacy-tag-control {--tag:#ff8fb4}.legacy-tag-defense {--tag:#8fe3d0}.legacy-tag-life {--tag:#8fe39a}
-.legacy-tag-money {--tag:#f0cf7d}.legacy-tag-change {--tag:#b7c4ff}.legacy-tag-board {--tag:#d9c2a3}.legacy-tag-class {--tag:#d98cff;border-style:dashed}
-.legacy-relic-deck {margin:6px 0 0;font-size:12.5px}
+.legacy-tag-money {--tag:#f0cf7d}.legacy-tag-change {--tag:#b7c4ff}.legacy-tag-board {--tag:#d9c2a3}
+.legacy-relic-deck {margin:0;font-size:12.5px;line-height:1.35}
+.legacy-relic-desc {margin:0;font-size:13px;line-height:1.45;color:#eef3f4}
+.legacy-relic > .legacy-relic-desc,.legacy-relic-detail > .legacy-relic-desc {padding:9px 11px;border-radius:8px;background:#0a1a21c9}
+.legacy-relic-lines {list-style:none;display:grid;gap:6px;padding:0}
+.legacy-relic > .legacy-relic-lines,.legacy-relic-detail > .legacy-relic-lines {padding:9px 11px}
+.legacy-relic-lines > li {position:relative;padding-left:14px}
+.legacy-relic-lines > li::before {content:"";position:absolute;left:1px;top:.55em;width:6px;height:6px;border-radius:50%;background:#9cc9e6}
+.legacy-wrap :is(.relic-benefit,.relic-drawback) {margin:0;padding:9px 11px;text-align:left;border-left:3px solid #9ce1b0;border-radius:5px;background:#185e39b3}
+.legacy-wrap .relic-drawback {border-left-color:#ffa1ad;background:#761a2cb3}
+.legacy-wrap .relic-benefit .legacy-relic-lines > li::before {background:#9ce1b0}.legacy-wrap .relic-drawback .legacy-relic-lines > li::before {background:#ffa1ad}
+.legacy-fusion {display:grid;gap:5px;padding:9px 11px;border-radius:8px;background:#0a1a21c9;font-size:13px}
+.legacy-fusion-title {font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#dbe8ec}
+.legacy-fusion-into .legacy-fusion-title {color:#93a7ae}
+.legacy-fusion-piece {min-width:0}
+.legacy-fusion-piece:not(details),.legacy-fusion-piece > summary {display:flex;align-items:center;gap:9px}
+.legacy-fusion-piece .forge-name {flex:1;min-width:0}
+.legacy-fusion-piece i {font-style:normal;color:#8fe39a}
+.legacy-fusion-picture {flex:none;width:30px;height:30px;display:grid;place-items:center}
+.legacy-fusion-picture img {max-width:100%;max-height:100%;object-fit:contain}
+.legacy-fusion-unknown img {filter:brightness(0);opacity:.75}
+.legacy-fusion-piece > summary {cursor:pointer;list-style:none;padding:3px 4px;border-radius:6px}
+.legacy-fusion-piece > summary::-webkit-details-marker {display:none}
+.legacy-fusion-piece > summary::after {content:"▾";color:#93a7ae}.legacy-fusion-piece[open] > summary::after {transform:rotate(180deg)}
+.legacy-fusion-piece > summary:hover {background:#ffffff14}
+.legacy-fusion-piece > .legacy-relic-desc {margin:4px 0 6px 39px;font-size:12.5px;color:#cfdadd}
+.legacy-relic-actions {display:flex;gap:8px;margin-top:auto}
+.legacy-relic .legacy-relic-actions button {flex:1;margin:0}
+.legacy-relic-detail {width:min(440px,94vw);background:#122630;border-color:#8dc4cf}
+.legacy-relic-detail[open] {display:grid;gap:11px;justify-items:stretch}
+.legacy-relic-detail > .legacy-relic-picture {width:108px;height:108px;justify-self:center}
+.legacy-relic-detail > h2 {margin:0;text-align:center;color:#bfe3f5}
+.legacy-relic-detail > :is(.legacy-relic-tags,.legacy-relic-deck) {justify-content:center;text-align:center}
+.legacy-relic-detail .legacy-relic-desc {font-size:14.5px}
+/* Card search, as in the game's Collection. */
+.ra-search-main {display:flex;flex:1 1 240px;gap:6px;min-width:0}
+.ra-search-main > input {flex:1;width:auto;min-width:0}
+.legacy-wrap .ra-search-open {display:inline-flex;align-items:center;gap:5px;padding:5px 9px}
+.ra-search-open img {width:24px;height:24px;image-rendering:pixelated}
+.legacy-wrap .ra-search-clear[hidden],.ra-search-open small[hidden] {display:none}
+.ra-card-search .effect-icon-grid {overflow:auto}
+@media (min-width:600px) {.legacy-filterbar .legacy-sort {flex:0 1 190px}}
+.ra-card-search :is(select,input) {box-sizing:border-box;min-height:38px;padding:6px 10px;border:1px solid #5f8e9a;border-radius:7px;background:#0c1e26;color:#e5f0f4;font-size:14px}
+.ra-card-search :is(select,input)::placeholder {color:#9db3bb}
+.ra-card-search .stat-filter {width:100px}
+.ra-card-search header {padding:8px;border:0;background:none}
+.ra-card-search [aria-pressed=true] {outline:2px solid #e8c879;outline-offset:-1px;background:#3b4f3a}
+.ra-card-search .search-fields {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.ra-card-search .search-fields > * {width:100%;min-width:0;max-width:none}
+.ra-card-search .search-fields > [name=match] {grid-column:1 / -1}
+.ra-shop-menu {display:inline-grid;place-items:center;padding:0}
+.ra-shop-menu .ra-icon svg {width:17px;height:17px}

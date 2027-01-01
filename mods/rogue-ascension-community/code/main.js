@@ -1370,15 +1370,14 @@ export default function (api) {
   }
   // Sorting of the archive pages, remembered on this device.
   const PREFS = "ra-community-archive-sort";
-  const archivePrefs = {cardSort:"name-asc", relicSort:"name-asc", relicGroup:"kind"};
+  const archivePrefs = {cardSort:"name-asc", relicSort:"kind"};
   const SORTS = {
     cardSort: () => [["name-asc",say("Name A–Z","Nom A–Z","Name A–Z")],["name-desc",say("Name Z–A","Nom Z–A","Name Z–A")],
       ["level-desc",say("Stufe/Rang/Link: hoch zuerst","Niveau/Rang/Lien : élevé d'abord","Level/Rank/Link: high first")],["level-asc",say("Stufe/Rang/Link: niedrig zuerst","Niveau/Rang/Lien : bas d'abord","Level/Rank/Link: low first")],
       ["atk-desc",say("ATK: hoch zuerst","ATK : élevée d'abord","ATK: high first")],
       ["count-desc",say("Anzahl: viele zuerst","Exemplaires : plus d'abord","Copies: most first")],["count-asc",say("Anzahl: wenige zuerst","Exemplaires : moins d'abord","Copies: fewest first")]],
-    relicSort: () => [["name-asc",say("Name A–Z","Nom A–Z","Name A–Z")],["name-desc",say("Name Z–A","Nom Z–A","Name Z–A")],
-      ["price-desc",say("Preis: hoch zuerst","Prix : élevé d'abord","Price: high first")],["price-asc",say("Preis: niedrig zuerst","Prix : bas d'abord","Price: low first")]],
-    relicGroup: () => [["kind",say("Wirkung","Effet","Effect")],["deck",say("Passendes Deck","Deck visé","Deck it suits")],["class",say("Normal, fusioniert, Schatten","Normales, fusionnées, obscures","Normal, fused, shadow")]]
+    relicSort: () => [["kind",say("Wirkung","Effet","Effect")],["name-asc",say("Name A–Z","Nom A–Z","Name A–Z")],["name-desc",say("Name Z–A","Nom Z–A","Name Z–A")],
+      ["price-desc",say("Preis: hoch zuerst","Prix : élevé d'abord","Price: high first")],["price-asc",say("Preis: niedrig zuerst","Prix : bas d'abord","Price: low first")]]
   };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS) || "{}");
@@ -1391,8 +1390,167 @@ export default function (api) {
   const RELIC_ZONES = () => [["normal",say("Normale Relikte","Reliques normales","Normal relics")],["fused",say("Fusionierte Relikte","Reliques fusionnées","Fused relics")],["shadow",say("Schattenrelikte","Reliques obscures","Shadow relics")]];
   const MAIN_ZONES = ["monster","spell","trap","other"];
   const cardZone = row => row.zone || (row.extra ? "extra" : "other");
-  const relicZone = row => row.shadow ? "shadow" : row.fused === true ? "fused" : "normal";
+  const relicZone = row => row.fused !== true && (row.shadow || api.content?.()?.artifactInfo?.[row.id]?.parts?.length) ? "shadow" : row.fused === true ? "fused" : "normal";
 
+  // --- Card search ---------------------------------------------------------------------------------------------------
+  // The search window of the game's Collection, rebuilt on the cards of a page of this mod: same look (the game's own
+  // styles and icons), same filters. The game does not hand its window to mods, so its rules are repeated here.
+  const GENRES = [["destroy-monster","Destroy monsters","genres-destroy-monster.png","destroy[^.;\\n]*(?:monster|all cards|every card)",0],["destroy-spell-trap","Destroy Spells / Traps","genres-destroy-spell-trap.png","destroy[^.;\\n]*(?:spell|trap|all cards|every card)",0],["cancel-out-effect","Negate effects","genres-cancel-out-effect.png","negate[^.;\\n]*(?:effect|activation|spell|trap)",0],["cannot-be-destroyed","Destruction protection","genres-cannot-be-destroyed.png","cannot be destroyed|would be destroyed[^.;\\n]*instead",0],["change-card-position","Change battle position","genres-change-card-position.png","(?:change|switch|flip)[^.;\\n]*(?:position|face-down|face-up)",0],["deck-destruction","Send cards from Deck to GY","genres-deck-destruction.png","(?:send|discard)[^.;\\n]*(?:top|deck)[^.;\\n]*(?:graveyard|gy)",0],["direct-attack","Attack directly","genres-direct-attack.png","(?:can |may )?attack (?:your opponent )?directly",0],["flip-effect","Flip effects","genres-flip-effect.png","^FLIP:|flip effect|when this (?:card|face-down card) is flip summoned",0],["fusion-material","Fusion support","genres-fusion-material.png","fusion summon|fusion material",0],["gamble","Coin / dice effects","genres-gamble.png","toss[^.;\\n]*coin|roll[^.;\\n]*(?:die|dice)",0],["get-control","Change control","genres-get-control.png","(?:take|gain|switch|exchange) control",0],["hand-destruction","Discard from hand","genres-hand-destruction.png","discard|send[^.;\\n]*hand[^.;\\n]*(?:graveyard|gy)",0],["increase-decrease-atk-def","Change ATK / DEF","genres-increase-decrease-atk-def.png","(?:gain|lose|increase|decrease|becomes?|double|halve)[^.;\\n]*(?:atk|def)|(?:atk|def)[^.;\\n]*(?:gain|lose|increase|decrease|becomes?|double|halve)",0],["increase-draw","Draw cards","genres-increase-draw.png","\\bdraw (?:\\d+|one|two|three|a|the same number of) cards?",0],["multiple-attack","Multiple attacks","genres-multiple-attack.png","attack[^.;\\n]*(?:twice|second|additional|each|all monsters)|(?:second|additional) attack",0],["pierce","Piercing damage","genres-pierce.png","piercing battle damage|difference[^.;\\n]*battle damage",0],["recover-cards-from-graveyard","Recover from GY","genres-recover-cards-from-graveyard.png","(?:add|return|special summon|target)[^.;\\n]*(?:graveyard|gy)",0],["recover-life-points","Recover LP","genres-recover-life-points.png","(?:gain|increase|recover)[^.;\\n]*(?:\\bLP\\b|life points)",0],["reduce-life-points","Effect damage / LP loss","genres-reduce-life-points.png","inflict[^.;\\n]*damage|(?:lose|pay)[^.;\\n]*(?:\\bLP\\b|life points)",0],["remove-card-from-play","Banish cards","genres-remove-card-from-play.png","\\bbanish(?:ed)?\\b|remove[^.;\\n]*from play",0],["restrict-attack","Restrict attacks","genres-restrict-attack.png","cannot (?:declare an |an? )?attack|negate[^.;\\n]*attack|skip[^.;\\n]*battle phase",0],["return-card","Return cards","genres-return-card.png","return[^.;\\n]*(?:hand|deck)",0],["search-deck","Search Deck","genres-search-deck.png","add[^.;\\n]*deck[^.;\\n]*hand",0],["special-summon","Special Summon","genres-special-summon.png","\\bspecial summon",0],["spell-counter","Spell Counters","genres-spell-counter.png","spell counters?",0],["token","Tokens","genres-token.png","\\btokens?\\b",0],["attribute","Change Attribute","genres-attribute.png","(?:becomes?|treated as|change)[^.;\\n]*(?:attribute|LIGHT|DARK|WATER|FIRE|EARTH|WIND)",0],["type","Change monster Type","genres-type.png","(?:becomes?|treated as|change)[^.;\\n]*-Type",0],["spirit","Spirit","genres-spirit.png","",512],["union","Union","genres-union.png","",1024],["toon","Toon","genres-toon.png","",4194304],["send-to-gy","Send to GY","../pixel/action-send-to-grave.png","(?:send|sent)[^.;\\n]*(?:graveyard|gy)",0],["level","Change Level","../pixel/action-level-down.png","(?:increase|reduce|decrease|downgrade|gain|lose|change)[^.;\\n]*levels?|levels?[^.;\\n]*(?:becomes?|increase|reduce|decrease)",0],["ritual","Ritual Summoning","../pixel/type-ritual.png","ritual summon",0],["equip","Equip cards","../pixel/action-equip.png","\\bequip(?:ped)?\\b",0],["reveal","Reveal / look at cards","../pixel/action-select.png","\\breveal|look at|pick it up|upside down",0],["damage-protection","Change / prevent battle damage","../pixel/action-defense.png","(?:no|0|halve|double|instead|becomes|take)[^.;\\n]*battle damage|battle damage[^.;\\n]*(?:0|instead|becomes|take|halved|doubled)",0],["effect-protection","Unaffected / cannot be targeted","../pixel/action-negate.png","unaffected|cannot be targeted|cannot (?:select|target)[^.;\\n]*(?:card|monster)",0],["restrictions","Activation / Summon restrictions","../pixel/action-chain.png","cannot (?:activate|play|set|normal summon|special summon)|neither player can|must set",0],["win","Alternative victory","../pixel/action-ring.png","win the duel",0],["lp-cost","LP costs / cost changes","../pixel/action-lp.png","(?!)",0],["target","Redirect / select targets","../pixel/action-select.png","(?!)",0],["deck-order","Arrange / shuffle Deck","../pixel/action-card-stack.png","(?!)",0],["identity","Card name / identity","../pixel/action-card.png","(?!)",0],["hand-limit","Hand size limit","../pixel/action-card-stack.png","(?!)",0],["phase","Turn / Phase changes","../pixel/action-counter.png","(?!)",0],["normal-summon","Normal Summon / Tribute support","../pixel/action-monster.png","(?!)",0],["zone-limit","Field / Zone limits","../pixel/action-field.png","(?!)",0]];
+  // The game's own list of what each card does: categories, then the card numbers as gaps.
+  const GENRE_CARDS = "0:2empa,3jeu,u7jc,459i9,lukv,1k7qh,20nss,agxi,q7e6,c2nq,2247r,tksk,nmea,1p7s5,1ylrf,1exq7,183uv,3dtpw,y514,3q3wq,pdhr,9pnc,bad2,173vu,afcl,egpu,24ttf,3tfl,1eb5h,18nr7,s4wi,r7mu,18lkx,e487,1zh1i,15o0u,9s23,q7kj,iekb,x833,1tofz,e4o1,tbqs,i46r,2pxme,4dep,24xg8,5fgj,1gkhr;1:q95r,ncin,1se7l,7mwi3,vhiy,iz2fm,23f0m,30wvd,91u3c;2:7amkd,2t3ox,1e73v,7p3wg,c6he,ogff,5b5j5,3st8c,1b5qw,64ipy,63jqs,duxs,1sn4z,15k4x,32blk,14t86,22xdy;3:4q2pv,l60n1,4fpiv,oek6,50xn5,8uezv;4:2wdae,4iwyx,yo12,6nij8,d8n1,1197o,npoi,1tley,44788,1ky5b,z3s1,1q61k,1mw4y,u23f,1gotg,4b78o,v29,1u2cz,515a,21ehb,49pp9,zvmd,1q0xi,8erw,2hd73,6jog,4k3zu,1re3v;6:1nuix,1un3k,3wu0p,5a8fk,59jav,51qx6,9283s,2yjre,96rz,rkum,28p8l,2yjsg,53iug,c0e4s,lgfm;7:jopzv,h4j6i;8:z6vu,ihwh,1ucas,ql4u,vvah,kprn,7p8e,1c6vr,1zi0x,r83p,tgag,pe0u,197dy,1ofpe,zkzg,1qyv9,sn85,b6f2,j13q,lse0,2rvn,5pep,k4yw,186iz,zrz4,1mzo3,rm05,1r9j,270zj,veq0,24d4j,xms1,zoe7,mh6g,1ptv,2syk,zlom,akr0,yr7r,avzc,4oarr,29al3,1avig,13b82,3gl8j,4itx,38jlh,1r6ug,x6gx,2bpmu,79i7,54aq,hbxd,22gkw,2o4v;9:lrnwj,rshtj;10:2ef20,t2k48,kv9de,42d56,r73x;11:ohtuf,25liy,hygc9,3jaoi;12:8nlz,44b0,hyu5,1umdn,1h366,a2hu,f9u3,cp71,q3yb,1r0zo,124fj,10eeq,to20,7g1z,m7m,pl42,ln3e,k9y3,luzd,7by3,cl3u,2wey,104f7,i466,910q,18vzo,eo5u,ysp7,1xehp,1j1j5,v1ik,1fvs4,vjxs,9eap,b4dv,dv8i,ek05,q20b,7l21,its5,x0j,gpt6,9wu5,1rohq,fexp,4emr,4bqf,26qf3,ivpd,6wod,c4h6,8kny,s6ec,1v1hx,c72,35d3p,m1sf,9y1v,jsi9,1h0vh,mlql,1w5np,ilkx,c8x7,tm71,5y31,j1rn,ciob,15wr,8i71,73nh,j3p5,1z4qv,nuiq,135wb,10x53,2gzcq,f70w,mhn8,x3l3,s523;13:2wydw,bi787,3pqui,48hv4,oq3x,5u8og,3xko8,7u2jn,9bq33,1sqmc,67zm4;14:cifx5,y5rs,134rc,3o9pm,umb1u;17:19o01,5sq1k,1giep,15snz,2qn1s,94vj,a2a14,5qwh8,3putp,22m5o,am3b,55ac0,t0wm,7xae1,1plcs,x41j,5x3at,1ir1s;18:15407,jzw7,52w9m,4ughr,15mv3,1jrue,1rz92,3z9j2,p1m0,5p1jr,wflb,33i4,gwdc,6r27,22kcv,tjd0,2blvd,5r5l,frjt,cmwl,3mud3,tgf0,1fgd4,3difu,1rncq,d3a7,18cds,3om9n,coqc,123un,tus3,1jzdv,b82t,1yu9q,bv6u,ym3r,1an0z,7osx;19:4ib9z,2m2gl,2oqtg,1qsh,2czod,1g8bd,zocn,4t6nq,24914,grbk,2cyg6,492q2,5cp8j,7k26e,56ur,3pdbc,3pukb;20:6cs3,8ch6q,1n7ix,3w49v,7l71s,3dlmr,1k6pz,6ogi8,plii,6lxte,76jwj,3a2my,4g9tw,16vi8;21:1l97m,25gxp,32nh2,1himm,156dv,qa7e,at4z,3mu6u,18eq0,1jez9,60xy0,mnes,1vuta,78yhe,hdwqw,4y6wj,12j5o,19j8g;23:17vvj,v03f,5zg2,6lkq,gpxr,4dffz,typ0,596zn,o5a8,1cryx,1od14,10ilv,3tbq,1m5or,5k1rf,oa3g,5m3j,k2vp,r8ot,8cys,cfdj,1hzkv,34dpr,4wt85,xpfn,15ba,xqw6,136pi,696lk,df6b,6hj5l,2ymqw,11ykt,1oizu;24:k9dfi,gk6b6,k0b06;25:nnc4p;26:xsrre;27:1oq5d,16sdt0;31:6k89d,6alrc,ho61m,gagvi,79ok6;33:25qyh,q6l0,bxip,cteeu,1y7jf,r4l,zanf,18612,8zxiw,7whki,1tht2,27y19,cxk2e,k3sj,4q60l;34:92xl,492oi,7u41s,7dhig,69msu,o0tt,bxieg;35:3b3jw,20ra8,4byfc,2dr4b,ij2jb,5drop,1j6j1,87yxj,3056m,9ip4e;36:b2rtb,1cakf,6isaq,bbhcq,2z4f0,d3vu,md9to;37:2636s,3ke2l,67lf0,2f2th,4di4h,24si6,3cf9,iudhu,8010m,5z1k8,35432;38:7027i,3pfjt,6vuod,6bomb,3twn,79xq8,2fchc,1cqlf,11qx6,4xw5;39:hyo2t,10x4j,w81o,k6e55,gd3bv,bhqx;40:2jabg,6js57,3nzj9,102kl3;41:5672z,5c6ns,w5an,1fjqw,8c67t,dpwzp,kfa1,3oijd;42:1kormr;43:a8yrl,11khwo;44:1k295p;45:n7lu,dbv6a,71vrk,5poz0;46:9vk6q,ibsj,g2jf7,7dnhh;47:cahl8;:pcw,b2mh,3x2d,ise,9680,ccsb,i6c,33mr,41mg,45d9,3ct2,bwy,7fr4,pbo,x17,1379,5ii,5bd,3hvz,s8f,8mpk,p89,2pmy,1e9c,40e0,12q4,5gd,2y5p,4k25,bb1w,8ww,2ls5,4k2v,2mp7,z6n,nmf,3i6p,431i,63do,46bv,1hw4,71,p22,7ai8,aea8,2vct,3keh,ry6,2bgq,2w0x,1uzp,7uh,3cab,1fg9,4wkw,2ir8,6oyw,3g56,4m6b,t5x,4zik,2clx,be1k,2tf2,1a58,14or,3gkf,1b6b,1all,5ls4,2u47,24hg,3ewg,1if4,4w26,3j45,10ub,o2q,g4q,3q3j,3ce3,1ql,688u,zhy,8cu,7705,15l1,3czo,mjm,2o4g,527y,5ac2,10d7,68w6,hh6,330z,7hs2,3str,32a7,zxm,1oyo,1073,1fn,d17,2b1w,39zx,1d6e,qp7,1ox7,kfw,30k,4spd,1tue,94zw,2ab2,50la,6ozl,1kmp,326c,1ngw,z4c,2kgz,1sn5,1heb,iuo,2n2n,1ljz,5140,4k2w,1eph,9y78,4dgn,hmoe,6x5q,4nxa,tbe,4u22,1rwv,4fnd,dg1,8dgf,id7,bvln,4hm5,hrsn,16ab,2ltg,dfoj,2evk,91v1,2ijf,sf4,1u50,22n9,1qpl,mapx,4xy6,am5h,41mg,ag5g,v1d,njn,3i0a,rp5,7fr4,74bj,5wzj,3o8c,222e,derd,4xmp,1w3o,2p5i,1m2p,2cze,34vu,31f6,hxa,4jm7,4fgl,2n0r,9zzt,2l4o,4dqn,n00,axpl,jq7,5iba,3kr,1i5y,2bfm,1wmz,le5,am25,2fs9,9i64,2euz,33ho,8t8g,nc0,2mmq,dta,1m75,3b0j,14u7,bjvv,62g0,353e,8s7m,n0q,3a6q,b2mh,1rzn,5hrp,1rk5,1i5x,fhla,1pue,kiz,2waz,93r,3c7z,a3dl,jr2,v3d,d8e,43a,2a26,1e0o,1d6q,d2v,6cjd,2lqo,b6z0,39i,3qbt,9ex,417h,5dta,51fe,3cuv,3qqz,2qh,5nm,eec,7ai8,3ztr,2mdh,18vu,4p7e,1hgi,am7,3f65,6bx,jqh,6rpi,67fn,2ls6,36en,6a46,2el9,3lkd,2s6k,1snn,4z71,7emy,3sr3,1oq0,gwdg,78tz,4ias,d5v,1a68,3xx7,276s,xol,2lpj,1kwc,5ju3,1520,6xa3,3yex,wyu,1d9g,2boa,avu,206u,278w,1ak8,3k3s,2ir8,2ifa,52ot,2o63,1xpx,v2u,2dzs,10mz,3n33,4dtf,1xbj,4yh,2ima,3o37,g5x7,6de1,f4ts,4082,5a3e,3xg9,pp9,4ms2,7kf1,302o,1rak,4eo9,jss,29wc,1d07,14t3,x2,1kw,g0i7,rrg,4wux,3mg4,47qr,1q8a,zh8,2asa,2a0k,cj4,2o90,1zpf,4ku6,643z,198i,ks2,7dn3,1msv,b1um,253y,bctl,5irm,2lv8,4t7g,3dvr,2lta,a8q,4qy3,72hd,cvbe,czqf,2p0c,1uzv,1amz,7980,5fqe,fu2h,cro,40a0,4ib,5c1f,f1f,1yka,n8q,74ms,3wrj,2oac,1rx7,mz5,d1ui,2ii2,3d71,1kfn,7ni,moz7,14rf,75r6,2h6i,9ie5,1ucr,1hue,3ikd,1yis,1blw,1a6g,16z8,3umq,1uq3,2mqe,twj,43qj,2ids,4ggk,2mca,3la5,1c1g,2guv,2mco,4gfw,i0v,18yg,qo7,3skf,6rmg,2hni,2351,1qln,nb5,2euy,24td,1yho,5ltl,9bur,2ml2,gea,32mr,4k04,2pqr,79k0,4d4f,2pd8,457z,n9s,bn0e,1ut4,2mif,mvx,2w0q,5o9y,97zk,7ujh,7pj7,uzg,ek12,fqp,a27,2chm,1a6m,hrz,1d7m,4dw6,tvk,1d6j,4ykm,kg6,gbe,4lkf,1eq1,2lqx,1imi,2aoy,dtfg,2e8s,9uf,hgu,4sib,3o4y,1bbh,7cfi,g31,2udh,4sp8,1qhu,2nee,48li,39sv,6az5,az5a,1zmd,7ujx,3nbg,wo7,58zu,2lqn,4fij,29tt,1ixi,16qx,1fvt,84lu,fp3,e2xs,1mo2,du4c,4lao,1usj,79ci,3wdd,765n,1ffb,79t,23f5,2mn6,1kpq,6uck,d34,2mjo,42uu,1fcj,4xzt,390l,45ex,xt5,22di,1mnv,1iv8,fqjg,eoc,42ay,14el,4zfo,dos2,4g7j,3s4e,3fro,2e3o,3vw3,4qzb,1d39,1kd5,4boi,1jbl,16i4,l8m,7xei,b4tr,ol6,16hh,41nk,gviw,17yo,8gec,ebz,9ep,59bm,1dkh,4khf,3iaf,2f4d,2mo0,1n6,4gfj,519b,4zyv,fmc,1nwl,69qz,5mxa,cnl4,h0h,t1y0,4go7,2gzg,b54,5jmb,2kh2,4xyf,gp6,4ybw,1pnp,12k5,26io,85yi,2pob,4kj2,hfa,1pgp,2tuf,30sk,1xmr,5cem,5wbq;7.12:1bxl,1as4di;18.23.38:26zw;9.12:2pe2,cs8gq,5f8l2,m6f76,3of89;16.23:4or4,eyi8w,4lcof,66etw,1gpwf,e2v9c,3gev5,50eqj,21usb;12.32:6c0t;0.2.34:6ib0;11.38:94ni;1.31:a5bx,17872g;3.21.34:pqkr;0.1.11:qrnj,1qsh7,8kxh2,srz00;4.7.21:sw3t,nel0h;8.12.21.23:u9mm;12.34:urwr,1x1i,otm,hezq,o23d,o1ey,67qa2,2ba05,w3zj,yim1,1k7fn,nlgm,3vash,2l01x,azh2,f05i,15vtj,2mlc,7cwm,3fnmn,34p31,2cuqe,21f1,uk67,31g26,tdg5,35xgm,51hue,f2d,37u71,9khz,7fpq,b67h,lakt,v93p,37onk,ue3q,34ada,2lsb;0.11.31:12ods;8.11.16.19.23:199ej,dp4w9,18f1th;4.14.21.23.28:19qve;16.19.23:1b8q4,mx67p;4.7.13:1dvbm;4.18.20.21.23.28:1eio2;23.37:1gql1;20.23:1q7zw,eag81,fcclo,9w8qq;1.2:1qpuo,4sis,bera,2xzo,96sku,blpvj,a1hy4,8ruiw,o1xd;1.35:1svnd,9lruk;2.11.18:1thwd;7.10:1ti8b,1b6mk,j9n97;16.21:1tufh,b69pm,8lhu3,rj9xw,ydiy,41nb1,2laqm,zpsl;4.18.21.23.28:1tzg0;4.32:1v82y;5.9.13.31:1ybfv;6.8:205za;4.7.18:238rp;7.9.18:242mz;0.2:2gxx5,mr2js,g0vpu,h52mx;12.17.34:2jgbb;0.31:2kxel,jsk3b,8b2z2;13.16.23:2tf8x,vopv7;8.16.23:2usp0;12.25.34:374so;12.15.18.34:39rtw;1.24:3cw3u;0.12.25.32:3e8zm,fu0wr;16.19:3ffac,1hevux;11.31:3kdym,tn0t9,3hd5c,6f4vo;32.36.37:3mtby;4.7.23:3mumg;11.23:3ngxy;16.31:3ryls;16.21.22:3syva;0.19:40b9f,dhvff;23.31:42tnl,bifl2,2wt8g,dkzf,1h83e,1wdwm,ahv2b,tg8h,v4og,1rl3z,66sad,3h97p,j4h9,6kh1,1mti7,17del,1jj11,65xg8,mqhy;1.5.18.31:45cfy;18.31.34:45l7r;7.21:47ygf,x42l,gy5fg,kcmhw,3p21n,9s57m;2.21.31.35:49km5;20.23.24:49wg2;23.29.34.37:4dy4h;21.22:4h0bw,bjltg,3ikjq,err04,9j6f3,24pby,i53b,7405e;20.34:4jfym,pbhzr;4.7.24:4n82e;7.10.12:4pn4r;0.12.24:4s7m1;16.19.21:4ua1v;0.1:4wva4,wo14c,g770t;0.2.9.12:53xop;17.18:59iqi,85j9l,aruum,2sa07,bkolq,9vctl;4.23.34:5c5bq;21.23:5ei73,gxerl,kfn86,4z9ed;1.7.35:5ej8v,3asbr;23.24:5g8x3;12.18.31.34:5kwny,x7wo4;16.19.20.23:5pof2;0.2.9.18.36:5ptzw;23.33:5trb0,co3lb,164i7,3sh6u,128bf,589m,16o12,5xcw,6gg2u,q7fj,2ezls,bopj,55tnj,4m96q,b7m,dw5s,o28o,1bvu3,k9ck,3s2y,7epuc,17s9k;12.15.18:5ufk7;0.12.17.23:5yc22;12.40:5z3lx;13.18:62dza,109p5u,3qf8x;11.18.23:62tqh;40.44:63nk0;26.34:65vq7;12.37:66dji;0.31.34:6eiq9;11.18.35:6fp1c;12.20:6jc0b,4j48a,15ltjn;11.13:6qpzo,9shqp,85wg1,ip80j,3z5j4;21.31:6viwa,3j889,9hf03,177ae,d2kv,kphzc,5q6rz,3wsxk,azuk,6oile;10.34:6zp1r;18.31:78nf3,fz3kg,87954,7ryso,76wum,2us94,96t23,hdu;11.31.34:78xjn;40.42:794pw;3.12.23:7i2im;3.36:7i7nx;4.16.23:7md55,gqlv2;23.25.29.34:7pwg1;0.4:7v8xq,3opgo,5g9df;16.23.31:7yx3b,g1aln,3eiuj,fukj2,2noj4;4.7:7zekf,luwhw,4c6qh,pywp;12.16.23:81tw5,11dnwx,q6kk;8.23.31.36:864mu;17.18.23.31:8avl2;23.34:8f3m0,7m4iy,cvzy9,19k70,845jh,159x,dwu4m;4.12:8hoiz,1c5yy,crpyq,8f2d4,8pvtn;12.23:8ib0w,hfwv2;7.8.23:8pw2u;0.23:8zaog,80pan,dp685,bhmrf,7tbhv;11.18:90q3h,3mguk,6q8zv,c935b,kxlzp,6laz3;4.6.20.30:93b39;0.4.7:95px3,o1hih;18.23:9bikg,127zvq;9.16.23.31:9lu1h;0.7.16.21.31:9nso2;5.31:9numb,bfqk,12i8ie;11.16.21:9oes2,1cyo3h;6.13.18.20.30:9rch2;11.13.31.35:9s9hr;7.35:9zekj;1.11:a3fon;11.35:acevo,bxcfv;1.19:adztg;0.20:aifds,ct3j3;13.15.18:aqkpl;0.11.23:axx06,ef40c;4.20:b73no,nso6e,81x21,bgr29,17q8b;4.23.29.34:bd3l6;0.45:bg69z;11.16.21.31:bsz5x,5lhpo;16.21.34:c0p9b;18.21:c4p2w,olv4h;18.34:cd340;12.17.31:cjmgc,ry0c2;0.18:cmt9n,anx5c,hwdol,8jrv6,39kxt;11.23.31:cuwfx;23.25:cym1g,fian,auagz,bxzfz,7tuyu;11.16.23.31:d159q,ufiob;11.12.14.31.34:d1epb;16.21.31:dcj7g,oi12i;12.17.23.31:dfpa1;13.21:dg6hq,bvmry,2o3nu,i6i2y;10.21.34:dgm1u;5.21.22.31:dklxg;0.12:dsnbu,mmdf6;3.11.18:dtduj;11.32:dunmp;3.12.23.29.34:dunui,ojso6,o29w;21.22.33:dxkz3,16x566;7.21.22:e8umn,4jyk,10ix7x;8.11.23:ecfjx;11.16:ecgro;1.18:egpgc,xznvq,72in6;7.23:eh751;0.18.20.23.25.36:et5dy;0.9:f7o0f,3uj0d,3qout,4rk9z,2jxrw,ie0so;0.10:fcfoy;0.2.11.31:fj2rh;21.22.31.38:fllpx,uufgm;0.18.34:fnr5m;5.18.31:frvqn,8lh2t,p75od;7.18.19:g5jge,11imzx;4.7.18.21.23.27:gm8ot;8.12.34:gnfy7;12.17.18.34:gqesd;0.34:gqqm3,13ujh1;11.23.31.36:h0a7q;1.21:h0xj9;7.16.21:h85eu,1kai3,s5w80,1uwhz;4.12.20:hfamk;4.21:hhput,12enxy;17.36:hhwzc;11.14:hmtu2;31.35:hnlqp;1.2.5.11.31.35:hpc89;8.23.31:hpwtj;18.23.25:hrn2r;16.23.37:i4ns3,j2dgc;11.17:i903d;3.12.36:idg9k;13.23:ieltw;4.10:ih7sz,13w88z;3.18:imzsn;4.7.10:ipvoe,istfa;4.15.18:isb04;11.21.22:ixapx;10.16.23.34:iy7k1;4.12.34:j2cm6,3725b;0.1.24:j37wh;5.7.16.21.22.31:j9n4f;12.27.34:jb8mm;10.18.34:jlkkg;0.11:jr92f,lf5f6,6b4m4;19.35:jwddv;7.11.13:jy7hr;8.19.23:jz3vq,eobgc;2.13:k44ah;0.4.7.21.22.23.35:kbeho;8.20.21.23:kd5zg;11.18.31.35:kdtep;1.17:kgofd;4.23:kmlk3,4rhhs;17.35:knm6o;4.21.23.28:kr0ya,2wz6r;13.17:l1lw8,kun2v;13.35:laicr;0.2.9:lbaaj,3stm,f4aoh;4.18:lpnbg;2.34:ly7m4,iru93;9.13:m7ri2;10.20:mc6v0;3.12.34:mfpbr;0.1.31:mghvd;7.20:mrs5k;1.2.11.31:msdbj;6.20.23.30:mudz9,8tiqz,7b3pw,fphsp;4.17.18.21.23.28:my0gd;12.21.31.34:myazv,18bgm,dy4mx,33dvr,heyht,nmjh;19.23:n1zkw,32pvl;1.25:n8bi5;7.11.12:nbs80;2.12:nirx6;1.2.4.16.23:nn5go;18.24:nr0xe;1.34:nsvff;12.19:nw77r,4kym9,omkq1;4.21.23.28.36:o3hm5;11.36:o722h;4.21.23.28.35:o88k8;16.19.21.23:o94yg;7.34:ocalb;11.12:onbhv,ft8pc;0.1.2:onrwb;16.20.23:oo945,nem3;0.11.23.38:ox3nl;17.31:ox75g,6nrpw,6pc5c,cf3nk;1.4.7:oxgra;6.11.18.20.30:p8hlz;21.35:phzr1,d0oya,j1gdn;5.16.23.31:pmicb,98zzl;12.17.20:pqzy1;6.41:pwjrv;12.31:py2r1;18.25:q0ymi;7.18:q0zpd,4k2fc,au9yg,eocf3;7.8.16.21.31:q8mv2;11.31.35:qjtxy;0.7:qvjo4,5nu9y,hgwqk;21.22.31:r48sh,hk7bg,bmusv;10.17.34:rdnhn;16.23.24:rlq8u,d2wnw,384ll;8.23:rmr5n,dghwg;1.7:rntq7;11.15.18:rvikx;0.8.12.19:s5p9f;2.12.19:s6zqi;12.15.18.23.29.34:s89vg,d4exr;1.16.23.31:scd9r;3.11.12.23.29.34:se8nc;7.16.23:syxjg;5.18.21.31:t19rn;23.31.34:t558n;12.19.23:tawiz;0.1.9.11.18.35:th7h5;19.21:titlm;1.2.21.22:tkuqb;17.31.32:tms0o;1.2.8:toulj;12.31.34:txtqs,moo1;3.12:u092f;3.11:u0i9y;0.1.23:u78fg;16.18.21:uqbqj,lsvo3;3.21.31:vg7ym;1.2.24:vmdv0;14.17:vvc2d;5.16.18.23.31:w1z31;2.16.23:w51dc;15.18:w981u,5nzqh,cekp,lpw1,6x3bu,1rgm6;16.18.23:wezla;5.25.31:wi2r2;4.18.20:wki1k;0.1.2.11.18:wwbtc;5.31.34:wyav4;2.23.38:xb668;0.3:xd7ee;0.16.23:xhjpd,lu55o,2h0ny;19.31:xm5cg,30lzd;18.20.34:xwln9;0.17.25:y1m3f;0.11.35:ydbne;0.1.23.31:yeq19;4.7.23.31:yuyh8;1.2.11.38:z1dqy;0.1.13:z1uzz;1.2.11:zby6l,arbed,8xdna;1.18.23.29.34:zcdva,fh5vk;0.24.33:zvk40;7.13:104wau;12.15.18.19.34:10e65x;0.12.34:10k527;18.21.35:10o0z3;18.20:112utr;19.23.25:118ish;8.12:11fljd;5.16.23.31.37:11ikml;0.23.25:11rsmk;3.4.8.12.34:11tg7f;5.18.21.22.31:11wkwj;12.15.18.36:11yd4e;11.34.35:11z8mc;3.12.18.33.34.36:12h9yi;2.4:12ubsw;0.1.11.31:12xok0;2.16:12xtak;23.25.31:136jp5;1.2.7.8:13fnxh;13.17.31:13x347;12.17.31.34:140xbu;0.2.11.13.31:14asri;4.7.12.14:14h7kr;20.46:14hl4z;2.11.12.31.34:14qmyx;0.20.21.34:15nd5r;11.19:15tbae;6.12.18.36:15uxqg;13.24:165axd;0.16.23.34:1663xs,ddz9;0.1.19.35:16aqab;1.12.24:16inbh;0.9.18:16n6di;4.7.35:16wcy5,98alz;0.2.9.11.23.31:16zbs4;32.34:177jc9;14.16.19.20.23:17gf0f;0.2.9.20:17lcn4;0.20.23.33:17p6vh;7.19:17piw7,1i9m2;7.21.22.34:17pvwk;2.12.31:17sbky;12.16.17.21.31.34:184joi;16.18.21.22:185di7;5.11.16.21.22:1866va;16.23.34:189yaq,9jshg;16.18.23.31:18jqb5;4.35:18putd;4.11.18.21.23.28:193hon;8.12.17.18.21.23:197alm;11.16.23:19a2q3;11.23.38:19r4hc;4.13.18.21.23.28:19rfbl;0.9.11.13:19s528;5.11.18.31:19spf1;4.6.21.23.28:19w71h;0.2.23:1autcs;7.13.21:1auy9b;0.25:1b0ypp;7.11.16.18.19.21.23.31:1b3iuw;8.11.21.22:1b3lcv;1.2.34:1bf5pn;6.18.20.30:1bk02w;2.8:1bo7rn;12.17:1bq4xf,6epdk,38eg7;4.11:1bqakw;12.20.23:1bsp68;40.46:1bzmij;12.18.31:1c9dxg;5.9.19.31:1cbsuo;0.4.23:1ccmd0;0.17:1cj1n1;5.7.31:1cq6y4;7.11.13.35:1cqly4;11.21:1ctnsr;11.16.18.19.23.31.38:1d00k0;12.23.25:1d5gnu;0.9.31:1d7b8s;7.38:1ec7co;12.17.23.29.34:1ehvld;18.23.31:1eib01,65pkx;7.17.18.31:1ek9w2;12.14.23:1eytro;0.1.6.8.11:1f0idb;0.8.23.38:1f9f0s;18.31.33:1feaih;7.18.23.25:1fogr3;0.4.16.23.25.31:1fpyke;0.8.9:1g8tk0;2.14.20.38:1gbl1v;16.18.19:1gjb1k;0.1.2.23:1gzcwa,2eav3;0.4.21.23.28:1h1ysm;5.11.31:1hgrh7;0.7.18:1hlfxd;37.38:1hvsk7;6.12.23.30:1i5lgm;12.17.37:1i93o0;12.20.23.25:1ihfr7;20.45:1in74l;0.8.11.16.19.23:1iru7b;21.22.23:1izys7;20.41:1ja6wo;13.21.38:1jfmxd;11.12.23.31:1jliho;17.18.34:1jrpq6;4.10.18.25:1jwm0m;31.39:1k3as6;1.18.24:1k48fb;17.21:1k7uxd;1.2.14.16.23:1kaxll;9.18:1kfbbj;18.34.36:1kfr2m;8.16.21.23:1kqb9x;1.2.12.34:1kv7w4;6.12.34:1kxv9e;0.9.33:1m4tkn;15.18.34:1m5sh4;0.1.12.34:1mhme3;1.2.8.11.12:1mn8pt;4.11.21:1n1med;3.8:1n3n0u;11.13.31:1n40pm;4.7.17:1n8zwr;18.36:1ncpek";
+  const genreTests = GENRES.map(g => g[3] ? new RegExp(g[3],"i") : null);
+  let genreLists = null;
+  function cardGenres(card) {
+    if (!genreLists) {
+      genreLists = new Map();
+      for (const part of GENRE_CARDS.split(";")) {
+        const [kinds,ids] = part.split(":"), list = kinds ? kinds.split(".").map(Number) : [];
+        let id = 0;
+        for (const gap of ids.split(",")) { id += parseInt(gap,36); genreLists.set(id,list); }
+      }
+    }
+    const type = card.data?.type | 0;
+    if ((type & 17) === 17) return [];
+    const own = (type & 0x41) === 0x41 ? "fusion-material" : (type & 0x40002) === 0x40002 ? "equip" : "", known = genreLists.get(Number(card.id));
+    return GENRES.filter((g,i) => g[0] === own || (known ? known.includes(i) : g[4] ? type & g[4] : genreTests[i]?.test(card.desc || ""))).map(g => g[0]);
+  }
+  const has = (type, all, none = 0) => (type & all) === all && !(type & none);
+  const EXTRA_BITS = 0x40 | 0x2000 | 0x800000 | 0x4000000;
+  // English names: the game translates them on the page, as it does in its own window.
+  const CARD_KINDS = [["monster","Monster",t => has(t,1,0x4000)],["normal-monster","Normal Monster",t => has(t,0x11,0x4000)],["effect-monster","Effect Monster",t => has(t,0x21,EXTRA_BITS|0x80|0x4000)],
+    ["fusion-monster","Fusion Monster",t => has(t,0x41)],["ritual-monster","Ritual Monster",t => has(t,0x81)],["synchro-monster","Synchro Monster",t => has(t,0x2001)],["xyz-monster","Xyz Monster",t => has(t,0x800001)],["link-monster","Link Monster",t => has(t,0x4000001)],["pendulum-monster","Pendulum Monster",t => has(t,0x1000001)],
+    ["spell","Spell Card",t => has(t,2)],["normal-spell","Normal Spell",t => has(t,2,0x10000|0x20000|0x40000|0x80000|0x80)],["quick-play-spell","Quick-Play Spell",t => has(t,0x10002)],["continuous-spell","Continuous Spell",t => has(t,0x20002)],["equip-spell","Equip Spell",t => has(t,0x40002)],["field-spell","Field Spell",t => has(t,0x80002)],["ritual-spell","Ritual Spell",t => has(t,0x82)],
+    ["trap","Trap Card",t => has(t,4)],["normal-trap","Normal Trap",t => has(t,4,0x20000|0x100000)],["continuous-trap","Continuous Trap",t => has(t,0x20004)],["counter-trap","Counter Trap",t => has(t,0x100004)]];
+  const ATTRIBUTES = ["EARTH","WATER","FIRE","WIND","LIGHT","DARK","DIVINE"];
+  const LEVELS = [["1-4","Levels 1-4"],["5-6","Levels 5-6"],["7-8","Levels 7-8"],["9-12","Levels 9-12"],...Array.from({length:12},(_,i) => [String(i+1),"Level "+(i+1)])];
+  const STATS = [["atkMin","ATK min"],["atkMax","ATK max"],["defMin","DEF min"],["defMax","DEF max"]];
+  const noFilters = () => ({q:"",kind:"",race:"",attribute:"",level:"",atkMin:"",atkMax:"",defMin:"",defMax:"",all:false,effects:[],own:""});
+  const filterCount = f => f.effects.length + ["kind","race","attribute","level","own"].filter(k => f[k]).length + (STATS.some(([k]) => f[k] !== "") ? 1 : 0);
+  let registeredFor = null, registeredIds = new Set();
+  // The cards "registered" in the game's Collection.
+  function registered(id) {
+    const list = api.state?.()?.registeredCards || [];
+    if (list !== registeredFor || registeredIds.size !== list.length) { registeredFor = list; registeredIds = new Set(list.map(Number)); }
+    return registeredIds.has(Number(id));
+  }
+  // row: a card of this mod; the game's data for it comes from the catalog. text: what the search box reads.
+  function passesCards(row, f, catalog, picked) {
+    if (f.own === "picked" && !picked?.(row) || f.own === "unpicked" && picked?.(row)) return false;
+    if (f.own === "registered" && !registered(row.id) || f.own === "new" && registered(row.id)) return false;
+    const stats = STATS.some(([k]) => f[k] !== "");
+    const c = catalog instanceof Map ? catalog.get(row.id) : catalog?.[row.id];
+    const q = f.q.trim().toLocaleLowerCase(locale());
+    if (q) {
+      const words = [shownName(row),row.name,row.originalName,...(row.sources||[]),String(row.id),c?.desc,c?.desc && shownName({name:c.desc})].filter(Boolean).join("\n").toLocaleLowerCase(locale());
+      if (!q.split(/\s+/).every(part => words.includes(part))) return false;
+    }
+    if (!f.kind && !f.race && !f.attribute && !f.level && !stats && !f.effects.length) return true;
+    if (!c) return false;
+    const type = c.data?.type | 0, monster = !!(type & 1);
+    if (f.kind && !CARD_KINDS.find(k => k[0] === f.kind)?.[2](type)) return false;
+    if (f.race && c.race !== f.race || f.attribute && c.attribute !== f.attribute) return false;
+    if (f.level) { const [low,high = low] = f.level.split("-").map(Number); if (!monster || !(c.level >= low && c.level <= high)) return false; }
+    if (stats) {
+      if (!monster) return false;
+      for (const [value,low,high] of [[c.atk,f.atkMin,f.atkMax],[c.defense ?? c.def,f.defMin,f.defMax]]) {
+        if (low === "" && high === "") continue;
+        if (typeof value !== "number" || value < 0 || low !== "" && value < Number(low) || high !== "" && value > Number(high)) return false;
+      }
+    }
+    if (!f.effects.length) return true;
+    const own = cardGenres(c);
+    return f.all ? f.effects.every(id => own.includes(id)) : f.effects.some(id => own.includes(id));
+  }
+  // French (or other) effect texts are only looked up once somebody searches: {rows, done} are those of one page.
+  function learnTexts(rows, catalog) {
+    return learnNames(rows.flatMap(r => [r.name,(catalog instanceof Map ? catalog.get(r.id) : catalog?.[r.id])?.desc]).filter(Boolean));
+  }
+  function openCardSearch(f, rows, catalog, picked, onChange) {
+    const now = structuredClone(f), dialog = document.createElement("dialog");
+    dialog.className = "effect-search ra-card-search";
+    const cards = rows.map(r => catalog instanceof Map ? catalog.get(r.id) : catalog?.[r.id]).filter(Boolean);
+    const node = (tag, attributes = {}, text) => { const x = document.createElement(tag); for (const [k,v] of Object.entries(attributes)) x.setAttribute(k,v); if (text != null) x.textContent = text; return x; };
+    const form = node("form",{method:"dialog"}), header = node("header"), fields = node("div",{class:"search-fields"}), grid = node("div",{class:"effect-icon-grid"}), footer = node("footer"), output = node("output");
+    const q = node("input",{name:"q","aria-label":"Search names and effect text",placeholder:"Search names / effect text"}); q.value = now.q;
+    header.append(q,node("button",{type:"button","aria-label":"Close","data-close":""},"×"));
+    let live = 0;
+    const update = () => {
+      output.textContent = rows.filter(r => passesCards(r,now,catalog,picked)).length + " cards";
+      clearTimeout(live); live = setTimeout(apply,250);
+    };
+    const apply = () => { clearTimeout(live); Object.assign(f,structuredClone(now)); onChange(); };
+    q.addEventListener("input", () => { now.q = q.value; update(); });
+    q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); dialog.close(); } });
+    const select = (name, label, title, pairs) => {
+      const x = node("select",{name,title:label,"aria-label":label});
+      x.append(node("option",{value:"","data-no-i18n":""},title));
+      for (const [value,text] of pairs) x.append(node("option",{value},text));
+      x.value = now[name]; x.addEventListener("change", () => { now[name] = x.value; update(); });
+      fields.append(x); return x;
+    };
+    const there = test => cards.some(c => test(c.data?.type | 0));
+    select("kind","Card type",say("Karte","Carte","Card"),CARD_KINDS.filter(k => there(k[2]) || now.kind === k[0]));
+    select("race","Monster Type",say("Typ","Type","Type"),[...new Set([...cards.filter(c => c.data?.type & 1).map(c => c.race),now.race])].filter(Boolean).sort().map(x => [x,x]));
+    select("attribute","Attribute",say("Attribut","Attribut","Attribute"),ATTRIBUTES.map(x => [x,x]));
+    select("level","Level",say("Stufe","Niveau","Level"),LEVELS);
+    for (const [name,label] of STATS) {
+      const x = node("input",{name,class:"stat-filter",type:"number",inputmode:"numeric",min:"0",step:"100",placeholder:label,"aria-label":label});
+      x.value = now[name]; x.addEventListener("input", () => { now[name] = x.value; update(); }); fields.append(x);
+    }
+    const match = node("select",{name:"match","aria-label":"Match effect categories"});
+    match.append(node("option",{value:"any"},"Any selected"),node("option",{value:"all"},"All selected")); match.value = now.all ? "all" : "any";
+    match.addEventListener("change", () => { now.all = match.value === "all"; update(); }); fields.append(match);
+    for (const [id,name,icon] of GENRES) {
+      const b = node("button",{type:"button","data-genre":id,title:name,"aria-label":name,"aria-pressed":String(now.effects.includes(id))}), img = node("img",{alt:""});
+      img.src = api.asset("assets/icons/yugipedia/" + icon); b.append(img);
+      b.addEventListener("click", () => { now.effects = now.effects.includes(id) ? now.effects.filter(x => x !== id) : [...now.effects,id]; b.setAttribute("aria-pressed",String(now.effects.includes(id))); update(); });
+      grid.append(b);
+    }
+    const reset = node("button",{type:"button"},"Reset"), done = node("button",{type:"button",class:"ra-search-apply"},"Apply");
+    reset.addEventListener("click", () => {
+      Object.assign(now,noFilters()); q.value = "";
+      for (const x of fields.querySelectorAll("select,input")) x.value = x.name === "match" ? "any" : "";
+      for (const b of grid.children) b.setAttribute("aria-pressed","false"); update();
+    });
+    done.addEventListener("click", () => dialog.close());
+    header.querySelector("[data-close]").addEventListener("click", () => dialog.close());
+    form.addEventListener("submit", e => { e.preventDefault(); dialog.close(); });
+    footer.append(output,reset,done); form.append(header,fields,grid,footer); dialog.append(form);
+    dialog.addEventListener("click", e => { if (e.target === dialog) { const r = dialog.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close(); } });
+    dialog.addEventListener("close", () => { apply(); dialog.remove(); }, {once:true});
+    document.body.append(dialog); dialog.showModal(); update();
+    learnTexts(rows,catalog).then(changed => { if (changed && dialog.open) update(); }).catch(() => {});
+  }
+  // The row above the cards: text box, the game's search button, Attribute, and what is chosen or registered.
+  function cardSearchBar(f, rows, catalog, {picked = null, onChange, busy = false}) {
+    const input = el("input"), open = btn("",() => openCardSearch(f,rows,catalog,picked,sync),"ra-search-open"), clear = btn("×",() => { Object.assign(f,noFilters()); sync(); },"ra-search-clear");
+    input.type = "search"; input.placeholder = t("Karte suchen …"); input.setAttribute("aria-label",t("Karte suchen")); input.value = f.q; input.disabled = open.disabled = busy;
+    const img = el("img"); img.alt = ""; img.src = api.asset("assets/icons/yugipedia/genres-search-deck.png");
+    const title = say("Nach Effekt, Typ, ATK … suchen","Chercher par effet, Type, ATK…","Search by effect, Type, ATK …"), badge = el("small"); open.append(img,badge); open.title = title; open.setAttribute("aria-label",title);
+    clear.title = say("Filter zurücksetzen","Effacer les filtres","Clear filters"); clear.setAttribute("aria-label",clear.title);
+    const pickers = [];
+    const picker = (name,label,pairs) => {
+      const box = el("label","legacy-sort"), x = el("select"); x.setAttribute("aria-label",label); x.disabled = busy;
+      for (const [value,text,own] of pairs) { const o = el("option","",text); o.value = value; if (own) o.setAttribute("data-no-i18n",""); x.append(o); }
+      x.value = f[name]; x.addEventListener("change", () => { f[name] = x.value; sync(); });
+      box.append(el("span","",label),x); pickers.push([name,x]); return box;
+    };
+    const boxes = [picker("attribute",say("Attribut","Attribut","Attribute"),[["",say("Alle","Tous","All"),1],...ATTRIBUTES.map(x => [x,x])]),
+      picker("own",say("Anzeigen","Afficher","Show"),[["",say("Alle Karten","Toutes les cartes","All cards"),1],...(picked ? [["picked",say("Ausgewählt","Choisies","Selected"),1],["unpicked",say("Nicht ausgewählt","Pas choisies","Not selected"),1]] : []),
+        ["registered",say("In der Sammlung registriert","Enregistrées (Collection)","Registered (Collection)"),1],["new",say("Nicht registriert","Pas enregistrées","Not registered"),1]])];
+    let learned = false;
+    const learn = () => { if (learned || !f.q.trim()) return; learned = true; learnTexts(rows,catalog).then(changed => { if (changed) onChange(); }).catch(() => {}); };
+    function sync(redraw = true) {
+      const n = filterCount(f); badge.textContent = n ? String(n) : ""; badge.hidden = !n; clear.hidden = !n && !f.q;
+      open.classList.toggle("legacy-active",!!n); if (input.value !== f.q) input.value = f.q;
+      for (const [name,x] of pickers) if (x.value !== f[name]) x.value = f[name];
+      learn(); if (redraw) onChange();
+    }
+    input.addEventListener("input", () => { f.q = input.value; sync(); });
+    sync(false);
+    const main = el("div","ra-search-main"); main.append(input,open,clear);
+    return [main,...boxes];
+  }
   // --- What a relic does ---------------------------------------------------------------------------------------------
   // The game files most relics under "other". Their English rules text is regular enough to read two things from it: what
   // the relic does (several answers possible, the first one leads) and which deck it is meant for.
@@ -1471,10 +1629,132 @@ export default function (api) {
   // Card and archetype names as the game's own French relic texts write them.
   const FR_THEMES = {"Dark Magician":"Magicien Sombre","Archfiend":"Archdémon","Earth Orb":"Orbe de la Terre","The Sanctuary in the Sky":"Le Sanctuaire Céleste","Magnet Warrior":"Guerrier Magnétique","Valkyrion the Magna Warrior":"Valkyrion, le Guerrier Magnétique","Metalmorph":"Métalmorphe","Amazoness":"Amazonesse","Gravekeeper's":"Protecteurs du Tombeau","Necrovalley":"Vallée Mortuaire","Dark Scorpion":"Scorpion Noir","Ninjitsu Art":"Ninjitsu","Guardian":"Gardien","Destiny Board":"Tableau de la Destinée","Spirit Message":"Message Spirituel","Final Countdown":"Compte à Rebours Final","Healing Echo":"Écho de Guérison","Stronghold the Moving Fortress":"Fortin, la Forteresse Ambulante","Sanga of the Thunder":"Sanga du Tonnerre","Gate Guardian":"Gardien de la Porte","Blue-Eyes White Dragon":"Dragon Blanc aux Yeux Bleus","Blue-Eyes Shining Dragon":"Dragon aux Yeux Bleus Rayonnants","Dark Magician of Chaos":"Magicien Sombre du Chaos","Blue-Eyes":"Yeux Bleus","Red-Eyes":"Yeux Rouges","Harpie Lady":"Dame Harpie","Call of the Haunted":"Appel de l'Être Hanté","Skull Servant":"Crâne Serviteur","Stinkers":"Les Puants","Toon World":"Monde des Toons","Pandemonium":"Pandémonium","Terrorking Archfiend":"Roi de la Terreur - Archdémon","Polymerization":"Polymérisation","Level Up!":"Montée de Niveau !","Pyramid of Light":"Pyramide de Lumière","Queen's Knight":"Chevalier de la Reine","King's Knight":"Chevalier du Roi","Jack's Knight":"Chevalier du Valet","The Agent":"Agent","Forbidden One":"Interdit","Harpie's Pet Dragon":"Dragon de harpie","A Legendary Ocean":"Océan Légendaire","Vampire's Feast":"Festin du Vampire","Ninjitsu Art of Transformation":"Art de la Métamorphose Nin-Jitsu","Synchron":"Synchronique","Junk":"Robot","Resonator":"Diapason","Red Warg":"Warg Rouge","Red Rising Dragon":"Dragon Ascendant Rouge","Lightsworn":"Seigneur Lumière","/Assault Mode":"/Mode Assaut","Ally of Justice":"Allié de la Justice","Batteryman":"Homme-Batterie","Darklord":"Ange Déchu","Frog":"Grenouille","Herald":"Héraut","Hole":"Trappe","Nimble":"Agile","Six Samurai":"Six Samouraïs","Spellbook":"Livre de Magie","Prophecy":"Prophétie","Crowley, the First Propheseer":"Crowley, le Premier Prophèvoyant","Worm":"Ver","Goblin":"Gobelin","Battleguard":"Garde des Laves","Blackwing":"Aile Noire","Rose Dragon":"Dragon Rose","Morphtronic":"Morphtronique","Dragunity":"Dragunité","Ice Barrier":"Barrière de Glace","Scrap":"Ferraille","Jurrac":"Préhistorique","Iron Core of Koa'ki Meiru":"Noyau d'Énergie Koa'ki Meiru","Machina":"Méchabot","Mist Valley":"Vallée de Brume","Fabled":"Mythologique","Vylon Cube":"Cube Vylon","Watt":"Électro","Saber":"Sabre","Commander Gottoms, Swordmaster":"Commandant Gottoms, Maître de l'Épée","Contact with the Aquamirror":"Communication avec l'Aquamiroir","Spiritual Forest":"Forêt Sprituelle","Aesir":"Ases","Symphonic Warrior":"Guerrier Symphonique","Exodia":"Éxodia","Book of Moon":"Le Livre de la Lune","Book of Eclipse":"Livre de l'Éclipse","Knight":"Chevalier","Gaia":"Gaïa","Gem-Knight":"Chevalier-Gemmes","Gem-Knight Aquamarine":"Aigue-Marine, Chevalier-Gemmes","Neo-Spacian Aqua Dolphin":"Dauphin Aquatique Néo-Spacien","Elemental HERO Aqua Neos":"Néos Aquatique, HÉROS Élémentaire","Divine Dragon Aquabizarre":"Dragon Divin Aquasar","Aqua Armor Ninja":"Ninja Armure Eau","Aqua Story - Urashima":"Histoire Aqua - Urashima","Phantom Knights":"Chevaliers Fantômes","Fluffal":"Peluchimal","Edge Imp":"Lutin Tranchant","Dark Contract":"Contrat des Ténèbres","Frightfur":"Frourreur","Melodious":"de la Musique","Destiny HERO":"HÉROS de la Destinée","HERO":"HÉROS","Vision HERO":"HÉROS Vision","Change":"Changement","Masked HERO":"HÉROS Masqué","Ancient Gear":"Rouages Ancients","Atlantean":"Atlantide","Mermail":"Sirènemure","Magician Girl":"Magicienne","Magician's Robe":"Robe du Magicien","Magician's Rod":"Bâton du Magicien","Penguin":"Pingouin","Timelord":"Seigneur du Temps","Chronomaly":"Chronomal","Heraldic Beast":"Bête Héraldique","Heroic":"Héroïque","Phantom Beast":"Bête Fantôme","Mecha Phantom Beast":"Bête Fantôme Méca","Ghostrick":"Fantôruse","Aroma":"Arôma","Artifact":"Artéfact","of the Forest":"de la Forêt","Performapal":"Potartiste","Odd-Eyes":"Yeux Impairs","Performage":"Mageartiste","Performage Trapeze Magician":"Magicien Trapèze Mageartiste","Abyss Actor":"Acteur des Abysses","Abyss Script":"Script des Abysses","Phantom of Chaos":"Fantôme du Chaos","All-Eyes Phantom Dragon":"Dragon Fantôme aux Yeux Complets","Odd-Eyes Phantom Dragon":"Dragon Fantôme aux Yeux Impairs","Rank-Up-Magic":"Magie-Rang-Plus","Windwitch":"Sorcièrevent","Lunalight":"Clair de Lune","Luna Light Perfume":"Parfum de Clair-de-Lune","Superheavy Samurai Soul":"Âme Samouraï Supralourd","Shaddoll":"Marionnette de l'Ombre","Nekroz":"Nékroz","Ritual Beast":"Bête Spirituelle","Metalfoes":"Métalphose","Dinomist":"Dinobrume","Igknight":"Chevaliardent","Majespecter":"Majesspectre","Deskbot":"Robobureau","Supreme King Gate":"Roi Suprême du Portail","Supreme King Dragon":"Roi Suprême du Dragon","Destruction Sword":"Épée Destructrice","Graydle":"Berceau-Gris","Aquaactress":"Aquactrice","Empowered Warrior":"Guerrier Éveillé","Empowering Dragon":"Dragon Éveilleur","Flower Cardian":"Fleur Cardian","Super Quantal Mech Beast":"Bête Méca Super Quantique","Subterror":"Subterreur","Prediction Princess":"Princesse de la Prédiction","Exxod, Master of The Guard":"Exxod, Maître de la Garde","SPYRAL":"ESPIRALE","SPYRAL MISSION":"MISSION ESPIRALE","SPYRAL GEAR":"MATOS ESPIRALE","Zoodiac":"Zoodiaque","PSY-Framegear":"Pièce Structure-PSY","PSY-Frame Driver":"Pilote Structure-PSY","Paleozoic":"Paléozoïque","Phantasm Spiral":"Spirale Spectre","Silent Magician":"Magicien Silencieux","Silent Swordsman":"Spadassin Silencieux","Silent Paladin":"Paladin Silencieux","Fairy Tail":"Animal Féérique","Elemental HERO Neos":"Néos, HÉROS Élémentaire","Neo-Spacian":"Néo-Spacien","Elemental HERO":"HÉROS Élémentaire","Crystal Beast":"Bête Cristalline","Super Polymerization":"Super Polymérisation","Ultra Polymerization":"Ultra Polymérisation","Bonding":"Liaison","Water Dragon":"Dragon de l'Eau","Water Dragon Cluster":"Dragon de l'Eau Rassemblé","Evil HERO":"HÉROS du Mal","Cyberdark":"Cyberténébreux","Blaze Accelerator":"Accélérateur de Flammes","Volcanic":"Volcanique","Gladiator Beast":"Bête Gladiateur","Demise":"Peine","Ruin":"Ruine","Uria, Lord of Searing Flames":"Uria, Seigneur des Flammes Aveuglantes","Hamon, Lord of Striking Thunder":"Hamon, Seigneur du Tonnerre Fracassant","Raviel, Lord of Phantasms":"Raviel, Empereur des Phantasmes","Metal Reflect Slime":"Slime Métallique","Magical Reflect Slime":"Slime Magique","Change Slime":"Bave Changeante","Humanoid Slime":"Gélatine Humanoïde","Revival Jam":"Spectre Revenant","Humanoid Worm Drake":"Ver Drakonien Humanoïde","Gruesome Goo":"Bave Répugnante","Tyler the Great Warrior":"Tyler le grand guerrier","Salamangreat":"Salamangrande","Rokket":"Rokkette","Code Talker":"Codeur Bavard","Noble Knight":"Chevalier Noble","Noble Arms":"Armes Nobles","Madolche":"Magidolce","Fire Formation":"Formation Feu","Numeron Gate":"Porte Numeron","Metaphys":"Métaphysique","Nemeses":"Néméses","Trickstar":"Farstar","Tindangle Acute Cerberus":"Cerbère Aigu Tindangle","Marincess":"Marincesse","Dinowrestler":"Dinolutteur","Topologic":"Topologique","Sky Striker Ace":"Assaut de l'Air - As","Sky Striker":"Assaut de l'Air","Mekk-Knight":"Mekk-Chevalier","Crusadia":"Croisédia","Prank-Kids":"Farce-Gamins","Fur Hire":"Mercefourrure","Dragonmaid":"Dragonirène","Dream Mirror":"Miroir des Rêves","Evil Eye":"Œil Maléfique","Golden Land":"Terre d'Or","Battlewasp":"Guêpe de Bataille","Adamancipator":"Inflexcipateur","Ancient Warriors":"Guerriers Anciens","Appliancer":"Électroménageur","Generaider":"Genèraideur","Magical Musketeer":"Magie de Mousquetaire","Megalith":"Mégalithe","Plunder Patroll":"Patroll du Pillage","The Weather":"Météorologique","Time Thief":"Voleurs de Temps","Unchained":"Désenchaîné","Vendread":"Vendetterreur","Witchcrafter":"Artisanesorcière","Galaxy":"Galactique","Number":"Numéro","Utopia":"Utopie","Utopic":"Utopique","Heroic Challenger":"Challenger Héroïque","Umbral Horror":"Horreur de l'Ombre","Number 104: Masquerade":"Numéro 104 : Mascarade","Wind-Up":"Automate","Hieratic":"Hiératique","Evilswarm":"Colonie du Mal","Steelswarm":"Colonie de Chrome","Butterspy":"Espillon","Moonlit Papillon":"Papillon Lumière de Lune","Duston":"Poussièron","Gorgonic":"Gorgonique","Dark Magician Girl":"Magicienne des Ténèbres","Red-Eyes Black Dragon":"Dragon Noir aux Yeux Rouges","Harpie Lady Sisters":"Sœurs de Harpie","Toon Kingdom":"Royaume Toon","Green Gadget":"Gadget Vert","Red Gadget":"Gadget Rouge","Yellow Gadget":"Gadget Jaune","XYZ-Dragon Cannon":"Canon Dragon-XYZ","XY-Dragon Cannon":"Canon Dragon-XY","XZ-Tank Cannon":"Canon Tank-XZ","YZ-Tank Dragon":"Dragon Tank-YZ","Malefic World":"Monde Corrompu","Bonding - H2O":"Liaison - H2O","Bonding - D2O":"Liaison - D2O","Fossil Fusion":"Fusion Fossile","Black Rose Dragon":"Dragon Rose Noire","Sun Dragon Inti":"Inti le Dragon du Soleil","Moon Dragon Quilla":"Quilla le Dragon de la Lune","The Phantom Knights":"Les Chevaliers Fantômes","Sunseed Genius Loci":"Astucieux Loci Solairgraine","Dark Fusion":"Fusion des Ténèbres","Dark Calling":"Convocation Ténébreuse","Fortune Lady":"Demoiselle de Fortune","Fortune Fairy":"Sorcière de la Bonne Aventure","Meklord Emperor Wisel":"Wisel, Empereur Meklord","Meklord Emperor Skiel":"Skiel, Empereur Meklord","Meklord Emperor Granel":"Granel, Empereur Meklord","Meklord Astro Mekanikle":"Mekanikle, Astre Meklord","Gimmick Puppet":"Poupée Truquée","Meklord Emperor":"Empereur Meklord","Scarlight Red Dragon Archfiend":"Lumicatrice Dragon Rouge Archdémon","Mask Change":"Changement de Masque","Cyber Blader":"Cyber Trancheuse","Black-Winged Dragon":"Dragon Ailes Sombres","Cloudian":"Nuagien","Arcana Force":"Force Arcane","Clock Tower Prison":"Prison de la Tour de l'Horloge","Ambulance Rescueroid":"Ambulance Sauveteuroid","Super Vehicroid Jumbo Drill":"Super Véhicroid Méga-Foreur","Super Vehicroid - Stealth Union":"Super Véhicroid - Alliance Furtive","Chrysalis":"Chrysalide","Neos":"Néos","Infernity":"Enfernité","Boot Sector Launch":"Lancement Secteur de Boot","Toon Harpie Lady":"Dame Harpie Toon","Cyberdark Dragon":"Dragon Cyberténébreux","Venom Swamp":"Marais Venin","Vennominon the King of Poisonous Snakes":"Vénominon, Roi des Serpents Venimeux","Star Seraph":"Séraphin Étoile","Fire Hand":"Main de Feu","Ice Hand":"Main de Glace","Hand":"Main","Fleur Synchron":"Fleur Synchronique","Fairy Cheer Girl":"Pom-Pom Fée","Battlin' Boxer":"Boxeur Indomptable","Nordic":"Nordique","Summon Reactor ・SK":"Réacteur d'Invocation ・FEU","Trap Reactor ・Y FI":"Réacteur de Piège ・DU","Spell Reactor ・RE":"Réacteur de Magie・CIEL","Iron Chain":"Chaîne de Fer","Iron Chain Dragon":"Dragon Chaîne de Fer","Iron Chain Snake":"Serpent Chaîne de Fer","Infernity Barrier":"Barrière Enfernité","Fortissimo the Mobile Fortress":"Fortissimo la Fortresse Mobile","Meklord Army":"Armée Meklord","Meklord Astro Dragon Asterisk":"Dragon Astro Meklord Astérisque","Malefic":"Corrompu","Majestic Dragon":"Dragon Majestueux","Majestic Star Dragon":"Dragon des Étoiles Majestueux","Majestic Red Dragon":"Dragon Rouge Majestueux","Fire Ant Ascator":"Fourmi de Feu Ascator","Charmer":"la Charmeuse","Familiar-Possessed":"Familier Possédé","Earthbound Immortal":"Esprit de la Terre Immortel","Earthbound Linewalker":"Esprit de la Terre Linewalker","Poison Chain":"Chaîne de Poison","Paralyzing Chain":"Chaîne de Paralysie","Mokey Mokey Smackdown":"Explosion de Mokey Mokey","Human-Wave Tactics":"Tactique de la Marée Humaine","Mokey Mokey King":"Roi Mokey Mokey","Treeborn Frog":"Grenouille d'Arbre","Gorz the Emissary of Darkness":"Gorz, l'Émissaire des Ténèbres","Blackwing - Blizzard the Far North":"Aile Noire - Blizzard, la Tempête d'Extrême Nord","Machina Force":"Force Méchabot","Unpossessed":"Non Possédé","Awakening of the Possessed":"Éveil des Possédées","Dark Spirit Art - Greed":"Art Spirituel des Ténèbres - Avarice","Earthbound":"Esprit de la Terre","Hundred Eyes Dragon":"Dragon aux Cent Yeux","Solemn":"Solennel"};
   const deckName = ([kind,name]) => DECK_NAMES[name] && kind !== "archetype" ? say(DECK_NAMES[name][0],DECK_NAMES[name][1],name) : kind === "archetype" ? (french() && FR_THEMES[name]) || shownName({name}) : name;
-  const DECK_ZONES = () => [["any",say("Für jedes Deck","Pour n'importe quel deck","For any deck")],["archetype",say("Für bestimmte Karten","Pour des cartes précises","For specific cards")],
-    ["type",say("Für einen Monstertyp","Pour un Type de monstre","For a monster Type")],["attribute",say("Für ein Attribut","Pour un Attribut","For an Attribute")],["method",say("Für eine Spielweise","Pour une façon de jouer","For a way of playing")]];
-  const relicZones = group => group === "class" ? RELIC_ZONES() : group === "deck" ? DECK_ZONES() : RELIC_KINDS();
-  const relicGroupOf = (row, group) => group === "class" ? relicZone(row) : group === "deck" ? relicReading(row).decks[0]?.[0] || "any" : relicReading(row).kinds[0];
+  // --- Relic tiles ---------------------------------------------------------------------------------------------------
+  const relicRow = id => { const [name = id,,description = ""] = api.content?.()?.artifacts?.[id] || []; return {id, name, description}; };
+  const recipe = id => api.content?.()?.fusionMaterials?.[id] || null;
+  // Every fused relic this one is a piece of.
+  let pieceOf = null;
+  function fusionsWith(id) {
+    const all = api.content?.()?.fusionMaterials || {};
+    if (pieceOf?.all !== all) { pieceOf = {all, map:new Map()}; for (const [key,entry] of Object.entries(all)) for (const piece of entry.pieces || []) pieceOf.map.set(piece,[...(pieceOf.map.get(piece)||[]),key]); }
+    return pieceOf.map.get(id) || [];
+  }
+  const knownFusion = (id, archive) => (api.state?.()?.profile?.fused_relics || []).includes(id) || archive.some(r => r.id === id);
+  // Shadow relics: what they give and what they cost, from the game's data or, failing that, from their text.
+  function relicParts(row) {
+    const parts = api.content?.()?.artifactInfo?.[row.id]?.parts;
+    if (parts?.length === 2) return parts;
+    if (!row.shadow) return [];
+    const text = row.description || "", but = text.indexOf(", but ");
+    if (but >= 0) return [text.slice(0,but) + ".",text.slice(but + 6)];
+    const lines = text.split(/\n+/).filter(Boolean);
+    if (lines.length === 2) return lines;
+    const end = text.search(/\.\s+(?=[A-Z])/);
+    return end >= 0 ? [text.slice(0,end + 1),text.slice(end + 2)] : [text];
+  }
+  const relicFamily = row => [...(recipe(row.id)?.pieces || []),...fusionsWith(row.id)];
+  // One effect per line, as in the game's Collection. The text on screen is split, so the line breaks fit every language.
+  function effectLines(text) {
+    const out = [];
+    for (const piece of String(text).split(/\n+|(?<=[.!])\s+(?=\S)|(?<=。)(?=\S)|(?=●)/)) {
+      const part = piece.trim(), last = out.at(-1), open = last !== undefined && ((last.match(/"/g)||[]).length % 2 || (last.match(/[(«]/g)||[]).length > (last.match(/[)»]/g)||[]).length || /(?:^|[\s(])(?:\p{L}|max|min|no|ex|etc|bzw)\.$/iu.test(last));
+      if (!part) continue;
+      if (open) out[out.length - 1] = last + " " + part; else out.push(part.replace(/^●\s*/,""));
+    }
+    return out;
+  }
+  function effectText(text, cls = "") {
+    const shown = shownName({name:text}), lines = effectLines(shown).map(line => line.replace(/«\s/g,"«\u00a0").replace(/\s([»:;!?])/g,"\u00a0$1"));
+    if (lines.length < 2) {
+      const line = el("p","legacy-relic-desc " + cls,shown === text ? text : lines[0] || ""); if (shown !== text) line.setAttribute("data-no-i18n",""); return line;
+    }
+    const list = el("ul","legacy-relic-desc legacy-relic-lines " + cls);
+    // Split and translated already; an untranslated text stays open to the game's translator.
+    if (shown !== text) list.setAttribute("data-no-i18n","");
+    for (const line of lines) list.append(el("li","relic-desc-line",line));
+    return list;
+  }
+  function relicPicture(id, cls) {
+    const box = el("div",cls), art = api.content?.()?.artifactInfo?.[id]?.art;
+    if (art == null) { box.textContent = "◇"; return box; }
+    const img = document.createElement("img"), name = String(art);
+    img.alt = ""; img.loading = "lazy";
+    img.src = api.asset("assets/relics/" + (/[.](png|svg|jpe?g|webp|gif)$/i.test(name) ? encodeURIComponent(name) : name + ".jpg"));
+    img.addEventListener("error", () => { img.remove(); box.textContent = "◇"; }, {once:true});
+    box.append(img); return box;
+  }
+  // The effects, a shadow relic's two sides, and which relics a fusion is made of. full: the large panel, where the pieces
+  // open; a tile only names them, so that it stays one stop for a controller.
+  function relicBody(row, archive, full) {
+    const out = [], parts = row.shadow || api.content?.()?.artifactInfo?.[row.id]?.parts?.length === 2 ? relicParts(row) : [], mine = id => archive.some(r => r.id === id);
+    if (parts.length === 2) {
+      for (const [i,text] of parts.entries()) {
+        const box = el("div",i ? "relic-drawback" : "relic-benefit"); box.setAttribute("aria-label",i ? say("Nachteil","Défaut","Drawback") : say("Vorteil","Avantage","Benefit"));
+        box.append(effectText(text)); out.push(box);
+      }
+    } else out.push(effectText(row.description || ""));
+    const entry = recipe(row.id);
+    if (entry?.pieces?.length) {
+      const box = el("div","legacy-fusion"), need = entry.required || [], rest = entry.pieces.filter(id => !need.includes(id)), any = (entry.needed || entry.pieces.length) - need.length;
+      box.append(el("b","legacy-fusion-title",say("Fusionsmaterial","Matériel Fusion","Fusion Material")));
+      const line = id => {
+        const piece = relicRow(id), row = el(full ? "details" : "div","legacy-fusion-piece"), head = full ? el("summary") : row;
+        if (full) head.setAttribute("data-ra-relic",id);
+        head.append(relicPicture(id,"legacy-fusion-picture"),el("span","forge-name",piece.name));
+        if (mine(id)) { const mark = el("i","","✓"); mark.title = say("Im Archiv","Dans ton archive","In your archive"); head.append(mark); }
+        if (full) row.append(head,effectText(piece.description)); 
+        return row;
+      };
+      const list = ids => { if (!full && ids.length > 5) { box.append(...ids.slice(0,4).map(line),el("small","legacy-muted","+ " + (ids.length - 4))); } else box.append(...ids.map(line)); };
+      list(need);
+      if (any < rest.length) box.append(el("small","legacy-muted",any + say(" davon:"," parmi\u00a0:"," of these:")));
+      list(rest); out.push(box);
+    }
+    const into = fusionsWith(row.id);
+    if (into.length) {
+      const box = el("div","legacy-fusion legacy-fusion-into");
+      box.append(el("b","legacy-fusion-title",say("Fusionsmaterial für","Matériel Fusion pour","Fusion Material for")));
+      for (const id of full ? into : into.slice(0,2)) {
+        const known = knownFusion(id,archive), made = recipe(id), have = made.pieces.filter(mine).length, line = el("div","legacy-fusion-piece" + (known ? "" : " legacy-fusion-unknown"));
+        const name = el("span","forge-name",known ? relicRow(id).name : "???");
+        line.append(relicPicture(id,"legacy-fusion-picture"),name,el("small","legacy-muted",have + say(" von "," sur "," of ") + (made.needed || made.pieces.length))); box.append(line);
+      }
+      if (!full && into.length > 2) box.append(el("small","legacy-muted","+ " + (into.length - 2)));
+      out.push(box);
+    }
+    return out;
+  }
+  function relicUse(row, kindNames) {
+    const reading = relicReading(row), use = el("div","legacy-relic-tags"); use.setAttribute("data-no-i18n","");
+    use.append(el("span","legacy-tag legacy-tag-" + reading.kinds[0],kindNames[reading.kinds[0]]));
+    if (reading.kinds.length > 1) use.append(el("small","legacy-muted",reading.kinds.slice(1,4).map(k => kindNames[k]).join(" · ")));
+    const suits = el("p","legacy-relic-deck"); suits.setAttribute("data-no-i18n","");
+    suits.append(el("span","legacy-muted",say("Für: ","Pour\u00a0: ","For: ")), reading.decks.length ?
+      reading.decks.slice(0,4).map(deckName).join(", ") + (reading.decks.length > 4 ? " …" : "") : say("jedes Deck","n'importe quel deck","any deck"));
+    return [use,suits];
+  }
+  function relicTile(host, row, {n, status, disabled, toggle, archive}) {
+    const kindNames = Object.fromEntries(RELIC_KINDS()), tile = el("article","legacy-relic legacy-relic-" + relicZone(row) + (n ? " legacy-picked" : ""));
+    tile.setAttribute("data-ra-relic",row.id); // read by other mods, such as a second screen
+    const top = el("div","legacy-relic-top"), info = el("div","legacy-relic-info");
+    info.append(el("strong","",row.name),...relicUse(row,kindNames)); if (status) info.append(el("small","legacy-muted",status));
+    top.append(relicPicture(row.id,"legacy-relic-picture"),info);
+    const choose = btn(n ? t("Abwählen") : t("Auswählen"),() => toggle(n),n ? "legacy-active" : "");
+    choose.setAttribute("aria-label",shownName(row) + (n ? t(" abwählen") : t(" auswählen"))); choose.setAttribute("aria-pressed",String(!!n)); choose.disabled = disabled;
+    const details = btn("Details",() => showRelic(host,row,archive,details),"legacy-detail-button"); details.setAttribute("aria-label",shownName(row) + " · Details");
+    const actions = el("div","legacy-relic-actions"); actions.append(details,choose);
+    tile.append(top,...relicBody(row,archive,false),actions);
+    return tile;
+  }
+  // The large panel of one relic, as the Collection shows it.
+  function showRelic(host, row, archive, trigger) {
+    if (host.querySelector(".legacy-card-detail[open]")) return;
+    const dialog = el("dialog","legacy-card-detail legacy-relic-detail legacy-relic-" + relicZone(row)), close = btn(t("Schließen"),() => dialog.close());
+    dialog.append(relicPicture(row.id,"legacy-relic-picture"),el("h2","legacy-detail-name",row.name),...relicUse(row,Object.fromEntries(RELIC_KINDS())),...relicBody(row,archive,true),close);
+    dialog.addEventListener("click", e => { if (e.target === dialog) { const r = dialog.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close(); } });
+    dialog.addEventListener("close", () => { dialog.remove(); if (trigger?.isConnected) trigger.focus({preventScroll:true}); }, {once:true});
+    host.append(dialog); dialog.showModal();
+  }
 
   const archivePage = {
     id: "archive", title: "Deck Legacy", music: "title",
@@ -1487,7 +1767,7 @@ export default function (api) {
       let data = null, source = null, select = [], draft = [], relicSelect = [], relicDraft = [], query = "", sortMode = archivePrefs.cardSort, relicSortMode = archivePrefs.relicSort, filter = "all", busy = false, error = "", claimConfirm = false;
       // Starting selections: the one shown, the duelist the page was opened for, and the changes still to be saved.
       const forDuelist = typeof opts.character === "string" ? opts.character : "";
-      let relicGroup = archivePrefs.relicGroup, relicDeck = "";
+      let relicClass = "all", relicKind = "", relicDeck = "", cardFilter = noFilters();
       let setId = null, firstView = true, askDelete = false, saveTimer = 0, saving = Promise.resolve(), pending = new Set(), saveState = "";
       const host = el("div", "legacy-wrap" + (tab.startsWith("relic-") ? " community-relic-wrap" : ""));
       root.replaceChildren(host);
@@ -1552,7 +1832,7 @@ export default function (api) {
         if (busy || id === setId) return;
         busy = true;
         try { await flush(); } catch (_) {}
-        busy = false; setId = id; query = ""; filter = "all"; relicDeck = "";
+        busy = false; setId = id; query = ""; filter = "all"; relicClass = "all"; relicKind = ""; relicDeck = ""; cardFilter = noFilters();
         await refresh(source, true);
       }
       function askName(row) {
@@ -1623,7 +1903,7 @@ export default function (api) {
       }
       function changeTab(next) {
         if (busy) return;
-        tab = next; query = ""; filter = "all"; relicDeck = ""; claimConfirm=false; draw();
+        tab = next; query = ""; filter = "all"; relicClass = "all"; relicKind = ""; relicDeck = ""; cardFilter = noFilters(); claimConfirm=false; draw();
       }
       const relicTab = () => tab.startsWith("relic-");
       const savingTab = () => tab === "save" || tab === "relic-save";
@@ -1654,7 +1934,9 @@ export default function (api) {
       // The search also looks into the effect, in the language on screen and in English.
       const relicWords = row => { const r = relicReading(row), kinds = Object.fromEntries(RELIC_KINDS()); return [shownName({name:row.description||""}),row.description,...r.kinds.map(k => kinds[k]),...r.decks.map(deckName),...r.decks.map(d => d[1])].join(" "); };
       const inFilter = (row, id) => id === "all" || (id === "picked" ? current().includes(row.id) :
-        relicTab() ? (relicGroup === "kind" ? relicReading(row).kinds.includes(id) : relicGroupOf(row,relicGroup) === id) : id === "extra" ? !MAIN_ZONES.includes(cardZone(row)) : cardZone(row) === id);
+        id === "extra" ? !MAIN_ZONES.includes(cardZone(row)) : cardZone(row) === id);
+      const inClass = (row, id) => id === "all" || (id === "picked" ? current().includes(row.id) : relicZone(row) === id);
+      const inKind = (row, id) => !id || relicReading(row).kinds.includes(id);
       function alter(row, delta) {
         if (busy || (delta > 0 && row.available === false)) return;
         const picks = current();
@@ -1677,51 +1959,23 @@ export default function (api) {
         const picks = current();
         const q = query.trim().toLocaleLowerCase(locale());
         const catalog=localizedCatalog();
-        const matching = (relicTab()?rows:rows.map(r=>localizedCard(r,catalog))).filter(r => !relicTab() || inDeck(r)).filter(r => !q || (shownName(r)+" "+r.name+" "+(r.originalName||"")+(relicTab() ? " "+relicWords(r) : "")).toLocaleLowerCase(locale()).includes(q) || String(r.id).includes(q)).filter(r => inFilter(r, filter));
+        const matching = relicTab() ? rows.filter(r => inClass(r,relicClass) && inKind(r,relicKind) && inDeck(r) && (!q || (shownName(r)+" "+r.name+" "+relicWords(r)).toLocaleLowerCase(locale()).includes(q)))
+          : rows.map(r=>localizedCard(r,catalog)).filter(r => passesCards(r,cardFilter,catalog,x => picks.includes(x.id)) && inFilter(r,filter));
         if (!matching.length) {
-          container.append(el("p", "legacy-muted", q || filter !== "all" ? say("Nichts in dieser Ansicht.","Rien dans cette vue.","Nothing in this view.") : t("Keine weiteren ") + itemName() + t(" verfügbar.")));
+          container.append(el("p", "legacy-muted", q || relicClass !== "all" || relicKind || relicDeck || cardFilter.q || filterCount(cardFilter) || filter !== "all" ? say("Nichts in dieser Ansicht.","Rien dans cette vue.","Nothing in this view.") : t("Keine weiteren ") + itemName() + t(" verfügbar.")));
           return;
         }
         if (relicTab()) {
-          const kindNames = Object.fromEntries(RELIC_KINDS()), chosen = relicGroup === "kind" && kindNames[filter] ? filter : null;
-          // A relic that does several things is listed under the main one, or under the one being filtered.
-          for (const [kind,heading] of relicZones(relicGroup)) {
-            const zone = sortRows(matching.filter(r => (chosen || relicGroupOf(r,relicGroup)) === kind));
+          const order = RELIC_KINDS().map(k => k[0]), rank = r => order.indexOf(relicReading(r).kinds[0]);
+          for (const [kind,heading] of RELIC_ZONES()) {
+            let zone = sortRows(matching.filter(r => relicZone(r) === kind));
             if (!zone.length) continue;
-            container.append(el("h3", "legacy-zone", heading + " (" + zone.length + ")"));
+            if (relicSortMode === "kind") zone = zone.sort((a,b) => rank(a) - rank(b));
+            container.append(el("h3", "legacy-zone legacy-zone-" + kind, heading + " (" + zone.length + ")"));
             const grid = el("div", "legacy-relic-grid");
-            for (const row of zone) {
-              const n = count(picks, row.id);
-              const tile = el("article", "legacy-relic" + (n ? " legacy-picked" : ""));
-              const top = el("div","legacy-relic-top");
-              const picture = el("div","legacy-relic-picture");
-              const art = api.content?.()?.artifactInfo?.[row.id]?.art;
-              if (art != null) {
-                const img = document.createElement("img");
-                img.alt = ""; img.loading = "lazy";
-                const name = String(art);
-                img.src = api.asset("assets/relics/" + (/[.](png|svg|jpe?g|webp|gif)$/i.test(name) ? encodeURIComponent(name) : name + ".jpg"));
-                img.addEventListener("error", () => { img.remove(); picture.textContent = "◇"; }, {once:true});
-                picture.append(img);
-              } else picture.textContent = "◇";
-              const info = el("div","legacy-relic-info");
-              info.append(el("strong","",row.name),el("small","legacy-muted",t(row.reason) || (tab === "relic-start" ? t("Im Archiv") : t("Aus diesem Run"))));
-              top.append(picture, info);
-              const reading = relicReading(row), tags = el("div","legacy-relic-tags");
-              tags.setAttribute("data-no-i18n","");
-              for (const k of reading.kinds.slice(0,4)) tags.append(el("span","legacy-tag legacy-tag-" + k,kindNames[k]));
-              if (relicZone(row) !== "normal") tags.append(el("span","legacy-tag legacy-tag-class",row.shadow ? say("Schatten","Obscure","Shadow") : say("Fusioniert","Fusionnée","Fused")));
-              const suits = el("p","legacy-relic-deck");
-              suits.setAttribute("data-no-i18n","");
-              suits.append(el("span","legacy-muted",say("Für: ","Pour\u00a0: ","For: ")), reading.decks.length ?
-                reading.decks.slice(0,4).map(deckName).join(", ") + (reading.decks.length > 4 ? " …" : "") : say("jedes Deck","n'importe quel deck","any deck"));
-              const desc = el("p","legacy-relic-desc",row.description || "");
-              const toggle = btn(n ? t("Abwählen") : t("Auswählen"), () => alter(row,n ? -1 : 1),n ? "legacy-active" : "");
-              toggle.setAttribute("aria-label",row.name+(n ? t(" abwählen") : t(" auswählen")));
-              toggle.setAttribute("aria-pressed",String(!!n));
-              toggle.disabled = busy || (!n && (picks.length >= cap() || !row.count || row.available === false));
-              tile.append(top,tags,suits,desc,toggle); grid.append(tile);
-            }
+            for (const row of zone) grid.append(relicTile(host,row,{
+              n: count(picks,row.id), status: t(row.reason) || (tab === "relic-start" ? "" : t("Aus diesem Run")), archive: data.relic_archive || [],
+              disabled: busy || (!count(picks,row.id) && (picks.length >= cap() || !row.count || row.available === false)), toggle: n => alter(row,n ? -1 : 1)}));
             container.append(grid);
           }
           return;
@@ -1741,6 +1995,7 @@ export default function (api) {
           for (const row of zone) {
             const n = count(picks, row.id);
             const tile = el("article", "legacy-card" + (n ? " legacy-picked" : ""));
+            tile.setAttribute("data-ra-card",row.id);
             const pic = btn("", () => showCard(host,row,pic), "legacy-picture legacy-preview-image");
             pic.setAttribute("aria-label", row.name + t(" ansehen"));
             pic.disabled = busy; setCardArt(pic,row);
@@ -1766,39 +2021,28 @@ export default function (api) {
         }
       }
       function searchBox(container, rows) {
-        const search = document.createElement("input");
-        search.type = "search"; search.placeholder = relicTab() ? t("Relikt suchen …") : t("Karte suchen …"); search.value = query;
-        search.setAttribute("aria-label", relicTab() ? t("Relikt suchen") : t("Karte suchen"));
         const results = el("div", "legacy-results");
+        const isRelic = relicTab(), catalog = localizedCatalog(), tools = el("div","legacy-filterbar");
+        const redraw = () => { results.replaceChildren(); cardsGrid(results, rows); fillChips(); };
+        const shown = isRelic ? rows : rows.map(r => localizedCard(r,catalog));
         let fillDecks = null;
-        const redraw = () => { results.replaceChildren(); cardsGrid(results, rows); };
-        const catalog = localizedCatalog();
-        learnNames(rows.flatMap(r => relicTab() ? [r.name,r.description,...relicReading(r).decks.filter(d => d[0] === "archetype").map(d => d[1])] : [localizedCard(r,catalog).name])).then(changed => { if (changed && results.isConnected) { redraw(); fillDecks?.(); } }).catch(() => {});
-        search.addEventListener("input", () => { query = search.value; redraw(); });
-        const tools = el("div","legacy-filterbar");
-        const sort = el("select");
-        const isRelic = relicTab();
-        sort.setAttribute("aria-label", isRelic ? t("Relikte sortieren") : t("Karten sortieren"));
-        const prefKey = isRelic ? "relicSort" : "cardSort", options = SORTS[prefKey]();
-        for (const [value,text] of options) {
-          const option = el("option", "", text); option.value = value; option.selected = value === (isRelic ? relicSortMode : sortMode);
-          sort.append(option);
-        }
-        sort.addEventListener("change", () => { if (isRelic) relicSortMode = sort.value; else sortMode = sort.value; savePref(prefKey, sort.value); redraw(); });
-        const label = el("label","legacy-sort");
-        label.append(el("span","",t("Sortieren nach")),sort);
-        tools.append(search,label);
+        learnNames(rows.flatMap((r,i) => isRelic ? [r.name,r.description,...relicParts(r),...relicFamily(r).map(id => relicRow(id).name),...relicReading(r).decks.filter(d => d[0] === "archetype").map(d => d[1])] : [shown[i].name]))
+          .then(changed => { if (changed && results.isConnected) { redraw(); fillDecks?.(); } }).catch(() => {});
+        const labelled = (text,select) => { const box = el("label","legacy-sort"); select.setAttribute("aria-label",text); box.append(el("span","",text),select); return box; };
+        const choice = (entries,value,change) => { const x = el("select"); for (const [id,text] of entries) { const o = el("option","",text); o.value = id; o.selected = id === value; x.append(o); } x.addEventListener("change",() => change(x.value)); return x; };
+        const sort = labelled(t("Sortieren nach"),choice(SORTS[isRelic ? "relicSort" : "cardSort"](),isRelic ? relicSortMode : sortMode,
+          value => { if (isRelic) relicSortMode = value; else sortMode = value; savePref(isRelic ? "relicSort" : "cardSort",value); redraw(); }));
         if (isRelic) {
-          const labelled = (text,select) => { const box = el("label","legacy-sort"); select.setAttribute("aria-label",text); box.append(el("span","",text),select); return box; };
-          const group = el("select");
-          for (const [value,text] of SORTS.relicGroup()) { const o = el("option","",text); o.value = value; o.selected = value === relicGroup; group.append(o); }
-          group.addEventListener("change", () => { relicGroup = group.value; filter = "all"; savePref("relicGroup",relicGroup); fillChips(); redraw(); });
+          const search = el("input"); search.type = "search"; search.placeholder = t("Relikt suchen …"); search.value = query; search.setAttribute("aria-label",t("Relikt suchen"));
+          search.addEventListener("input", () => { query = search.value; redraw(); });
+          const kinds = new Set(rows.flatMap(r => relicReading(r).kinds));
+          const effect = choice([["",say("Alle","Tous","All")],...RELIC_KINDS().filter(([id]) => kinds.has(id))],relicKind,value => { relicKind = value; redraw(); });
           const deck = el("select");
           fillDecks = () => {
             deck.replaceChildren();
             const option = (value,text,to) => { const o = el("option","",text); o.value = value; o.selected = value === relicDeck; o.setAttribute("data-no-i18n",""); to.append(o); };
             option("",say("Alle","Tous","All"),deck);
-            option("any",say("Für jedes Deck","Pour n'importe quel deck","For any deck"),deck);
+            option("any",say("Für jedes Deck","N'importe quel deck","Any deck"),deck);
             const found = new Map();
             for (const row of rows) for (const d of relicReading(row).decks) found.set(d.join(":"),d);
             for (const [kind,heading] of [["type",say("Typ","Type","Type")],["attribute",say("Attribut","Attribut","Attribute")],["method",say("Spielweise","Façon de jouer","Way of playing")],["archetype",say("Karten","Cartes précises","Specific cards")]]) {
@@ -1810,26 +2054,27 @@ export default function (api) {
             }
           };
           fillDecks();
-          deck.addEventListener("change", () => { relicDeck = deck.value; fillChips(); redraw(); });
-          tools.append(labelled(say("Gruppieren nach","Ranger par","Group by"),group),labelled(say("Für welches Deck","Pour quel deck","For which deck"),deck));
-        }
+          deck.addEventListener("change", () => { relicDeck = deck.value; redraw(); });
+          tools.append(search,labelled(say("Wirkung","Effet","Effect"),effect),labelled(say("Für welches Deck","Pour quel deck","For which deck"),deck),sort);
+        } else tools.append(...cardSearchBar(cardFilter,shown,catalog,{picked:r => current().includes(r.id),onChange:redraw,busy}),sort);
         container.append(tools);
+        // L1/R1 step through these: the relics' kind, or the cards' kind. The counts follow the other filters.
         const chips = el("div","legacy-chips");
-        const fillChips = () => {
-        chips.replaceChildren();
         chips.setAttribute("role","group"); chips.setAttribute("aria-label",say("Filtern","Filtrer","Filter"));
         const choices = [["all",say("Alle","Tout","All")],["picked",say("Ausgewählt","Choisies","Selected")],
-          ...(isRelic ? relicZones(relicGroup) : [...CARD_ZONES().filter(([id]) => MAIN_ZONES.includes(id)),["extra","Extra Deck"]])];
-        for (const [id,text] of choices) {
-          const total = rows.filter(r => inFilter(r,id) && (!isRelic || inDeck(r))).length;
-          if (!total && id !== "all" && id !== "picked" && id !== filter) continue;
-          const chip = btn(text + " (" + total + ")", () => {
-            filter = id; redraw();
-            for (const other of chips.children) { const on = other === chip; other.classList.toggle("legacy-active",on); other.setAttribute("aria-pressed",String(on)); }
-          }, "legacy-chip" + (filter === id ? " legacy-active" : ""));
-          chip.setAttribute("aria-pressed",String(filter === id)); chips.append(chip);
+          ...(isRelic ? RELIC_ZONES() : [...CARD_ZONES().filter(([id]) => MAIN_ZONES.includes(id)),["extra","Extra Deck"]])];
+        const chipButtons = choices.filter(([id]) => id === "all" || id === "picked" || rows.some(r => isRelic ? inClass(r,id) : inFilter(r,id))).map(([id,text]) => {
+          const chip = btn(text, () => { if (isRelic) relicClass = id; else filter = id; redraw(); }, "legacy-chip" + (isRelic ? " legacy-chip-" + id : ""));
+          chips.append(chip); return [id,text,chip];
+        });
+        function fillChips() {
+          const left = isRelic ? rows.filter(r => inKind(r,relicKind) && inDeck(r)) : shown.filter(r => passesCards(r,cardFilter,catalog,x => current().includes(x.id)));
+          for (const [id,text,chip] of chipButtons) {
+            const on = id === (isRelic ? relicClass : filter);
+            chip.textContent = text + " (" + left.filter(r => isRelic ? inClass(r,id) : inFilter(r,id)).length + ")";
+            chip.classList.toggle("legacy-active",on); chip.setAttribute("aria-pressed",String(on));
+          }
         }
-        };
         fillChips();
         container.append(chips);
         container.append(results);
@@ -2000,7 +2245,7 @@ export default function (api) {
       let wishOnly=false,wishLookup=new Map();
       const receiptText=()=>receipt?(receipt.made>1?receipt.made+" × ":"")+shownName(receipt)+t(" erhalten! ")+receipt.paid+t(" Karten eingetauscht."):"";
       let anchor=null,targetTiles=new Map();
-      const search={deck:"",character:"",template:"",payment:""};
+      const search={};
       const sort={deck:"name-asc",character:"fit",template:"name-asc",payment:"name-asc"};
       const forgeArgs=()=>({reference:currentReference(api.state?.()?.run)});
       const alive=()=>host.isConnected;
@@ -2168,6 +2413,7 @@ export default function (api) {
         const n=count(picks,row.id);
         const active=step==="target"?row.id===target:n>0;
         const tile=el("article","legacy-card"+(active?" legacy-picked":""));
+        tile.setAttribute("data-ra-card",row.id);
         const pic=btn("",()=>showCard(host,row,pic),"legacy-picture legacy-preview-image");
         pic.disabled=busy;pic.setAttribute("aria-label",row.name+t(" ansehen"));setCardArt(pic,row);
         const name=el("div","legacy-name",row.name);
@@ -2327,14 +2573,13 @@ export default function (api) {
         const rows=(step==="target"?targetRows():usable()).map(r=>localizedCard(r,catalog));
         const key=filterKey(), themed=key==="character";
         const filters=el("div","legacy-filterbar");
-        const input=el("input");input.type="search";input.placeholder=t("Karte suchen …");input.value=search[key];
-        input.setAttribute("aria-label",t("Karte suchen"));
+        const look=search[key]??=noFilters();
         const select=el("select");select.setAttribute("aria-label",t("Karten sortieren"));
         for(const [value,title] of [...(themed?[["fit",t("Beste Deck-Passung")]]:[]),["name-asc","Name A–Z"],["name-desc","Name Z–A"],["type",t("Kartentyp")],["count-desc",t("Anzahl: viele zuerst")],["count-asc",t("Anzahl: wenige zuerst")]]){
           const o=el("option","",title);o.value=value;o.selected=value===sort[key];select.append(o);
         }
         const sortLabel=el("label","legacy-sort");
-        sortLabel.append(el("span","",t("Sortieren nach")),select);filters.append(input,sortLabel);
+        sortLabel.append(el("span","",t("Sortieren nach")),select);filters.append(...cardSearchBar(look,rows,catalog,{onChange:()=>renderList(),busy}),sortLabel);
         if(themed){
           const sources=[...new Set(rows.flatMap(r=>r.sources||[]))].sort((a,b)=>a.localeCompare(b,locale()));
           if(sourceMode&&!sources.includes(sourceMode))sources.push(sourceMode);
@@ -2363,10 +2608,9 @@ export default function (api) {
         function renderList(){
           results.replaceChildren();
           if(step==="target")targetTiles.clear();
-          const q=search[key].trim().toLocaleLowerCase(locale());
           const filterStandard=themed&&standardOnly&&rows.some(r=>r.standard);
           const matched=sorted(rows.filter(row=>(step!=="target"||!wishOnly||wishLookup.has(row.id))&&(!themed||(!missingOnly||row.count===0)&&(!filterStandard||row.standard)&&(!sourceMode||row.sources?.includes(sourceMode)))&&
-            (!q||(row.name+" "+(row.originalName||"")).toLocaleLowerCase(locale()).includes(q)||String(row.id).includes(q)||(themed&&row.sources?.some(x=>x.toLocaleLowerCase(locale()).includes(q))))));
+            passesCards(row,look,catalog)));
           if(!matched.length){results.append(el("p","legacy-muted",t("Keine passenden Karten.")));return;}
           for(const extra of [false,true]){
             const zone=matched.filter(r=>!!r.extra===extra);
@@ -2380,8 +2624,7 @@ export default function (api) {
             results.append(grid);
           }
         }
-        input.disabled=busy;select.disabled=busy;
-        input.addEventListener("input",()=>{search[key]=input.value;renderList();});
+        select.disabled=busy;
         select.addEventListener("change",()=>{sort[key]=select.value;renderList();});
         host.append(filters,results);renderList();
       }
@@ -2736,17 +2979,82 @@ export default function (api) {
       const start=app.querySelector(".duelist-selection > .start-run");
       let quick=app.querySelector(".ra-community-quick-set");
       const name=pickedDuelist();
-      if(!start||!name||!quickSets||quickSets.list.length<2){quick?.remove();return;}
+      if(!start||!name||!quickSets){quick?.remove();return;}
       if(!quick){
-        quick=btn("",nextSet,"ra-community-quick-set");quick.setAttribute("data-no-i18n","");
-        quick.append(el("span"),el("b"),el("small"),el("i","","⟳"));start.before(quick);
+        quick=el("div","ra-community-quick-set");quick.setAttribute("data-no-i18n","");
+        const open_=btn("",()=>open("characters","start"),"ra-community-deck-start"),turn=btn("⟳",nextSet,"ra-community-next-set");
+        open_.append(el("span"),el("b"),el("small"));
+        turn.title=say("Nächste Auswahl","Sélection suivante","Next selection");turn.setAttribute("aria-label",turn.title);
+        quick.append(open_,turn);start.before(quick);
       }
-      const own=quickSets.characters[name],row=quickSets.list.find(r=>r.id===(own??quickSets.active));
+      const own=quickSets.characters[name],row=quickSets.list.find(r=>r.id===(own??quickSets.active)),[open_,turn]=quick.children;
       const count=setCount(row);
-      const parts=[say("Auswahl","Sélection","Selection"),(own==null?"★ ":"")+setLabel(row),count],full=parts[0]+": "+parts[1]+" · "+count;
+      const parts=[say("Startauswahl","Départ","Starting picks"),(own==null?"★ ":"")+setLabel(row),count],full=parts[0]+": "+parts[1]+" · "+count;
       // Written only when it changes: this runs from an observer of the same page.
-      if(quick.title!==full){quick.title=full;quick.setAttribute("aria-label",full);parts.forEach((text,i)=>{quick.children[i].textContent=text;});}
+      if(open_.title!==full){open_.title=full;open_.setAttribute("aria-label",full);parts.forEach((text,i)=>{open_.children[i].textContent=text;});}
+      if(turn.hidden!==quickSets.list.length<2)turn.hidden=quickSets.list.length<2;
     }
+    const ICONS={
+      crest:'<path d="M12 3l2.4 5.2 5.6.7-4.1 3.9 1.1 5.6L12 15.6l-5 2.8 1.1-5.6L4 8.9l5.6-.7z"/>',
+      deck:'<rect x="4" y="5" width="9.500" height="13.500" rx="1.500"/><path d="M8.500 5V3.500h10.500a1 1 0 0 1 1 1V17h-3.500"/><path d="M6.700 11.800l1.600 1.700 2.700-3.200"/>',
+      forge:'<path d="M4 9h11.500c0 3-2 4.500-4.500 4.500V16h3v3H6v-3h2v-2.500C5.500 13.500 4 12 4 9z"/><path d="M15.500 9H20"/><path d="M12 3.500l1 2M16.500 4l-1.200 1.800"/>',
+      streak:'<path d="M7 4h10v4.500a5 5 0 0 1-10 0z"/><path d="M7 5.500H4c0 3 1.200 4.500 3.300 4.800M17 5.500h3c0 3-1.200 4.500-3.300 4.800M12 13.500V17M8.500 20h7M9.500 20c0-2 1-3 2.500-3s2.500 1 2.500 3"/>',
+      level:'<path d="M5 13l7-6 7 6M5 19l7-6 7 6"/>'};
+    const icon=name=>{const box=document.createElement("span");box.className="ra-icon";box.setAttribute("aria-hidden","true");
+      box.innerHTML='<svg class="navigation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+ICONS[name]+"</svg>";return box;};
+    // One icon in the bar of the run screens, like the game's own, in place of four text buttons.
+    function runMenu(origin,helperReady){
+      if(document.querySelector(".ra-run-menu[open]"))return;
+      const dialog=el("dialog","legacy-card-detail ra-run-menu"),list=el("div","ra-run-menu-list");list.setAttribute("data-no-i18n","");
+      const row=(name,title,text,page)=>{
+        const b=btn("",()=>{dialog.close();api.openPage(page,{origin});},"ra-run-menu-row"),words=el("span"),note=el("small","",text);
+        words.append(el("b","",title),note);b.append(icon(name),words);list.append(b);return note;
+      };
+      if(origin==="shop"&&helperReady)row("forge",t("Kartenschmiede"),say("Sechs überzählige Karten für eine Wunschkarte","Six cartes en trop contre une carte voulue","Six spare cards for one you want"),"card-forge");
+      if(helperReady)row("deck",t("Deck-Helfer"),say("Vorschlag für dein Deck","Une proposition pour ton deck","A suggestion for your deck"),"deck-helper");
+      const streak=row("streak",t("Siegesserie")," ","ascension"),level=row("level",t("Duellanten-Fortschritt")," ","progression");
+      command("ascension-view").then(d=>{streak.textContent=(d.streak||0)+" "+(d.streak>1?say("Siege","victoires","wins"):say("Sieg","victoire","win"))+say(" in Folge"," d'affilée"," in a row");}).catch(()=>{});
+      command("progression-view").then(d=>{level.textContent=say("Level ","Niveau ","Level ")+d.level+(d.remaining?" · "+d.remaining+" XP "+t("bis zum nächsten Level"):"");}).catch(()=>{});
+      // Last in the page, drawn at the top: a controller starts on the first entry.
+      dialog.append(el("h2","","Rogue Ascension"),list,btn(t("Schließen"),()=>dialog.close(),"ra-run-menu-close"));
+      dialog.addEventListener("click",e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
+      dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+      document.body.append(dialog);dialog.showModal();
+    }
+    // The Forge is a counter of the shop: a button beside "Edit deck", with the same look in every layout of the game.
+    function forgeButton(show){
+      const edit=app.querySelector(".shop-counter > .shop-edit-deck");let forge=app.querySelector(".ra-forge-button");
+      if(!edit||!show){forge?.remove();return;}
+      if(!forge){
+        forge=btn("",()=>api.openPage("card-forge",{origin:"shop"}),"ra-forge-button");forge.setAttribute("data-no-i18n","");
+        const label=locale()==="de-DE"?"Schmiede":"Forge";forge.append(icon("forge"),el("span","",label));
+        forge.title=t("Kartenschmiede");forge.setAttribute("aria-label",forge.title);edit.after(forge);
+      }
+      const look=getComputedStyle(edit),words=getComputedStyle(edit.querySelector("span")||edit),want={};
+      for(const key of ["background","border","borderRadius","boxShadow","zIndex","margin","transform"])want[key]=look[key];
+      for(const key of ["color","font","letterSpacing","textTransform"])want[key]=words[key];
+      want.position=look.position;want.height=edit.offsetHeight+"px";
+      const apply=()=>{for(const [key,value] of Object.entries(want))if(forge.dataset[key]!==value){forge.dataset[key]=value;forge.style[key]=value;}};
+      apply(); // its width depends on the font
+      if(look.position==="absolute"){
+        const coins=app.querySelector(".shop-counter > .shop-balance"),reroll=app.querySelector(".shop-counter > .shop-reroll-counter"),left=edit.offsetLeft+edit.offsetWidth+5;
+        const blocked=coins&&coins.offsetTop<edit.offsetTop+edit.offsetHeight&&coins.offsetTop+coins.offsetHeight>edit.offsetTop&&left+forge.offsetWidth>coins.offsetLeft-2;
+        const beside=blocked&&reroll?.offsetWidth?reroll:null;
+        want.left=(beside?beside.offsetLeft+beside.offsetWidth+5:left)+"px";want.top=(beside||edit).offsetTop+"px";apply();
+      }
+    }
+    // In the shop the menu sits with the other reference buttons ("?", coin chart, relics): its bar at the top is full.
+    function shopMenu(show,helperReady){
+      const row=app.querySelector(".shop-reference-buttons"),tour=row?.querySelector(".shop-tour-button");let b=app.querySelector(".ra-shop-menu");
+      if(!row||!show){b?.remove();return;}
+      if(b)return;
+      b=btn("",()=>runMenu("shop",helperReady),tour?tour.className+" ra-shop-menu":"ra-shop-menu");b.setAttribute("data-no-i18n","");
+      b.append(icon("crest"));b.title="Rogue Ascension";b.setAttribute("aria-label",b.title);
+      if(tour)tour.after(b);else row.prepend(b);
+    }
+    addEventListener("resize",()=>setTimeout(mount,60));
+    // The counter can still move after the page is drawn (pictures, a greeting), and nothing announces it.
+    setInterval(()=>{if(!document.hidden&&api.screen()==="shop"&&app.querySelector(".ra-forge-button"))forgeButton(true);},500);
     function mount(){
       scheduleShopMarkers();
       scheduleDeckMarkers();
@@ -2761,7 +3069,7 @@ export default function (api) {
       const key=screen+":"+Boolean(available)+":"+locale()+":"+helperReady;
       if(group&&group.getAttribute("data-ra-key")!==key){group.remove();group=null;}
       if(screen!=="characters"&&!available)return;
-      if(!group){
+      if(!group&&screen!=="shop"){
         group=el("div","ra-community-header-actions"+(ending?" ra-community-ending-actions":""));
         group.setAttribute("data-ra-key",key);
         // These short labels and accessible names are already localized.
@@ -2775,21 +3083,30 @@ export default function (api) {
         if(screen==="characters"){
           quickSets=null;
           command("sets").then(r=>{quickSets=r.sets;paintQuick();}).catch(()=>{});
-          const start=say("Startauswahl","Départ","Starting picks");
-          entry("ra-community-deck-start",start,t("Startkarten")+" · "+t("Startrelikte wählen"),()=>open("characters","start"));
         }else{
           if(ending){
             entry("ra-community-deck-end",raDeckTitle()+" · "+t("Karten sichern"),raDeckTitle()+" · "+t("Karten sichern"),()=>open("ending","save"));
             entry("ra-community-relic-end",raRelicTitle()+" · "+t("Relikte sichern"),raRelicTitle()+" · "+t("Relikte sichern"),()=>open("ending","relic-save"));
           }
-          if(screen==="shop"&&helperReady)entry("ra-community-forge-entry",locale()==="de-DE"?"Schmiede":"Forge",t("Kartenschmiede"),()=>api.openPage("card-forge",{origin:screen}));
-          if(!ending&&helperReady)entry("ra-community-helper-entry",say("Deck-Hilfe","Aide deck","Deck help"),t("Deck-Helfer"),()=>api.openPage("deck-helper",{origin:screen}));
-          entry("ra-community-streak-entry",ending?t("Siegesserie"):say("Siegesserie","Série","Streak"),t("Siegesserie"),()=>api.openPage("ascension",{origin:screen}));
+          if(!ending){
+            // Icons like the game's own ones in that bar.
+            const tool=(cls,name,full,click)=>{const b=btn("",click,"navigation-icon-button "+cls);b.append(icon(name));b.title=full;b.setAttribute("aria-label",full);group.append(b);};
+            if(screen==="draft"&&helperReady)tool("ra-community-helper-entry","deck",t("Deck-Helfer"),()=>api.openPage("deck-helper",{origin:screen}));
+            tool("ra-community-menu-entry","crest","Rogue Ascension",()=>runMenu(screen,helperReady));
+          }else{
+          entry("ra-community-streak-entry",t("Siegesserie"),t("Siegesserie"),()=>api.openPage("ascension",{origin:screen}));
           entry("ra-community-level-entry",say("Level","Niveau","Level"),t("Duellanten-Fortschritt"),()=>api.openPage("progression",{origin:screen}));
+          }
         }
         parent.prepend(group);
       }
+      const model=parent.querySelector(':scope > [data-do="settings"]');
+      if(group&&model)for(const b of group.querySelectorAll(".navigation-icon-button")){
+        const size=getComputedStyle(model),want={width:size.width,height:size.height,minHeight:"0",minWidth:"0",padding:size.padding};
+        for(const [key,value] of Object.entries(want))if(b.dataset[key]!==value){b.dataset[key]=value;b.style[key]=value;}
+      }
       if(screen==="characters")paintQuick();
+      if(screen==="shop"){forgeButton(Boolean(available&&helperReady));shopMenu(Boolean(available),helperReady);}
       if(!available)return;
       if(run.ra_community_relics_skipped?.length){
         const marker=String(run.started_at)+":skipped-start-relic";
