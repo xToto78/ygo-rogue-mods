@@ -2,7 +2,7 @@
   "format": 1,
   "id": "thor-manette",
   "name": "Thor Mode: controller and dual screen",
-  "version": "1.3.7",
+  "version": "1.3.8",
   "description": "For the AYN Thor and Android handhelds with a controller. In Duels, the duplicate card view leaves the top screen and the field takes all the room. Controls rebuilt to play entirely with buttons: L1/R1 jump between zones, Y goes to the next phase, button help on a single line. Changes neither the rules nor your saves. Choose your normal save when enabling it.",
   "separateSave": false,
   "options": [
@@ -115,6 +115,16 @@
     }
   ],
   "changelog": [
+    {
+      "version": "1.3.8",
+      "date": "2027-01-02",
+      "notes": [
+        "Much faster deck editor and shop on a handheld: the bottom screen's pictures froze the game for seconds.",
+        "Bottom screen: pictures of cards added by mods no longer vanish after a moment.",
+        "Deck editor: the side-by-side layout is there at once, the old one no longer shows first.",
+        "Duels: relics no longer cover the card selection window."
+      ]
+    },
     {
       "version": "1.3.7",
       "date": "2027-01-02",

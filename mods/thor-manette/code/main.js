@@ -655,6 +655,13 @@ export default function (api) {
     const scale = parseFloat(root.style.getPropertyValue("--ui-scale")) || 1, px = (n) => Math.round((n / scale) * 10) / 10 + "px";
     const mine = $(":scope > .active-relic-strip", rail), theirs = $(":scope > .active-curse-strip", rail);
     const top = box(rail).top;
+    // Une fenêtre de choix passe au-dessus des reliques qu'elle recouvre.
+    const panes = $$("#app .duel :is(.selection-dialog > .prompt,.field-selection-panel,.field-selection,.prompt)").filter((el) => box(el).height > 120 && el.checkVisibility?.() !== false).map(box);
+    for (const strip of [mine, theirs]) {
+      if (!strip) continue;
+      const a = box(strip);
+      strip.classList.toggle("thor-under", panes.some((b) => b.left < a.right - 2 && b.right > a.left + 2 && b.top < a.bottom - 2 && b.bottom > a.top + 2));
+    }
     if (mine) {
       const icons = $$(":scope > button:not(.thor-more)", mine), bottom = (face(false)?.top ?? innerHeight * 0.5) - 6;
       const left = Math.min(innerWidth * 0.3, ...field(top, bottom).map((r) => r.left));
@@ -1009,7 +1016,7 @@ export default function (api) {
     const tile = tileOf(focused()), own = tile?.dataset.padId ? tileButtons(tile) : null, el = focused();
     const many = (selector) => $$("#app .mod-page-screen " + selector).length > 1;
     return [
-      own ? (own.plus ? ["a", own.plus.disabled ? say("Maximum atteint", "Maximum reached") : own.counter ? say("Ajouter", "Add") : say("Choisir", "Choose")] : !own.minus && own.look && ["a", say("Détails", "Details")]) : ["a", say("Choisir", "Select")],
+      own ? (own.plus ? ["a", own.plus.disabled ? own.plus.title || say("Maximum atteint", "Maximum reached") : own.counter ? say("Ajouter", "Add") : say("Choisir", "Choose")] : !own.minus && own.look && ["a", say("Détails", "Details")]) : ["a", say("Choisir", "Select")],
       own?.minus && !own.minus.disabled && ["y", say("Retirer", "Remove")],
       own?.look && (own.plus || own.minus) && ["x", say("Détails", "Details")],
       many(".legacy-chip") && [["lb", "rb"], say("Filtre", "Filter")],
@@ -1307,7 +1314,7 @@ export default function (api) {
 
   // ---- Lecture de la manette ----
   const original = navigator.getGamepads.bind(navigator);
-  let l3Since = 0, holding = null, stamp = -1, cached = [], before = [], owned = new Set(), sending = null, settled = null;
+  let calm = 0, l3Since = 0, holding = null, stamp = -1, cached = [], before = [], owned = new Set(), sending = null, settled = null;
   const isOn = (button) => !!button && (button.pressed || button.value > 0.5);
   function read() {
     const list = [...original()];
@@ -1336,6 +1343,11 @@ export default function (api) {
     const stick = [0, 1].map((i) => pad.axes[i] || 0);
     let wake = false;
     const awake = root.classList.contains("pad-active");
+    // Personne ne touche à rien : surveiller l'écran une image sur quatre suffit, et la console respire.
+    const press = down.some((value, i) => value && !before[i]);
+    if (press || down.some(Boolean) || travel || queue.length || Math.max(...pad.axes.map(Math.abs)) > 0.3) calm = 0;
+    const look = ++calm < 30 || calm % 4 === 0;
+    if (look) {
     keepSelection();
     if (inDuel() && !dialog()) {
       watchQuestion();
@@ -1346,7 +1358,9 @@ export default function (api) {
     if (options.buttons) cardStart();
     const reveal = options.buttons && awake && screen() === "routes" && !dialog() && revealing();
     if (reveal && !travel && focused() !== reveal.yes && focused() !== reveal.no) goTo(reveal.yes);
-    let now = scheme();
+    }
+    // Les touches de l'écran ne se cherchent qu'au moment d'un appui.
+    let now = press ? scheme() : null;
     if (writing && (!writing.isConnected || (focused() && focused() !== writing))) stopWriting();
     if (options.keyboard && writing) now = { ...now, [B]: stopWriting, [A]: () => {} };
     else if (options.keyboard && isText(focused())) now = { ...now, [A]: () => startWriting(focused()) };
@@ -1582,12 +1596,15 @@ export default function (api) {
   // collection (thor.css).
   const DECK_WIDTH = 1371, DECK_COLUMNS = "10";
   let deckSplitOn = false, deckWasSplit = false;
+  // Ces réglages ne touchent que l'éditeur de deck. Ils restent posés sur les autres écrans : en y entrant, le jeu dessine
+  // tout de suite la bonne disposition, au lieu de dessiner l'ancienne puis de tout refaire.
+  const otherDeck = () => screen() !== "draft" && !!$(".tag-deck-scroll,.collector-deck-editor");
   function splitDeck() {
     const scale = parseFloat(root.style.getPropertyValue("--ui-scale")) || 1, wide = innerWidth / scale;
     const ours = deckSplitOn && root.style.getPropertyValue("--deck-columns") === DECK_COLUMNS;
     // Un nombre de cartes par ligne choisi dans les paramètres reste celui du joueur.
     const chosen = root.hasAttribute("data-deck-columns") && !ours;
-    const on = options.split_deck && screen() === "draft" && innerWidth > innerHeight && wide < DECK_WIDTH + 30 && !chosen;
+    const on = options.split_deck && !otherDeck() && innerWidth > innerHeight && wide < DECK_WIDTH + 30 && !chosen;
     if (on && (!ours || !root.hasAttribute("data-deck-split") || !root.hasAttribute("data-deck-columns"))) {
       if (!deckSplitOn) deckWasSplit = root.hasAttribute("data-deck-split");
       deckSplitOn = true;
@@ -1595,7 +1612,7 @@ export default function (api) {
       root.setAttribute("data-deck-split", "");
       root.style.setProperty("--deck-columns", DECK_COLUMNS);
       root.classList.add("thor-deck-split");
-      dispatchEvent(new Event("resize"));
+      if (screen() === "draft") dispatchEvent(new Event("resize"));
     } else if (!on && deckSplitOn) {
       deckSplitOn = false;
       root.classList.remove("thor-deck-split");
@@ -1691,9 +1708,10 @@ function bottomScreen({ api, options, active, screen, focused, inDuel, getQuesti
   }
   // Depuis la 0.2.75, le panneau accepte aussi une petite image dessinée par le jeu (data:...). Le jeu ne la donne que
   // pour la carte choisie : on fait de même pour les listes (main, terrain, Deck, boutique) et pour nos propres fiches.
-  const SMALL = /^data:image\//, LIMIT = 330000, LIST_BUDGET = 150000, CARD = 480; // le jeu coupe le panneau au-delà de 350 000
+  const SMALL = /^data:image\//, LIMIT = 330000, LIST_BUDGET = 250000, CARD = 480; // le jeu coupe le panneau au-delà de 350 000
   let readsSmall = false, table = null, drawing = Promise.resolve();
-  const isBlob = (url) => typeof url === "string" && url.startsWith("blob:");
+  // Une image de mod : un fichier du mod (blob:), ou, avec Expanded, une image écrite dans l'adresse elle-même (data:).
+  const isBlob = (url) => typeof url === "string" && /^(blob:|data:image\/)/.test(url);
   fetch(new URL("dual-screen-panel.html", document.baseURI).href).then((r) => r.text()).then(async (html) => {
     if (!/img-src[^;"]*\bdata:/.test(html)) return;
     table = await cardTable();
@@ -1710,53 +1728,91 @@ function bottomScreen({ api, options, active, screen, focused, inDuel, getQuesti
   // L'adresse d'une image de mod, ou "" quand l'image est livrée avec le jeu.
   function modPicture(row) {
     try {
-      if (isBlob(row.art)) return row.art;
       if (row.id) {
         const url = table?.get(Number(row.id));
         if (isBlob(url)) return url;
       }
+      if (isBlob(row.art)) return row.art;
       const path = String(row.art || "").replace(/^\//, ""), url = path && !SMALL.test(path) ? api.asset?.(path) : "";
       return isBlob(url) ? url : "";
     } catch { return ""; }
   }
+  // Les images réduites sont rangées par carte, pas par adresse : Expanded change les adresses en cours de partie, et une
+  // image déjà dessinée reste affichée pendant que la nouvelle se prépare.
   const drawn = new Map();
-  let told = 0;
-  function small(src, width) {
-    const key = width + "|" + src;
-    if (!drawn.has(key)) {
-      if (drawn.size >= 300) drawn.delete(drawn.keys().next().value);
-      drawn.set(key, "");
+  let told = 0, toldAt = 0, queued = 0;
+  function tell() {
+    clearTimeout(told);
+    // Le panneau se redessine entièrement à chaque envoi : on attend la fin de la série, sans dépasser une seconde.
+    const wait = queued ? Math.max(0, 1000 - (performance.now() - toldAt)) : 60;
+    told = setTimeout(() => { toldAt = performance.now(); refresh(); }, wait);
+  }
+  function small(name, src, width) {
+    const key = width + "|" + name;
+    let kept = drawn.get(key);
+    if (!kept) {
+      if (!src) return "";
+      if (drawn.size >= 700) drawn.delete(drawn.keys().next().value);
+      drawn.set(key, (kept = { art: "", from: "", busy: false, tries: 0, fails: 0 }));
+    }
+    if (src && src !== kept.from && !kept.busy && kept.tries < 6 && kept.fails < 20) {
+      kept.busy = true;
+      queued++;
       // L'une après l'autre, pour ne pas ralentir le jeu.
       drawing = drawing.then(async () => {
-        const image = new Image();
-        image.src = src;
-        await image.decode();
-        // Jamais plus grand que l'original : agrandir ne ferait que du flou et du poids.
-        const canvas = document.createElement("canvas"), size = Math.min(width, image.naturalWidth);
-        canvas.width = size;
-        canvas.height = Math.round((size * image.naturalHeight) / image.naturalWidth);
-        canvas.getContext("2d").drawImage(image, 0, 0, size, canvas.height);
-        drawn.set(key, canvas.toDataURL("image/webp", width > 150 ? 0.88 : 0.6));
-        clearTimeout(told);
-        told = setTimeout(refresh, 80);
-      }).catch(() => {}); // image illisible : le dos de carte reste
+        // Les petites images attendent que le jeu ait fini de dessiner son écran ; la carte choisie passe tout de suite.
+        if (width <= 150) await new Promise((done) => (window.requestIdleCallback ? requestIdleCallback(done, { timeout: 2500 }) : setTimeout(done, 60)));
+        try {
+          const image = new Image();
+          image.src = src;
+          await image.decode();
+          // Jamais plus grand que l'original : agrandir ne ferait que du flou et du poids.
+          const canvas = document.createElement("canvas"), size = Math.min(width, image.naturalWidth || width);
+          // Une miniature d'attente ne remplace pas une image déjà nette.
+          if (size >= (kept.size || 0)) {
+            canvas.width = size;
+            canvas.height = Math.round((size * image.naturalHeight) / image.naturalWidth);
+            canvas.getContext("2d").drawImage(image, 0, 0, size, canvas.height);
+            // toBlob travaille à côté du jeu, toDataURL l'arrêterait.
+            const file = await new Promise((done) => canvas.toBlob(done, "image/webp", width > 150 ? 0.88 : 0.6));
+            const art = await new Promise((done, fail) => { const reader = new FileReader(); reader.onload = () => done(reader.result); reader.onerror = fail; reader.readAsDataURL(file); });
+            if (art !== kept.art) Object.assign(kept, { art, size });
+          }
+          kept.from = src;
+          kept.tries++;
+        } catch {
+          kept.fails++;
+          setTimeout(refresh, 1500); // pas encore lisible : nouvel essai
+        }
+        kept.busy = false;
+        queued--;
+        tell();
+      });
     }
-    return drawn.get(key);
+    return kept.art;
   }
-  let budget = 0;
+  const nameOf = (row) => (row.id ? "c" + row.id : row.name || row.art);
+  let budget = 0, panelMode = "other";
   const withBack = (row, width = 96) => {
     if (!row) return row;
     // Le panneau refuse les noms encodés (« Twin%20Banner.png ») que le jeu lui envoie pour les reliques.
-    if (row.art?.includes("%") && !SMALL.test(row.art)) { try { row = { ...row, art: decodeURIComponent(row.art) }; } catch {} }
-    const own = readsSmall && modPicture(row);
-    if (own) {
-      const art = width > 150 || budget > 0 ? small(own, width) : "";
-      if (art && width <= 150) budget -= art.length;
-      return { ...row, art: art || (SMALL.test(row.art || "") ? row.art : row.id ? BACK : "") };
+    if (row.art?.includes("%") && !isBlob(row.art)) { try { row = { ...row, art: decodeURIComponent(row.art) }; } catch {} }
+    if (readsSmall) {
+      // Déjà dessinée : ne pas redemander l'originale, qu'Expanded reconstruirait à chaque fois.
+      const ready = width <= 150 ? drawn.get(width + "|" + nameOf(row)) : null;
+      const own = ready?.size >= width ? "" : modPicture(row), art = ready?.size >= width ? ready.art : small(nameOf(row), own, width);
+      if (own || art) {
+        const fits = art && (width > 150 || art.length <= budget);
+        if (fits && width <= 150) budget -= art.length;
+        return { ...row, art: fits ? art : row.id ? BACK : "" };
+      }
     }
-    if (SMALL.test(row.art || "")) return row;
     if (!row.id) return row;
-    return picture(row.art) ? row : { ...row, art: BACK };
+    if (picture(row.art)) return row;
+    // Ni dans le jeu ni dans sa table : l'image que l'écran du haut montre pour cette carte.
+    const shown = readsSmall && $$(`:is([data-ra-card="${row.id}"],[data-code="${row.id}"],[data-pick="${row.id}"],[data-inspect="${row.id}"]) img`).map((el) => el.currentSrc || el.src).find(isBlob);
+    const art = shown ? small(nameOf(row), shown, width) : "";
+    return { ...row, art: art && (width > 150 || art.length <= budget) ? art : BACK };
   };
 
   // ---- Ce qui est choisi en haut ----
@@ -1856,7 +1912,7 @@ function bottomScreen({ api, options, active, screen, focused, inDuel, getQuesti
     const title = $("h2,h3,h4,b,strong", tip), name = clean(title?.textContent);
     if (!name) return null;
     const img = $("img", tip)?.getAttribute("src") || "";
-    return { name, type: "", text: textOf(tip, title), art: /^\/?assets\//.test(img) ? picture(img) : readsSmall && isBlob(img) ? small(img, CARD) : "", count: 1 };
+    return { name, type: "", text: textOf(tip, title), art: /^\/?assets\//.test(img) ? picture(img) : readsSmall && isBlob(img) ? small(name, img, CARD) : "", count: 1 };
   }
 
   // ---- Duel : la question posée ----
@@ -1926,11 +1982,9 @@ function bottomScreen({ api, options, active, screen, focused, inDuel, getQuesti
     return null;
   }
 
-  function complete(c, room = LIST_BUDGET) {
-    budget = room;
+  const LISTS = ["hand", "ownField", "enemyField", "ownGrave", "enemyGrave", "deck", "offers"];
+  function complete(c) {
     const out = { ...c, lang: c.lang || (root.lang || "en").slice(0, 2), labels: { ...(c.labels || {}) } }, L = out.labels;
-    for (const key of ["hand", "ownField", "enemyField", "ownGrave", "enemyGrave", "deck", "offers"])
-      if (Array.isArray(out[key])) out[key] = out[key].map((row) => withBack(row));
     const pick = options.bottom_follow ? chosen() || (c.selected && !/^(mod-page)$/.test(c.screen) ? c.selected : null) || bubble() : c.selected;
     out.selected = withBack(pick, CARD) || null;
     // Le prix, que notre fiche de relique n'a pas.
@@ -1970,8 +2024,11 @@ function bottomScreen({ api, options, active, screen, focused, inDuel, getQuesti
   JSON.stringify = function (value, ...rest) {
     if (rest.length === 0 && isSnapshot(value) && active()) {
       try {
-        const json = stringify(complete(value));
-        return json.length > LIMIT ? stringify(complete(value, 0)) : json;
+        const out = complete(value), bare = stringify(out).length;
+        // Le panneau montre la fiche de la carte ou des listes : les images des listes ne partent que si elles se voient.
+        budget = Math.min(LIST_BUDGET, LIMIT - bare);
+        if (panelMode !== "card" || !out.selected) for (const key of LISTS) if (Array.isArray(out[key])) out[key] = out[key].map((row) => withBack(row));
+        return stringify(out);
       } catch (error) {
         console.warn("[Mode Thor] écran du bas :", error);
       }
@@ -1985,7 +2042,7 @@ function bottomScreen({ api, options, active, screen, focused, inDuel, getQuesti
     const game = window.RogueDualScreen;
     if (!game || game === wrapped) return;
     wrapped = {
-      setActive: (on) => game.setActive(on), setMode: (mode) => game.setMode(mode), displaysChanged: () => game.displaysChanged(),
+      setActive: (on) => game.setActive(on), setMode(mode) { panelMode = mode; game.setMode(mode); refresh(); }, displaysChanged: () => game.displaysChanged(),
       openExport() {
         const button = action();
         if (button) button.run();

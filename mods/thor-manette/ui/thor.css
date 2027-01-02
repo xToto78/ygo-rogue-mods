@@ -26,10 +26,8 @@
 :root.thor-mode .pad-cursor.on {
   box-sizing: border-box; border: 3px solid #ffd75e; border-radius: 8px;
   box-shadow: 0 0 0 1px #2b1c00, 0 0 14px 3px #ffc83dbb, inset 0 0 8px #ffc83d66;
-  animation: thor-glow 1.1s ease-in-out infinite alternate;
 }
-@keyframes thor-glow { from { border-color: #ffd75e; } to { border-color: #fff6d0; } }
-@media (prefers-reduced-motion: reduce) { :root.thor-mode .pad-cursor.on { animation: none; } }
+/* Cadre fixe : une ombre animée faisait redessiner l'écran sans arrêt, même sans rien toucher. */
 
 /* Aide des boutons sur une ligne. */
 .thor-help b::before { content: attr(data-name); }
@@ -274,3 +272,4 @@ dialog.thor-pile-window { width: min(1180px, 97vw) !important; max-width: none !
 .choices:has(> button[data-pad-focus]:nth-child(10)) + .way-texts > p:nth-child(10),
 .choices:has(> button[data-pad-focus]:nth-child(11)) + .way-texts > p:nth-child(11),
 .choices:has(> button[data-pad-focus]:nth-child(12)) + .way-texts > p:nth-child(12) { visibility: visible !important; }
+.thor-relics #app .duel > .portrait-relics > .thor-under { visibility: hidden !important; pointer-events: none; }

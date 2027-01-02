@@ -7,6 +7,12 @@
       }
     },
     {
+      "when": "run_start",
+      "do": {
+        "python": "rules/growth-start.py"
+      }
+    },
+    {
       "when": "duel_won",
       "do": {
         "python": "rules/ascension.py"
@@ -28,6 +34,12 @@
       "when": "run_won",
       "do": {
         "python": "rules/progression.py"
+      }
+    },
+    {
+      "when": "shop_opened",
+      "do": {
+        "python": "rules/growth-shop.py"
       }
     }
   ]

@@ -25,14 +25,20 @@ def player_level(data):
 def start_limits(data):
     lvl = player_level(data)
     _, cards, relics = next(t for t in reversed(START_TIERS) if lvl >= t[0])
-    return cards, relics
+    from . import growth
+    return cards + growth.bonus(data, "start"), relics + growth.bonus(data, "relic")
+
+def save_limit(data):
+    from . import growth
+    return SAVE_CARDS + growth.bonus(data, "keep")
 
 def limits_view(data):
     lvl = player_level(data)
     cards, relics = start_limits(data)
+    own = next(t for t in reversed(START_TIERS) if lvl >= t[0])
     following = next((t for t in START_TIERS if t[0] > lvl), None)
-    return {"level": lvl, "startCards": cards, "startRelics": relics, "saveCards": SAVE_CARDS, "saveRelics": SAVE_RELICS,
-            "next": {"level": following[0], "cards": following[1], "relics": following[2]} if following else None}
+    return {"level": lvl, "startCards": cards, "startRelics": relics, "saveCards": save_limit(data), "saveRelics": SAVE_RELICS,
+            "next": {"level": following[0], "cards": following[1] + cards - own[1], "relics": following[2] + relics - own[2]} if following else None}
 
 TOKEN_TYPE = 0x4000
 TOKEN_REASON = "Spielmarke – nicht im Deck verwendbar"
@@ -413,7 +419,7 @@ def parse_picks(value, maximum):
     return value
 
 def claim(data, source, picks):
-    picks = parse_picks(picks, SAVE_CARDS)
+    picks = parse_picks(picks, save_limit(data))
     key = source["key"]
     if key in data["claimed"]:
         raise ValueError("Aus diesem Run wurden bereits Karten gespeichert.")

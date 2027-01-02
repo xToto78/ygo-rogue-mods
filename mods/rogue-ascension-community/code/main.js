@@ -310,6 +310,15 @@ const EN = {
   "Fehlende Karten der ausgewählten Vorlage kannst du hier gezielt erstellen. Karten, die du bereits ausreichend besitzt, werden ausgeblendet.": "Craft missing cards from the selected template here. Cards you already own in the required quantity are hidden.",
   "Karten der gewählten Deckvorlage sind bei diesem Tausch geschützt.": "Cards from the selected deck template are protected in this trade.",
   "Vorlage · Auto-geschützt": "Template · auto-protected",
+  "Nicht genug Punkte.": "Not enough points.",
+  "Dieser Bonus ist schon am Limit.": "This bonus is already at its limit.",
+  "Diese Karte kann nicht hergestellt werden.": "This card cannot be made.",
+  "Wähle genau die geforderte Anzahl Archivkarten.": "Choose exactly the number of archived cards asked for.",
+  "Mindestens eine Karte ist nicht mehr im Archiv oder wird in einer Startauswahl benutzt.": "At least one card is no longer in the archive or is used by a starting selection.",
+  "Keine Karten in dieser Deckliste gefunden.": "No cards found in this deck list.",
+  "Diese Deckliste ist zu groß (höchstens 60 + 15 Karten).": "This deck list is too big (60 + 15 cards at most).",
+  "Zu viele Decklisten. Lösche zuerst eine.": "Too many deck lists. Delete one first.",
+  "Diese Deckliste gibt es nicht mehr.": "This deck list no longer exists.",
   "Diese Deckvorlage ist nicht mehr verfügbar. Wähle eine andere Vorlage.": "This deck template is no longer available. Choose another template.",
   "Die Vorlage ist größer als das aktuell erlaubte Deck.": "The template is larger than the currently permitted deck.",
   "Ein Teil der Vorlage ist nicht installiert.": "Part of the template is not installed.",
@@ -782,6 +791,15 @@ const FR = {
   "Fehlende Karten der ausgewählten Vorlage kannst du hier gezielt erstellen. Karten, die du bereits ausreichend besitzt, werden ausgeblendet.": "Fabrique ici les cartes manquantes du modèle choisi. Celles que tu as déjà en nombre suffisant sont masquées.",
   "Karten der gewählten Deckvorlage sind bei diesem Tausch geschützt.": "Les cartes du modèle choisi sont protégées pendant cet échange.",
   "Vorlage · Auto-geschützt": "Modèle · protégée",
+  "Nicht genug Punkte.": "Pas assez de points.",
+  "Dieser Bonus ist schon am Limit.": "Ce bonus est déjà au maximum.",
+  "Diese Karte kann nicht hergestellt werden.": "Cette carte ne peut pas être fabriquée.",
+  "Wähle genau die geforderte Anzahl Archivkarten.": "Choisis exactement le nombre de cartes demandé.",
+  "Mindestens eine Karte ist nicht mehr im Archiv oder wird in einer Startauswahl benutzt.": "Au moins une carte n'est plus dans l'archive ou sert dans une sélection de départ.",
+  "Keine Karten in dieser Deckliste gefunden.": "Aucune carte trouvée dans cette decklist.",
+  "Diese Deckliste ist zu groß (höchstens 60 + 15 Karten).": "Cette decklist est trop grande (60 + 15 cartes au maximum).",
+  "Zu viele Decklisten. Lösche zuerst eine.": "Trop de decklists. Supprimes-en une d'abord.",
+  "Diese Deckliste gibt es nicht mehr.": "Cette decklist n'existe plus.",
   "Diese Deckvorlage ist nicht mehr verfügbar. Wähle eine andere Vorlage.": "Ce modèle de deck n'est plus disponible. Choisis-en un autre.",
   "Die Vorlage ist größer als das aktuell erlaubte Deck.": "Le modèle dépasse la taille de deck autorisée pour le moment.",
   "Ein Teil der Vorlage ist nicht installiert.": "Une partie du modèle n'est pas installée.",
@@ -1018,6 +1036,7 @@ export default function (api) {
   // installed reference decks independently when no catalog is present.
   function templateLabel(row){
     if(!row)return "";
+    if(row.own)return row.label;
     const label=String(row.label||"").split(" / ").map(s=>s==="Opening Duel"?t("Eröffnungsduell"):s==="Endless"?t("Endlos"):s==="World Championship"?t("Weltmeisterschaft"):s).join(" / ");
     return row.name+" · "+label;
   }
@@ -1043,32 +1062,47 @@ export default function (api) {
 
   // The chosen reference stays consistent across pages in this run only.
   let referenceRun=null, referenceMode="auto";
+  // The player's own deck lists; the favourite one is the reference of every run in which nothing else was chosen.
+  let ownLists={lists:[],favourite:null},ownAsked=false;
+  const ownUsable=row=>row.main+row.extra>row.missing.length;
+  function setOwn(answer){
+    if(!Array.isArray(answer?.lists))return;
+    ownLists=answer;referenceRun=null;markerCache=null;
+    scheduleShopMarkers();scheduleDeckMarkers();
+  }
+  function askOwn(){
+    if(ownAsked)return;
+    ownAsked=true;command("decklists").then(setOwn).catch(()=>{});
+  }
+  const favouriteReference=()=>{const row=ownLists.lists.find(x=>x.key===ownLists.favourite);return row&&ownUsable(row)?"template:"+row.key:"auto";};
   function currentReference(run){
     const key=run?JSON.stringify([run.started_at,run._save_slot,run.slot,run.character,run.variant]):null;
-    if(referenceRun!==key){referenceRun=key;const saved=run?.ra_community_deck_template;referenceMode=typeof saved==="string"&&(saved==="theme"||saved.startsWith("template:"))?saved:"auto";}
+    if(referenceRun!==key){referenceRun=key;const saved=run?.ra_community_deck_template;referenceMode=typeof saved==="string"&&(saved==="auto"||saved==="theme"||saved.startsWith("template:"))?saved:favouriteReference();}
     return referenceMode;
   }
+  // The proposal comes from the pool, not from what is ticked right now: adding or removing a card keeps it, and only the
+  // marks are counted again. Calculating it at every tap took seconds on a handheld, and the next tap had to wait for it.
   function markerInput(){
     const run=api.state?.()?.run;
     if(!run||!Array.isArray(run.pool))return null;
     const reference=currentReference(run),references=helperReferences(run);
     const key=JSON.stringify([run.started_at,run._save_slot,run.slot,run.character,run.variant,run.variant_name,run.stage,
-      run.round,run.loop,run.pool,run.selected,run.artifacts,run.cursed_artifacts,run.card_mods,run.deck_rules,
-      run.pack_ids,run.guaranteed,run.challenge_level,run.deck_slots,run.reward_slots,run.choice_offer,
+      run.round,run.loop,run.pool,run.artifacts,run.cursed_artifacts,run.card_mods,run.deck_rules,
+      run.pack_ids,run.guaranteed,run.challenge_level,run.reward_slots,run.choice_offer,
       run.cursed_offer,run.relic_offer,run.card_picks,run.name_change_picks,run.weight_picks,
       run.minimum,run.maximum,run.extraMax,run.history_mode,run.secret_challenge,
       (run.shop||[]).map(row=>[row?.kind,row?.id,row?.sold]),reference,references]);
     return {key,args:{reference,references}};
   }
   const emptyMarkers=()=>({open:false,cards:[],shop:[],deck:null});
-  let markerCache=null;
+  let markerCache=null,lastMarks=null;
   function markers(input=markerInput()){
     if(!input)return Promise.resolve(emptyMarkers());
     if(markerCache?.key===input.key)return markerCache.promise;
     const entry={key:input.key,result:null,shopScheduled:false,deckScheduled:false};
     markerCache=entry;
     entry.promise=command("deck-helper-markers",input.args)
-      .catch(()=>emptyMarkers()).then(data=>(entry.result=data));
+      .catch(()=>emptyMarkers()).then(data=>{if(markerCache===entry)lastMarks=data;return entry.result=data;});
     return entry.promise;
   }
   // The native shop uses the stock-array index on the product art. Never
@@ -1157,13 +1191,14 @@ export default function (api) {
       deckTitle.delete(tile);
     }
   }
+  let deckStatic=null; // the cards of one screen are all placed the same way: asked once per drawing
   function paintDeckMark(tile,mark){
     if(!mark){clearDeckMark(tile);return;}
     let badge=tile.querySelector(".ra-deck-marker");
     if(!badge){
       badge=el("span","ra-deck-marker");
       badge.setAttribute("data-no-i18n","");
-      if(typeof getComputedStyle==="function"&&getComputedStyle(tile).position==="static")tile.classList?.add("ra-deck-marker-anchor");
+      if(deckStatic??=typeof getComputedStyle==="function"&&getComputedStyle(tile).position==="static")tile.classList?.add("ra-deck-marker-anchor");
       tile.append(badge);
     }
     const cls="ra-deck-marker ra-deck-"+mark.kind;
@@ -1194,6 +1229,15 @@ export default function (api) {
     // In the native grouped view only copies of the same installed ID
     // are stacked; every individually modified instance is its own tile.
     const groupKey=i=>run.card_mods?.[i]!==undefined?"instance:"+i:"card:"+run.pool[i];
+    // Copies of one card are equal: the ones already in the deck count first.
+    const copies=new Map();
+    for(let i=0;i<run.pool.length;i++){const k=groupKey(i);if(!copies.has(k))copies.set(k,[]);copies.get(k).push(i);}
+    for(const list of copies.values()){
+      const wanted=list.filter(i=>chosen.has(i)).length;
+      if(!wanted||wanted===list.length)continue;
+      list.forEach(i=>chosen.delete(i));
+      [...list].sort((a,b)=>selected.has(b)-selected.has(a)||a-b).slice(0,wanted).forEach(i=>chosen.add(i));
+    }
     for(let i=0;i<run.pool.length;i++){
       const k=groupKey(i),g=groups.get(k)||{wanted:0,current:0,total:0};
       g.total++;if(chosen.has(i))g.wanted++;if(selected.has(i))g.current++;
@@ -1236,30 +1280,23 @@ export default function (api) {
   function scheduleDeckMarkers(){
     if(typeof document.querySelectorAll!=="function"||deckFrame)return;
     deckFrame=true;
-    const frame=typeof requestAnimationFrame==="function"?requestAnimationFrame:cb=>Promise.resolve().then(cb);
-    frame(()=>{deckFrame=false;paintDeckMarkers();});
+    // Before the browser draws: the game rebuilds its cards at every change, and the marks must not blink.
+    Promise.resolve().then(()=>{deckFrame=false;paintDeckMarkers();});
   }
   function paintDeckMarkers(){
     const tiles=[...document.querySelectorAll(".draft-scroll .draft-card-scroll .cardgrid button.cardbtn[data-pick]")];
     if(!tiles.length)return;
     const run=api.state?.()?.run,input=api.screen()==="draft"?markerInput():null;
     if(!input){tiles.forEach(clearDeckMark);return;}
-    // During rapid native taps, wait for the in-flight calculation and
-    // request only the newest selection rather than queueing stale work.
+    // While a new proposal is calculated, the previous marks stay (deckPlan refuses them if the pool no longer matches).
     if(markerCache&&markerCache.key!==input.key&&!markerCache.result){
-      tiles.forEach(clearDeckMark);
       const pending=markerCache;
       if(!pending.deckScheduled){pending.deckScheduled=true;pending.promise.then(scheduleDeckMarkers);}
-      return;
-    }
-    if(markerCache?.key!==input.key)markers(input);
-    const entry=markerCache;
-    if(!entry.result){
-      tiles.forEach(clearDeckMark);
-      if(!entry.deckScheduled){entry.deckScheduled=true;entry.promise.then(scheduleDeckMarkers);}
-      return;
-    }
-    const plan=entry.result.open?deckPlan(run,entry.result.deck):null;
+    }else if(markerCache?.key!==input.key)markers(input);
+    const entry=markerCache,result=entry.result||lastMarks;
+    if(!entry.result&&!entry.deckScheduled){entry.deckScheduled=true;entry.promise.then(scheduleDeckMarkers);}
+    const plan=result?.open?deckPlan(run,result.deck):null;
+    deckStatic=null;
     for(const tile of tiles)paintDeckMark(tile,plan?deckTileMark(tile,run,plan):null);
   }
 
@@ -2130,7 +2167,9 @@ export default function (api) {
           b.setAttribute("aria-pressed", String(tab === id)); b.disabled = busy;
           tabs.append(b);
         }
-        host.append(tabs);
+        const shop = btn("🔨 " + say("Werkstatt","Atelier","Workshop"), () => { void flush(); api.openPage("workshop",{from:origin}); });
+        shop.setAttribute("data-no-i18n",""); shop.disabled = busy; shop.classList.add("workshop-entry");
+        const line = el("div","legacy-tabs-line"); line.append(tabs, shop); host.append(line);
         if (error) host.append(el("p","legacy-error",localizeError(error)), btn(t("Neu laden"), () => refresh(source, true)));
         if (!data) { if (!error) host.append(el("p", "legacy-muted", t("Lade Archiv …"))); return; }
         const relic = relicTab(), saving = savingTab();
@@ -2138,7 +2177,7 @@ export default function (api) {
         if(issue){host.append(el("p","legacy-error",localizeError(issue)));return;}
         const rows = relic ? (saving ? savableRelics() : data.relic_archive || []) : (saving ? data.cards : data.archive);
         if (saving) {
-          host.append(el("p","legacy-muted",relic ? t("Sichere bis zu 5 unterschiedliche Relikte aus einem abgeschlossenen Run – auch nach einer Niederlage. Pro Run einmal sichern; bereits archivierte Relikte sind ausgeblendet. In neue Runs kannst du weiterhin ein archiviertes Startrelikt mitnehmen.") : t("Wähle bis zu 5 Exemplare aus einem abgeschlossenen Run – auch nach einer Niederlage. Pro Run kann einmal gespeichert werden. Maximal 3 Kopien je Karte; vollständig archivierte Karten werden ausgeblendet.")));
+          host.append(el("p","legacy-muted",relic ? t("Sichere bis zu 5 unterschiedliche Relikte aus einem abgeschlossenen Run – auch nach einer Niederlage. Pro Run einmal sichern; bereits archivierte Relikte sind ausgeblendet. In neue Runs kannst du weiterhin ein archiviertes Startrelikt mitnehmen.") : t("Wähle bis zu 5 Exemplare aus einem abgeschlossenen Run – auch nach einer Niederlage. Pro Run kann einmal gespeichert werden. Maximal 3 Kopien je Karte; vollständig archivierte Karten werden ausgeblendet.").replace("5", limits().saveCards)));
           if (!data.runs.length) {
             host.append(el("p", "legacy-empty", t("Noch keine abgeschlossenen Solo-Runs vorhanden.")));
             return;
@@ -2233,7 +2272,12 @@ export default function (api) {
     const back = pageBack(), top = topButton();
     if (!back || !top) return;
     back.classList.add("ra-back-raised");
-    if (back.dataset.home) return;
+    if (back.dataset.home) {
+      // Back from a page inside this one: the button is the game's own again.
+      if (top.raOwn) { top.innerHTML = top.raOwn.html; top.setAttribute("aria-label", top.raOwn.label); top.raOwn = null; }
+      return;
+    }
+    top.raOwn ||= {html: top.innerHTML, label: top.getAttribute("aria-label") || ""};
     const label = "← " + back.textContent.trim();
     top.setAttribute("data-no-i18n", "");
     if (top.textContent !== label) top.textContent = label;
@@ -2633,7 +2677,8 @@ export default function (api) {
         if(moreCards)filters.append(moreCards);
         const ask=btn("?",()=>{helpOpen=!helpOpen;redraw();},"forge-help-button"+(helpOpen?" legacy-active":""));
         ask.title=say("So geht's","Comment ça marche ?","How it works");ask.setAttribute("aria-label",ask.title);ask.setAttribute("aria-expanded",String(helpOpen));filters.append(ask);
-        const rules=el("div","forge-help");rules.hidden=!helpOpen;rules.append(...helpTexts.map(x=>el("p","legacy-muted",t(x))));
+        const rules=el("div","forge-help");rules.hidden=!helpOpen;const price={5:["fünf","cinq","five"],4:["vier","quatre","four"]}[unitCost()];
+        rules.append(...helpTexts.map(x=>el("p","legacy-muted",price?t(x).replace(/\b(sechs|six)\b/,say(...price)):t(x))));
         const results=el("div","legacy-results");
         function renderList(){
           results.replaceChildren();
@@ -2711,7 +2756,106 @@ export default function (api) {
     render(root,page){
       const opts=page.data||{};page.data=null;
       const host=el("div","legacy-wrap community-progress-wrap"),origin=opts.origin||"title";root.replaceChildren(host);
-      let data=null,busy=false,error="";
+      let data=null,busy=false,error="",tab=opts.tab||"level",growth=null,theme=null,resetSure=false;
+      async function grow(name,value={}){
+        if(busy)return;busy=true;error="";resetSure=false;draw();
+        try{growth=await command("growth-"+name,value);}catch(e){error=e.message;}
+        busy=false;draw();
+      }
+      async function showTheme(row){
+        if(busy)return;busy=true;draw();
+        listTop=pane().scrollTop;
+        try{theme=await command("growth-collection",{code:row.code});}catch(e){error=e.message;}
+        busy=false;draw();if(theme)pane().scrollTop=0;
+      }
+      // A disabled button loses the controller's selection: these only look switched off, and keep a name of their own.
+      const keep=(button,id,off=false)=>{button.dataset.raStay=id;button.disabled=false;button.setAttribute("aria-disabled",String(off));return button;};
+      let listTop=0;
+      const pane=()=>root.closest(".scroll")||document.scrollingElement;
+      // What a bonus gives, in words; the same wording for points, mastery and collections.
+      const gives=(kind,n)=>({
+        coins:say("+"+n+" Münzen beim Start","+"+n+" pièces au départ","+"+n+" coins at the start"),
+        lp:say("+"+n+" LP beim Start","+"+n+" LP au départ","+"+n+" LP at the start"),
+        rerolls:say("Erster Reroll gratis in den ersten "+n+" Shops",n>1?"Première relance gratuite dans les "+n+" premières boutiques":"Première relance gratuite dans la première boutique",n>1?"First reroll free in the first "+n+" shops":"First reroll free in the first shop"),
+        start:say("+"+n+" Startkarten aus dem Archiv","+"+n+" cartes de départ depuis l'archive","+"+n+" starting cards from the archive"),
+        keep:say("+"+n+" Karten beim Archivieren nach einem Run","+"+n+(n>1?" cartes archivées":" carte archivée")+" à la fin d'une partie","+"+n+" cards archived after a run"),
+        forge:say("Forge: "+(6-n)+" statt 6 Karten pro Wunschkarte","Forge : "+(6-n)+" cartes au lieu de 6 pour une carte voulue","Forge: "+(6-n)+" cards instead of 6 for the one you want"),
+        relic:say(n+" zusätzliches Startrelikt",kindRelic?"Une relique adaptée à son deck":"+"+n+" relique de départ depuis l'archive","+"+n+" starting relic"),
+        cards:say(n+" Karten aus seinen eigenen Boostern",n+" cartes de ses propres boosters",n+" cards from their own boosters")
+      })[kind];
+      let kindRelic=false;
+      const named={coins:["Geldbeutel","Bourse","Purse"],lp:["Ausdauer","Endurance","Stamina"],rerolls:["Stammkunde","Client fidèle","Regular"],start:["Großer Koffer","Grande mallette","Bigger case"],keep:["Sammlerauge","Œil du collectionneur","Collector's eye"],forge:["Meisterschmied","Maître forgeron","Master smith"],relic:["Reliquienträger","Porteur de reliques","Relic bearer"]};
+      const talentIcon={coins:"🪙",lp:"❤",rerolls:"🎲",start:"🧳",keep:"🔖",forge:"🔨",relic:"🏺"};
+      const plain=(tag,cls,text)=>{const x=el(tag,cls,text);x.setAttribute("data-no-i18n","");return x;};
+      const bar=(now,from,to)=>{const box=el("div","community-level-progress"),fill=el("div","community-level-fill");fill.style.width=(to?Math.min(100,Math.max(0,(now-from)/(to-from)*100)):100)+"%";box.append(fill);return box;};
+      function drawTalents(){
+        const left=growth.points-growth.spent,head=el("div","legacy-toolbar growth-head");
+        head.append(plain("strong","",left+" / "+growth.points+say(" Punkte frei"," points à placer"," points left")));
+        const reset=btn(resetSure?say("Wirklich?","Vraiment ?","Really?"):say("Neu verteilen","Tout reprendre","Reset"),()=>{if(!growth.spent)return;if(!resetSure){resetSure=true;draw();return;}grow("reset");});keep(reset,"reset",!growth.spent);
+        const off=btn(growth.off?say("Boni: aus","Bonus : désactivés","Bonuses: off"):say("Boni: an","Bonus : activés","Bonuses: on"),()=>grow("switch"),growth.off?"legacy-danger":"");
+        off.title=say("Schaltet Punkte, Meisterschaft und Sammlungen für neue Runs aus.","Coupe les points, la maîtrise et les collections pour les nouvelles parties.","Turns points, mastery and collections off for new runs.");
+        off.setAttribute("aria-pressed",String(!growth.off));keep(off,"switch");head.append(reset,off);head.setAttribute("data-no-i18n","");host.append(head);
+        host.append(plain("p","legacy-muted",say("Jedes Level gibt einen Punkt. Du kannst sie jederzeit neu verteilen; es gilt ab dem nächsten Run.","Chaque niveau donne un point. Tu peux les déplacer quand tu veux : ça compte à partir de la partie suivante.","Each level gives one point. Move them whenever you like: it counts from the next run on.")));
+        const grid=el("div","legacy-relic-grid growth-grid");
+        for(const row of growth.talents){
+          const tile=el("article","legacy-relic growth-tile"+(row.rank?" growth-on":""));tile.setAttribute("data-no-i18n","");
+          const top=el("div","growth-top"),words=el("div","growth-words");
+          words.append(el("strong","",say(...named[row.id])),el("small","legacy-muted",row.cost+(row.cost>1?say(" Punkte pro Rang"," points par rang"," points per rank"):say(" Punkt pro Rang"," point par rang"," point per rank"))));
+          top.append(el("span","growth-icon",talentIcon[row.id]),words);
+          const now=el("p","growth-now",row.rank?gives(row.id,row.rank*row.step):say("Noch nichts","Rien pour l'instant","Nothing yet"));
+          const next=el("small","legacy-muted",row.rank<row.ranks?say("Nächster Rang: ","Rang suivant : ","Next rank: ")+gives(row.id,(row.rank+1)*row.step):say("Höchster Rang","Rang maximum","Highest rank"));
+          const counter=el("div","legacy-counter"),minus=btn("−",()=>grow("talent",{id:row.id,way:-1})),plus=btn("+",()=>grow("talent",{id:row.id,way:1}));
+          minus.setAttribute("aria-label",say(...named[row.id])+" −");plus.setAttribute("aria-label",say(...named[row.id])+" +");
+          minus.disabled=busy||!row.rank;plus.disabled=busy||row.rank>=row.ranks||left<row.cost;
+          if(row.rank<row.ranks&&left<row.cost)plus.title=say("Nicht genug Punkte","Pas assez de points","Not enough points");
+          counter.append(minus,el("strong","",row.rank+" / "+row.ranks),plus);tile.append(top,now,next,counter);grid.append(tile);
+        }
+        host.append(grid);
+      }
+      function drawMastery(){
+        kindRelic=true;
+        host.append(plain("p","legacy-muted",say("Jeder Duellant lernt mit dir: dieselben XP wie für dein Level. Seine Boni gelten nur, wenn du ihn spielst.","Chaque duelliste progresse avec toi, avec la même XP que ton niveau. Ses bonus ne comptent que quand tu le joues.","Each duelist grows with you, with the same XP as your level. Their bonuses only count when you play them.")));
+        const steps=el("details","growth-steps");steps.setAttribute("data-no-i18n","");steps.append(el("summary","",say("Was jede Stufe gibt","Ce que donne chaque niveau de maîtrise","What each mastery level gives")));
+        const list=el("ol","");for(const b of growth.bonuses)list.append(el("li","",gives(b.kind,b.amount)));steps.append(list);host.append(steps);
+        if(!growth.mastery.length){host.append(plain("p","legacy-empty",say("Noch kein Duellant. Gewinne ein Duell in einem Solo-Run.","Aucun duelliste pour l'instant. Gagne un duel dans une partie solo.","No duelist yet. Win a duel in a solo run.")));kindRelic=false;return;}
+        const rows=el("div","ascension-milestones");
+        for(const m of growth.mastery){
+          const tile=el("article","ascension-milestone growth-duelist"),level=plain("span","growth-rank",String(m.level)),words=el("div","growth-words");
+          const next=growth.bonuses.find(b=>b.level===m.level+1);
+          words.append(el("strong","",m.name),bar(m.xp,m.from,m.to),plain("small","legacy-muted",m.to?m.xp+" / "+m.to+" XP"+(next?" · "+say("dann ","ensuite : ","next: ")+gives(next.kind,next.amount):""):say("Gemeistert","Maîtrisé","Mastered")));
+          tile.append(level,words);tile.tabIndex=0;rows.append(tile);
+        }
+        host.append(rows);kindRelic=false;
+      }
+      function drawCollections(){
+        if(theme){
+          // The page's own way back leads to the list first, where it was left.
+          const home=host.querySelector(".ra-back"),back=btn(say("Alle Sammlungen","Toutes les collections","All collections"),()=>{const top=listTop;theme=null;draw();pane().scrollTop=top;},"ra-back ra-back-raised");
+          back.dataset.home="";home.replaceWith(back);setTimeout(raiseBack);
+          host.append(el("h3","legacy-zone",theme.name),plain("p","legacy-muted",theme.cards.filter(c=>c.owned).length+" / "+theme.cards.length+say(" im Archiv"," dans ton archive"," in your archive")));
+          const grid=el("div","legacy-grid growth-cards"),catalog=localizedCatalog();
+          for(const raw of theme.cards){
+            const row=localizedCard(raw,catalog),tile=el("article","legacy-card"+(row.owned?"":" growth-missing"));tile.setAttribute("data-ra-card",row.id);
+            const pic=btn("",()=>showCard(host,row,pic),"legacy-picture legacy-preview-image");pic.setAttribute("aria-label",row.name);setCardArt(pic,row);
+            tile.append(pic,el("div","legacy-name",row.name));grid.append(tile);
+          }
+          host.append(grid);return;
+        }
+        host.append(plain("p","legacy-muted",say("Archiviere verschiedene Karten eines Themas. Der Bonus gilt, wenn dein Run dieses Thema spielt (mindestens 5 Karten davon beim Start); nur die beste Sammlung zählt.","Archive des cartes différentes d'un même thème. Le bonus compte quand ta partie joue ce thème (au moins 5 de ses cartes au départ) ; seule la meilleure collection compte.","Archive different cards of one theme. The bonus counts when your run plays that theme (at least 5 of its cards at the start); only the best collection counts.")));
+        const legend=el("div","growth-legend");legend.setAttribute("data-no-i18n","");
+        growth.tiers.forEach((x,i)=>legend.append(el("span","growth-medal growth-medal-"+(i+1),x.cards+say(" Karten: "," cartes : "," cards: ")+"+"+x.coins+say(" Münzen"," pièces"," coins")+(x.lp?" · +"+x.lp+" LP":""))));
+        host.append(legend);
+        if(!growth.collections.length){host.append(plain("p","legacy-empty",say("Noch keine Themenkarte im Archiv.","Aucune carte de thème dans ton archive.","No themed card in your archive yet.")));return;}
+        const grid=el("div","legacy-relic-grid growth-grid");
+        for(const row of growth.collections.slice(0,120)){
+          const tile=el("article","legacy-relic growth-tile"+(row.tier?" growth-on":"")),top=el("div","growth-top"),words=el("div","growth-words");
+          words.append(el("strong","",row.name),plain("small","legacy-muted",row.owned+" / "+(row.next||row.total)+(row.next?"":say(" · fertig"," · complet"," · complete"))));
+          top.append(plain("span","growth-icon growth-medal growth-medal-"+row.tier,["·","Ⅰ","Ⅱ","Ⅲ"][row.tier]),words);
+          const open=btn(say("Ansehen","Voir les cartes","See the cards"),()=>showTheme(row));open.disabled=busy;open.setAttribute("data-no-i18n","");
+          tile.append(top,bar(row.owned,0,row.next),open);grid.append(tile);
+        }
+        host.append(grid);
+      }
       async function load(title){
         if(busy)return;busy=true;error="";draw();
         try{data=await command(title==null?"progression-view":"progression-title",title==null?{}:{level:title});}
@@ -2721,7 +2865,14 @@ export default function (api) {
         if(!host.isConnected)return;host.replaceChildren();
         pageHeader(host,t("Duellanten-Fortschritt"),origin,opts,busy);
         if(error)host.append(el("p","legacy-error",localizeError(error)),btn(t("Neu laden"),()=>load()));
-        if(busy)host.append(el("p","legacy-muted",t("Bitte warten …")));
+        const tabs=el("div","legacy-tabs");tabs.setAttribute("data-no-i18n","");
+        const left=growth?growth.points-growth.spent:0;
+        for(const [id,label] of [["level",say("Level","Niveau","Level")],["points",say("Punkte","Points","Points")+(left>0?" ("+left+")":"")],["mastery",say("Duellanten","Duellistes","Duelists")],["collections",say("Sammlungen","Collections","Collections")]]){
+          const b=btn(label,()=>{tab=id;theme=null;resetSure=false;draw();},tab===id?"legacy-active":"");b.setAttribute("aria-pressed",String(tab===id));keep(b,"tab-"+id);tabs.append(b);
+        }
+        host.append(tabs);
+        if(busy&&!data)host.append(el("p","legacy-muted",t("Bitte warten …")));
+        if(tab!=="level"){if(growth)({points:drawTalents,mastery:drawMastery,collections:drawCollections})[tab]();return;}
         if(!data)return;
         const hero=el("section","community-level-hero");
         const emblem=el("div","community-emblem",(rankNames[data.title]||rankNames[1])[2]);
@@ -2741,17 +2892,173 @@ export default function (api) {
         for(const r of data.titles){
           const tile=el("div","ascension-milestone"+(r.unlocked?" ascension-done":""));
           tile.append(el("strong","",(rankNames[r.level]||rankNames[1])[2]+"  "+rankName(r.level)),el("span","", say("Level ","Niveau ","Level ")+r.level),el("small","legacy-muted",tierText(r.cards,r.relics)));
-          const equip=btn(data.title===r.level?t("Ausgerüstet"):r.unlocked?t("Titel wählen"):t("Gesperrt"),()=>load(r.level));
-          equip.disabled=busy||!r.unlocked||data.title===r.level;tile.append(equip);ranks.append(tile);
+          const equip=btn(data.title===r.level?t("Ausgerüstet"):r.unlocked?t("Titel wählen"):t("Gesperrt"),()=>{if(r.unlocked&&data.title!==r.level)load(r.level);});
+          keep(equip,"title-"+r.level,!r.unlocked||data.title===r.level);tile.append(equip);ranks.append(tile);
         }
         host.append(ranks);
       }
       followGameLanguage(host,draw);
-      load();
+      load().then(()=>grow("view"));
     }
   });
 
+  // The workshop, between runs: the same two steps as the Forge, with archived cards.
+  api.page({
+    id:"workshop",title:"Workshop",music:"title",
+    render(root,page){
+      const opts=page.data||{};page.data=null;
+      const host=el("div","legacy-wrap ascension-wrap card-forge-wrap");root.replaceChildren(host);
+      let data=null,can=new Map(),busy=false,error="",step="target",target=null,picks=[],quantity=1,plan="",made=null,look=noFilters(),sort="name-asc";
+      const SHOWN=60,alive=()=>host.isConnected,cost=()=>(data?.cost||3)*quantity;
+      const take=answer=>{data=answer;if(answer.targets)can=new Map(answer.targets);if(!data.lists.some(x=>x.key===plan))plan="";};
+      async function load(){
+        busy=true;error="";draw();
+        try{take(await command("workshop-view"));const own=data.lists.find(x=>x.key===ownLists.favourite&&Object.keys(x.missing).length)||data.lists.find(x=>Object.keys(x.missing).length);plan=own?.key||"";}
+        catch(e){error=e.message;}
+        busy=false;draw();
+      }
+      function choose(id){target=id;picks=[];quantity=1;step="payment";look=noFilters();draw();}
+      function alter(id,way){
+        
+        if(way>0){if(picks.length<cost())picks.push(id);}
+        else{const at=picks.lastIndexOf(id);if(at>=0)picks.splice(at,1);}
+        redraw();
+      }
+      async function trade(){
+        if(busy||picks.length!==cost())return;
+        busy=true;error="";redraw();
+        try{const answer=await command("workshop-trade",{target,quantity,cards:picks});take(answer);made=answer.made;target=null;picks=[];quantity=1;step="target";}
+        catch(e){error=e.message;}
+        busy=false;draw();
+      }
+      const scroller=()=>root.closest(".scroll")||document.scrollingElement;
+      function redraw(){const top=scroller().scrollTop;draw();scroller().scrollTop=top;}
+      const own=(tag,cls,text)=>{const x=el(tag,cls,text);x.setAttribute("data-no-i18n","");return x;};
+      function tileOf(row){
+        const tile=el("article","legacy-card"+(count(picks,row.id)?" legacy-picked":""));tile.setAttribute("data-ra-card",row.id);
+        const pic=btn("",()=>showCard(host,row,pic),"legacy-picture legacy-preview-image");pic.setAttribute("aria-label",row.name+t(" ansehen"));setCardArt(pic,row);
+        const detail=btn("Details",()=>showCard(host,row,detail),"legacy-detail-button");detail.setAttribute("aria-label",row.name+t(" Kartentext ansehen"));
+        tile.append(pic,el("div","legacy-name",row.name));
+        if(step==="target"){
+          const wanted=data.lists.find(x=>x.key===plan)?.missing[row.id];
+          tile.append(own("small","forge-stock",wanted?say("Fehlt: ","Manque : ","Missing: ")+wanted:(3-can.get(row.id))+" / 3"+say(" im Archiv"," dans l'archive"," in the archive")));
+          tile.append(detail,btn(say("Wählen","Choisir","Choose"),()=>choose(row.id),"legacy-primary"));
+        }else{
+          const n=count(picks,row.id),counter=el("div","legacy-counter"),minus=btn("−",()=>alter(row.id,-1)),plus=btn("+",()=>alter(row.id,1));
+          tile.append(own("small","forge-stock",say(row.count+" frei",row.count+(row.count>1?" disponibles":" disponible"),row.count+" available")));
+          minus.disabled=busy||!n;plus.disabled=busy||picks.length>=cost()||n>=row.count;minus.setAttribute("aria-label",row.name+" −");plus.setAttribute("aria-label",row.name+" +");
+          counter.append(minus,el("strong","",n+"/"+row.count),plus);tile.append(detail,counter);
+        }
+        return tile;
+      }
+      function draw(){
+        if(!alive())return;
+        host.replaceChildren();pageHeader(host,say("Werkstatt","Atelier","Workshop"),opts.origin||"title",opts,busy);
+        host.dataset.step=step;
+        const home=host.querySelector(".ra-back"),back=btn(step==="payment"?say("Andere Karte","Autre carte","Another card"):say("Zurück zum Archiv","Retour à l'archive","Back to the archive"),
+          ()=>{if(step==="payment"){step="target";picks=[];look=noFilters();draw();}else open(opts.from||"title","start");},"ra-back ra-back-raised");
+        back.dataset.home="";back.disabled=busy;home.replaceWith(back);setTimeout(raiseBack);
+        if(made){const line=el("p","ascension-reward");line.append(el("span","forge-name",(made.quantity>1?made.quantity+" × ":"")+localizedCard(made.card,localizedCatalog()).name),own("span","",say(" ist jetzt im Archiv."," est dans ton archive."," is now in your archive.")));host.append(line);}
+        if(error)host.append(el("p","legacy-error",localizeError(error)),btn(t("Neu laden"),load));
+        if(!data){if(busy)host.append(el("p","legacy-muted",t("Bitte warten …")));return;}
+        const catalog=localizedCatalog(),named=id=>localizedCard({id,name:String(id)},catalog);
+        let rows;
+        if(step==="target"){
+          host.append(own("p","legacy-muted",say("Tausche "+data.cost+" Archivkarten gegen genau die Karte, die du willst. Karten aus deinen Startauswahlen bleiben geschützt.","Échange "+data.cost+" cartes de ton archive contre exactement celle que tu veux. Les cartes de tes sélections de départ sont protégées.","Trade "+data.cost+" archived cards for exactly the one you want. Cards in your starting selections are protected.")));
+          const free=data.spare.reduce((n,x)=>n+x.count,0);
+          if(free<data.cost)host.append(own("p","legacy-empty",say("Zu wenige freie Archivkarten: ","Pas assez de cartes libres dans l'archive : ","Not enough free archived cards: ")+free+" / "+data.cost));
+          const chosen=data.lists.find(x=>x.key===plan);
+          rows=(chosen?Object.keys(chosen.missing).map(Number):[...can.keys()]).map(named);
+        }else{
+          const shown=named(target),tools=el("div","legacy-toolbar forge-toolbar"),thumb=el("div","helper-card-art forge-target-art"),prize=el("div","forge-target-label");setCardArt(thumb,shown,false);
+          prize.append(el("span","forge-name",shown.name),own("strong","forge-count",picks.length+" / "+cost()+say(" Karten"," cartes à donner"," cards to give")));
+          const amount=el("select");amount.setAttribute("aria-label",t("Exemplare erstellen"));
+          for(let i=1;i<=can.get(target);i++){const o=el("option","","× "+i);o.value=String(i);o.selected=i===quantity;amount.append(o);}
+          amount.disabled=busy||can.get(target)<2;amount.addEventListener("change",()=>{quantity=Number(amount.value)||1;picks=picks.slice(0,cost());redraw();});
+          const reset=btn(say("Leeren","Vider","Clear"),()=>{picks=[];redraw();});reset.disabled=busy||!picks.length;
+          const go=btn(say("Tauschen","Échanger","Trade"),trade,"legacy-primary");go.disabled=busy||picks.length!==cost();
+          tools.classList.toggle("forge-ready",picks.length===cost());tools.append(thumb,prize,amount,reset,go);host.append(tools);
+          const pane=root.closest(".scroll");if(pane)tools.style.setProperty("--forge-top",-(parseFloat(getComputedStyle(pane).paddingTop)||0)+"px");
+          rows=data.spare.filter(x=>x.id!==target).map(x=>localizedCard(x,catalog));
+        }
+        const filters=el("div","legacy-filterbar");
+        if(step==="target"&&data.lists.some(x=>Object.keys(x.missing).length)){
+          const select=el("select");select.setAttribute("aria-label",say("Welche Karten","Quelles cartes","Which cards"));select.setAttribute("data-no-i18n","");
+          for(const [value,label] of [["",say("Alle Karten","Toutes les cartes","All cards")],...data.lists.filter(x=>Object.keys(x.missing).length).map(x=>[x.key,"★ "+x.name+" ("+Object.keys(x.missing).length+")"])]){const o=el("option","",label);o.value=value;o.selected=value===plan;select.append(o);}
+          select.classList.add("workshop-list");select.addEventListener("change",()=>{plan=select.value;draw();});
+          const label=el("label","legacy-sort");label.append(own("span","",say("Welche Karten","Quelles cartes","Which cards")),select);filters.append(label);
+        }
+        const results=el("div","legacy-results");
+        const list=()=>{
+          results.replaceChildren();
+          const language=document.documentElement.lang||locale(),found=rows.filter(row=>passesCards(row,look,catalog)).sort((a,b)=>a.name.localeCompare(b.name,language,{sensitivity:"base"})||a.id-b.id);
+          if(!found.length){results.append(el("p","legacy-muted",t("Keine passenden Karten.")));return;}
+          const grid=el("div","legacy-grid");for(const row of found.slice(0,SHOWN))grid.append(tileOf(row));results.append(grid);
+          if(found.length>SHOWN)results.append(own("p","legacy-muted",say(found.length-SHOWN+" weitere. Suche nach einem Namen oder filtere.","Encore "+(found.length-SHOWN)+" cartes : cherche un nom ou utilise les filtres.",found.length-SHOWN+" more: search for a name or use the filters.")));
+        };
+        filters.append(...cardSearchBar(look,rows,catalog,{onChange:list,busy}));host.append(filters,results);list();
+      }
+      followGameLanguage(host,redraw);load();
+    }
+  });
   // Optional advice page: no changes until an explicit second confirmation.
+  // A .ydk file (YGOPRODeck, EDOPro, Dueling Book...) or the text of a "ydke://" link.
+  function readDeckList(text){
+    const out={main:[],extra:[],side:[]},zones=["main","extra","side"];
+    const link=/ydke:\/\/([^\s!]*)!([^\s!]*)!([^\s!]*)!?/i.exec(text);
+    if(link){
+      zones.forEach((zone,i)=>{
+        let bytes="";
+        try{bytes=atob(link[i+1]);}catch{return;}
+        for(let n=0;n+3<bytes.length;n+=4)out[zone].push((bytes.charCodeAt(n)|bytes.charCodeAt(n+1)<<8|bytes.charCodeAt(n+2)<<16|bytes.charCodeAt(n+3)<<24)>>>0);
+      });
+      return out;
+    }
+    let zone="main";
+    for(const raw of String(text).split(/\r?\n/)){
+      const line=raw.trim().toLowerCase();
+      if(/^[#!](main|extra|side)\b/.test(line))zone=line.match(/main|extra|side/)[0];
+      else if(/^\d{1,10}$/.test(line))out[zone].push(Number(line));
+    }
+    return out;
+  }
+  const listTitle=file=>file.replace(/\.[^.]*$/,"").replace(/[_-]+/g," ").replace(/\s+/g," ").trim();
+  function importDeckList(host,done){
+    const box=el("dialog","legacy-card-detail ra-list-import"),title=say("Deckliste importieren","Importer une decklist","Import a deck list");
+    box.setAttribute("aria-label",title);box.setAttribute("data-no-i18n","");
+    const name=el("input"),text=el("textarea"),file=el("input"),state=el("p","legacy-muted"),error=el("p","legacy-error");
+    name.type="text";name.maxLength=40;name.placeholder=say("Name des Decks","Nom du deck","Deck name");name.setAttribute("aria-label",name.placeholder);
+    text.rows=4;text.placeholder=say("… oder hier den YDK-Text oder den ydke://-Link einfügen","… ou colle ici le texte YDK ou le lien ydke://","… or paste the YDK text or the ydke:// link here");text.setAttribute("aria-label",text.placeholder);
+    file.type="file";file.hidden=true;error.hidden=true;
+    let cards=readDeckList("");
+    const save=btn(say("Speichern und benutzen","Enregistrer et utiliser","Save and use"),async()=>{
+      save.disabled=true;error.hidden=true;
+      try{
+        const answer=await command("decklist-add",{name:name.value,...cards});
+        setOwn(answer);box.close();done(answer.made);
+      }catch(e){error.textContent=localizeError(e.message);error.hidden=false;save.disabled=false;}
+    },"legacy-primary");
+    const show=()=>{
+      const n=cards.main.length;save.disabled=!n;
+      state.textContent=n?"Main Deck "+n+" · Extra Deck "+cards.extra.length+(cards.side.length?" · Side Deck "+cards.side.length+say(" (im Spiel nicht benutzt)"," (pas utilisé dans ce jeu)"," (not used in this game)"):""):
+        say("Auf YGOPRODeck: das Deck öffnen, dann „Download YDK“ oder „Copy YDKE“.","Sur YGOPRODeck : ouvre le deck, puis « Download YDK » ou « Copy YDKE ».","On YGOPRODeck: open the deck, then “Download YDK” or “Copy YDKE”.");
+    };
+    const pick=btn(say("YDK-Datei wählen","Choisir un fichier .ydk","Choose a .ydk file"),()=>file.click());
+    file.addEventListener("change",async()=>{
+      const chosen=file.files?.[0];if(!chosen)return;
+      file.value="";
+      if(chosen.size>200000){error.textContent=t("Keine Karten in dieser Deckliste gefunden.");error.hidden=false;return;}
+      cards=readDeckList(await chosen.text());error.hidden=cards.main.length>0;
+      if(!error.hidden)error.textContent=t("Keine Karten in dieser Deckliste gefunden.");
+      if(!name.value.trim())name.value=listTitle(chosen.name).slice(0,40);
+      show();
+    });
+    text.addEventListener("input",()=>{cards=readDeckList(text.value);error.hidden=true;show();});
+    const actions=el("div","legacy-set-actions");actions.append(btn(t("Abbrechen"),()=>box.close()),save);
+    box.append(el("h3","legacy-zone",title),pick,file,text,name,state,error,actions);
+    box.addEventListener("close",()=>box.remove(),{once:true});
+    show();host.append(box);box.showModal();pick.focus();
+  }
   api.page({
     id:"deck-helper",title:"Deck Builder Helper",music:"shop",
     render(root,page){
@@ -2776,6 +3083,7 @@ export default function (api) {
         try{
           sentReferences=getReferences();
           data=await command("deck-helper-view",{reference,references:sentReferences,listTemplates:true});
+          if(data.activeTemplate)templateCharacter=data.activeTemplate.character;
         }catch(e){error=e.message;}
         finally{busy=false;draw();}
       }
@@ -2862,18 +3170,18 @@ export default function (api) {
           if(tab==="template"&&!next.startsWith("template:"))tab="summary";load();
         }
         if(templates.length){
-          const chars=new Map(templates.map(r=>[r.character,r.name]));
+          const chars=new Map(templates.map(r=>[r.character,r.own?say("★ Meine Decklisten","★ Mes decklists","★ My deck lists"):r.name]));
           const active=api.state?.()?.run?.character;
           if(templateCharacter===null||!chars.has(templateCharacter))templateCharacter=data.activeTemplate?.character??(chars.has(active)?active:templates[0].character);
           const charSelect=el("select");charSelect.setAttribute("aria-label",t("Duellant der Vorlage"));
-          for(const [id,n] of [...chars.entries()].sort((a,b)=>(a[0]===active?-1:b[0]===active?1:a[1].localeCompare(b[1],locale())))){
+          for(const [id,n] of [...chars.entries()].sort((a,b)=>(a[0]===-2?-1:b[0]===-2?1:a[0]===active?-1:b[0]===active?1:a[1].localeCompare(b[1],locale())))){
             const o=el("option","",n);o.value=String(id);o.selected=id===templateCharacter;charSelect.append(o);
           }
           charSelect.disabled=busy;charSelect.addEventListener("change",()=>{templateCharacter=Number(charSelect.value);draw();});
           const charLabel=el("label","helper-reference");charLabel.append(el("span","",t("Duellant der Vorlage")),charSelect);
           const select=el("select");select.setAttribute("aria-label",t("Deckvorlage"));
           const options=[{value:"auto",label:t("Automatisch")},{value:"theme",label:t("Charakterthema")},
-            ...templates.filter(r=>r.character===templateCharacter).map(r=>({value:"template:"+r.key,label:templateLabel(r).split(" · ").slice(1).join(" · ")+" ("+r.main+" + "+r.extra+")"}))];
+            ...templates.filter(r=>r.character===templateCharacter).map(r=>({value:"template:"+r.key,label:(r.own?(ownLists.favourite===r.key?"★ ":"")+r.label:templateLabel(r).split(" · ").slice(1).join(" · "))+" ("+r.main+" + "+r.extra+")"}))];
           if(!options.some(o=>o.value===reference))options.unshift({value:"",label:t("Vorlage auswählen …")});
           for(const item of options){const o=el("option","",item.label);o.value=item.value;o.selected=item.value===reference||item.value==="";select.append(o);}
           select.disabled=busy;select.addEventListener("change",()=>{if(select.value)chooseReference(select.value);});
@@ -2894,8 +3202,41 @@ export default function (api) {
           advanced.append(selector,el("small","legacy-muted",t("Referenz: ")+t(labels[data.source]||labels.theme)),el("p","legacy-muted",t(modeTips[reference==="auto"?"auto":data.source]||modeTips.theme)));
           if(Number(data.referenceTotal)>0)advanced.append(el("small","legacy-muted",t("Referenzkarten im Vorschlag")+colon()+data.referenceMatched+" / "+data.referenceTotal+" · "+t("Davon im Kartenpool vorhanden")+colon()+data.referenceAvailable));
         }
+        // The player's own lists: import, favourite, name, delete.
+        const mine=el("div","ra-list-actions"),current=ownLists.lists.find(x=>x.key===data.activeTemplate?.key);
+        mine.setAttribute("data-no-i18n","");
+        const change=async(name,value,after)=>{
+          if(busy)return;
+          busy=true;error="";draw();
+          try{setOwn(await command(name,value));}catch(e){error=e.message;}
+          busy=false;
+          if(after&&!error)after();else draw();
+        };
+        mine.append(btn("＋ "+say("Deckliste importieren (.ydk)","Importer une decklist (.ydk)","Import a deck list (.ydk)"),()=>importDeckList(host,made=>{
+          templateCharacter=null;
+          if(made)api.toast(made.name+colon()+(made.main+made.extra-made.missing.length)+" / "+(made.main+made.extra)+say(" Karten im Spiel gefunden"," cartes trouvées dans le jeu"," cards found in the game"));
+          if(made&&ownUsable(made))chooseReference("template:"+made.key);else load();
+        })));
+        if(current){
+          const loved=ownLists.favourite===current.key;
+          const star=btn((loved?"★ ":"☆ ")+say("Favorit für neue Runs","Favori pour les nouvelles parties","Favourite for new runs"),()=>change("decklist-favourite",{id:current.id}),loved?"legacy-active":"");
+          star.setAttribute("aria-pressed",String(loved));
+          const sure=()=>{
+            const box=el("dialog","legacy-card-detail legacy-name-dialog"),actions=el("div","legacy-set-actions");
+            box.setAttribute("data-no-i18n","");
+            actions.append(btn(t("Abbrechen"),()=>box.close()),btn(say("Löschen","Supprimer","Delete"),()=>{box.close();change("decklist-delete",{id:current.id},()=>{templateCharacter=null;chooseReference("auto");});},"legacy-danger"));
+            box.append(el("h3","legacy-zone",say("Deckliste löschen?","Supprimer cette decklist ?","Delete this deck list?")),el("p","",current.name),actions);
+            box.addEventListener("close",()=>box.remove(),{once:true});host.append(box);box.showModal();
+          };
+          mine.append(star,btn(say("Löschen","Supprimer","Delete"),sure));
+        }
+        advanced.append(mine);
+        if(current?.missing.length){
+          const gone=new Set(current.missing);
+          advanced.append(el("p","legacy-muted",say("Nicht im Spiel: ","Absentes du jeu : ","Not in the game: ")+[...gone].map(id=>"n° "+id).join(", ")));
+        }
         if(data.activeTemplate&&api.state?.()?.run?.stage==="shop"){
-          const forge=btn(t("Vorlage vervollständigen"),()=>api.openPage("card-forge",{origin:"shop"}));
+          const forge=btn(say("Fehlende Karten schmieden","Fabriquer les cartes manquantes (Forge)","Craft the missing cards (Forge)"),()=>api.openPage("card-forge",{origin:"shop"}));
           forge.disabled=busy;advanced.append(forge);
         }
         host.append(advanced);
@@ -3137,6 +3478,7 @@ export default function (api) {
         const size=getComputedStyle(model),want={width:size.width,height:size.height,minHeight:"0",minWidth:"0",padding:size.padding};
         for(const [key,value] of Object.entries(want))if(b.dataset[key]!==value){b.dataset[key]=value;b.style[key]=value;}
       }
+      if(available)askOwn();
       if(screen==="characters")paintQuick();
       if(screen==="shop"){forgeButton(Boolean(available&&helperReady));shopMenu(Boolean(available),helperReady);}
       if(!available)return;
@@ -3147,7 +3489,21 @@ export default function (api) {
           api.toast(t("Ein ausgewähltes Startrelikt konnte in diesem Run nicht mitgenommen werden. Dein Archiv bleibt unverändert."));
         }
       }
+      const got=run.ra_growth;
+      if(got&&!run.round&&!run.loop){
+        const marker=String(run.started_at)+":growth";
+        if(!noticed.has(marker)){
+          noticed.add(marker);
+          const parts=[got.coins?"+"+got.coins+say(" Münzen"," pièces"," coins"):"",got.lp?"+"+got.lp+" LP":"",got.cards?.length?"+"+got.cards.length+say(" Karten"," cartes"," cards"):"",got.relic?say("1 Relikt","1 relique","1 relic"):""].filter(Boolean);
+          if(parts.length)api.toast(say("Startboni: ","Bonus de départ : ","Starting bonuses: ")+parts.join(" · "));
+        }
+      }
       if(screen==="shop"||screen==="ending"){
+        const skill=run.ra_community_xp_last?.mastery;
+        if(skill&&skill.level>skill.previous){
+          const marker=String(run.started_at)+":mastery:"+skill.level;
+          if(!noticed.has(marker)){noticed.add(marker);api.toast(skill.name+say(": Meisterschaft "," : maîtrise niveau ",": mastery level ")+skill.level);}
+        }
         const m=run.ra_community_streak?.milestones?.at(-1),last=run.ra_community_xp_last;
         if(m){
           const marker=String(run.started_at)+":streak:"+m.wins;

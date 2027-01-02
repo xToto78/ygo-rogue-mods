@@ -4,7 +4,7 @@ from copy import deepcopy
 from hashlib import sha256
 import json
 import campaign as game
-from . import legacy, ascension, character_cards, deck_templates, forge_strategy, forge_support
+from . import legacy, ascension, character_cards, deck_templates, forge_strategy, forge_support, growth
 
 COST = 6
 COPY_LIMIT = 3
@@ -167,12 +167,12 @@ def view(run,value=None):
     value.setdefault("reference",run.get(deck_templates.FIELD,"auto"))
     reason = ready(run)
     if reason:
-        return {"open":False,"reason":reason,"cost":COST}
+        return {"open":False,"reason":reason,"cost":growth.forge_cost(run,COST)}
     try:
         pool, selected, protected, spare = inspect(run)
         forged = forged_groups(run)
     except ValueError as exc:
-        return {"open":False,"reason":str(exc),"cost":COST}
+        return {"open":False,"reason":str(exc),"cost":growth.forge_cost(run,COST)}
     template=deck_templates.selected(value)
     required=deck_templates.requirements(run,template) if template else []
     template_groups={r["group"] for r in required}
@@ -188,7 +188,7 @@ def view(run,value=None):
     all_themed,name,theme_reason=themed_candidates(run,pool,selected,include_others=True)
     themed=[r for r in all_themed if not r["other"]]
     others=[r for r in all_themed if r["other"]]
-    return {"open":True,"cost":COST,"revision":revision(run,pool,selected,protected),
+    return {"open":True,"cost":growth.forge_cost(run,COST),"revision":revision(run,pool,selected,protected),
             "targets":candidates(run,pool,selected),"character_targets":themed,"character_other_targets":others,
             "template_targets":template_targets,"activeTemplate":deck_templates.summary(template) if template else None,
             "templateMissing":sum(r["missing"] for r in required),"templateCraftable":sum(r["craftable"] for r in required),
@@ -211,7 +211,7 @@ def exchange(run,value):
     quantity = value.get("quantity", 1)
     if type(quantity) is not int or not 1 <= quantity <= COPY_LIMIT:
         raise ValueError("Wähle eine Menge zwischen eins und drei.")
-    required = COST * quantity
+    required = growth.forge_cost(run,COST) * quantity
     if not isinstance(picks,list) or len(picks)!=required or not all(type(cid) is int for cid in picks):
         raise ValueError(f"Wähle genau {required} ungenutzte Kartenexemplare.")
     if type(target) is not int:
