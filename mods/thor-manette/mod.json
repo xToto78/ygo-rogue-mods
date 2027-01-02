@@ -2,7 +2,7 @@
   "format": 1,
   "id": "thor-manette",
   "name": "Thor Mode: controller and dual screen",
-  "version": "1.3.8",
+  "version": "1.3.9",
   "description": "For the AYN Thor and Android handhelds with a controller. In Duels, the duplicate card view leaves the top screen and the field takes all the room. Controls rebuilt to play entirely with buttons: L1/R1 jump between zones, Y goes to the next phase, button help on a single line. Changes neither the rules nor your saves. Choose your normal save when enabling it.",
   "separateSave": false,
   "options": [
@@ -115,6 +115,13 @@
     }
   ],
   "changelog": [
+    {
+      "version": "1.3.9",
+      "date": "2027-01-02",
+      "notes": [
+        "Bottom screen: on Android, pictures of cards added by Rogue Duelist Expanded could stay card backs. They now show, in the lists and for the chosen card."
+      ]
+    },
     {
       "version": "1.3.8",
       "date": "2027-01-02",
