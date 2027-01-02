@@ -1,11 +1,8 @@
 {
-  "version": "1.3.8",
-  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/thor-manette-1.3.8.zip",
+  "version": "1.3.9",
+  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/thor-manette-1.3.9.zip",
   "notes": [
-    "Much faster deck editor and shop on a handheld: the bottom screen's pictures froze the game for seconds.",
-    "Bottom screen: pictures of cards added by mods no longer vanish after a moment.",
-    "Deck editor: the side-by-side layout is there at once, the old one no longer shows first.",
-    "Duels: relics no longer cover the card selection window."
+    "Bottom screen: on Android, pictures of cards added by Rogue Duelist Expanded could stay card backs. They now show, in the lists and for the chosen card."
   ],
-  "sha256": "d21bfa0af3a3c3ecc96fb1176d9953de141d20cadce4e1ec4f432e3d07797583"
+  "sha256": "e700c0f6e103c0796c2e9d5cadac9ea076025b9cf205629867c4e0aad94bbe31"
 }
