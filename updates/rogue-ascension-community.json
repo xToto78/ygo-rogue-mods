@@ -1,10 +1,12 @@
 {
-  "version": "1.7.5",
-  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/rogue-ascension-community-1.7.5.zip",
+  "version": "1.8.0",
+  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/rogue-ascension-community-1.8.0.zip",
   "notes": [
-    "Forge, aide au deck, série et niveau : le bouton en haut à droite, Échap et la touche Retour ramènent à l'écran d'où l'on vient (boutique, deck, choix de l'adversaire) au lieu du menu principal.",
-    "Forge refaite : on choisit la carte voulue, puis les cartes à donner. La barre d'échange tient sur une ligne et ne recouvre plus les cartes, et deux fois plus de cartes sont visibles.",
-    "Deck Héritage, Forge, aide au deck : le bouton « Détails » devient un « i » sur l'image, et les filtres tiennent sur une ligne sur petit écran."
+    "Points : chaque niveau donne un point à placer (pièces, LP, relances, cartes de départ, archive, Forge, reliques). Tes niveaux déjà gagnés comptent, et tu peux tout reprendre quand tu veux.",
+    "Duellistes : chacun a sa propre maîtrise, avec des bonus quand tu le joues. Tes parties passées comptent.",
+    "Collections : archiver les cartes d'un thème donne un petit bonus quand tu le joues.",
+    "Atelier (dans le Deck Héritage) : échange 3 cartes de ton archive contre exactement celle que tu veux, par exemple une carte manquante de ta decklist.",
+    "Les cartes et les duels ne changent pas, et tous ces bonus peuvent être coupés."
   ],
-  "sha256": "eee387e3d15b16f6ed9f27145aa84017f8045aa65c5ef2aca44d9408e6370a85"
+  "sha256": "962293a97e155b4f7c973d36dfa34d991360c45ce7fea029fcecb6faa210ed80"
 }
