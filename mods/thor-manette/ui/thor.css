@@ -273,3 +273,5 @@ dialog.thor-pile-window { width: min(1180px, 97vw) !important; max-width: none !
 .choices:has(> button[data-pad-focus]:nth-child(11)) + .way-texts > p:nth-child(11),
 .choices:has(> button[data-pad-focus]:nth-child(12)) + .way-texts > p:nth-child(12) { visibility: visible !important; }
 .thor-relics #app .duel > .portrait-relics > .thor-under { visibility: hidden !important; pointer-events: none; }
+
+.thor-load {position:fixed!important;left:0;top:0;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;z-index:-1}

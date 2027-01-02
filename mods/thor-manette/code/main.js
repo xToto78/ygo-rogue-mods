@@ -1709,13 +1709,13 @@ function bottomScreen({ api, options, active, screen, focused, inDuel, getQuesti
   // Depuis la 0.2.75, le panneau accepte aussi une petite image dessinée par le jeu (data:...). Le jeu ne la donne que
   // pour la carte choisie : on fait de même pour les listes (main, terrain, Deck, boutique) et pour nos propres fiches.
   const SMALL = /^data:image\//, LIMIT = 330000, LIST_BUDGET = 250000, CARD = 480; // le jeu coupe le panneau au-delà de 350 000
-  let readsSmall = false, table = null, drawing = Promise.resolve();
+  let readsSmall = false, table = null, lanes = [Promise.resolve(), Promise.resolve()], lane = 0;
   // Une image de mod : un fichier du mod (blob:), ou, avec Expanded, une image écrite dans l'adresse elle-même (data:).
   const isBlob = (url) => typeof url === "string" && /^(blob:|data:image\/)/.test(url);
   fetch(new URL("dual-screen-panel.html", document.baseURI).href).then((r) => r.text()).then(async (html) => {
     if (!/img-src[^;"]*\bdata:/.test(html)) return;
-    table = await cardTable();
     readsSmall = true;
+    table = await cardTable().catch(() => null);
     refresh();
   }).catch(() => {});
   // Les images des cartes de mods sont dans une table du jeu, la seule Map dont get est redéfini sur l'objet.
@@ -1740,6 +1740,34 @@ function bottomScreen({ api, options, active, screen, focused, inDuel, getQuesti
   // Les images réduites sont rangées par carte, pas par adresse : Expanded change les adresses en cours de partie, et une
   // image déjà dessinée reste affichée pendant que la nouvelle se prépare.
   const drawn = new Map();
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  // Sur Android, l'image d'un mod peut refuser de se charger ; Expanded la répare alors, mais seulement si elle est posée
+  // dans la page. On l'y pose donc, invisible, et on laisse à la réparation le temps d'arriver.
+  function load(src) {
+    return new Promise((done, fail) => {
+      const image = document.createElement("img");
+      image.alt = "";
+      image.className = "thor-load";
+      image.setAttribute("aria-hidden", "true");
+      image.decoding = "async";
+      let limit = setTimeout(stop, 6000);
+      function stop() { clearTimeout(limit); image.remove(); fail(new Error("image")); }
+      image.addEventListener("load", () => { clearTimeout(limit); done(image); });
+      image.addEventListener("error", () => { clearTimeout(limit); limit = setTimeout(stop, 2500); });
+      document.body.append(image);
+      image.src = src;
+    });
+  }
+  async function shrink(image, width) {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = Math.round((width * image.naturalHeight) / image.naturalWidth);
+    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+    // toBlob travaille à côté du jeu, toDataURL l'arrêterait : il ne sert que si toBlob ne répond pas.
+    const file = await Promise.race([new Promise((done) => canvas.toBlob(done, "image/webp", width > 150 ? 0.88 : 0.6)), wait(3000)]);
+    if (!file) return canvas.toDataURL("image/jpeg", 0.75);
+    return new Promise((done, fail) => { const reader = new FileReader(); reader.onload = () => done(reader.result); reader.onerror = fail; reader.readAsDataURL(file); });
+  }
   let told = 0, toldAt = 0, queued = 0;
   function tell() {
     clearTimeout(told);
@@ -1758,40 +1786,41 @@ function bottomScreen({ api, options, active, screen, focused, inDuel, getQuesti
     if (src && src !== kept.from && !kept.busy && kept.tries < 6 && kept.fails < 20) {
       kept.busy = true;
       queued++;
-      // L'une après l'autre, pour ne pas ralentir le jeu.
-      drawing = drawing.then(async () => {
-        // Les petites images attendent que le jeu ait fini de dessiner son écran ; la carte choisie passe tout de suite.
-        if (width <= 150) await new Promise((done) => (window.requestIdleCallback ? requestIdleCallback(done, { timeout: 2500 }) : setTimeout(done, 60)));
+      const draw = async () => {
+        let image = null;
         try {
-          const image = new Image();
-          image.src = src;
-          await image.decode();
+          image = await load(src);
           // Jamais plus grand que l'original : agrandir ne ferait que du flou et du poids.
-          const canvas = document.createElement("canvas"), size = Math.min(width, image.naturalWidth || width);
+          const size = Math.min(width, image.naturalWidth || width);
           // Une miniature d'attente ne remplace pas une image déjà nette.
           if (size >= (kept.size || 0)) {
-            canvas.width = size;
-            canvas.height = Math.round((size * image.naturalHeight) / image.naturalWidth);
-            canvas.getContext("2d").drawImage(image, 0, 0, size, canvas.height);
-            // toBlob travaille à côté du jeu, toDataURL l'arrêterait.
-            const file = await new Promise((done) => canvas.toBlob(done, "image/webp", width > 150 ? 0.88 : 0.6));
-            const art = await new Promise((done, fail) => { const reader = new FileReader(); reader.onload = () => done(reader.result); reader.onerror = fail; reader.readAsDataURL(file); });
-            if (art !== kept.art) Object.assign(kept, { art, size });
+            const art = await shrink(image, size);
+            if (SMALL.test(art) && art !== kept.art) Object.assign(kept, { art, size });
           }
           kept.from = src;
           kept.tries++;
         } catch {
           kept.fails++;
+          kept.bad = src;
           setTimeout(refresh, 1500); // pas encore lisible : nouvel essai
         }
+        image?.remove();
         kept.busy = false;
         queued--;
         tell();
-      });
+      };
+      // La carte choisie passe tout de suite ; les petites images attendent un peu que le jeu ait dessiné son écran, et
+      // leur tour, pour ne pas le ralentir.
+      if (width > 150) draw();
+      else {
+        lane = 1 - lane;
+        lanes[lane] = lanes[lane].then(() => new Promise((done) => (window.requestIdleCallback ? requestIdleCallback(done, { timeout: 250 }) : setTimeout(done, 40)))).then(draw);
+      }
     }
     return kept.art;
   }
   const nameOf = (row) => (row.id ? "c" + row.id : row.name || row.art);
+  const shownFor = (row) => (row.id && $$(`:is([data-ra-card="${row.id}"],[data-code="${row.id}"],[data-pick="${row.id}"],[data-inspect="${row.id}"]) img`).map((el) => el.currentSrc || el.src).find(isBlob)) || "";
   let budget = 0, panelMode = "other";
   const withBack = (row, width = 96) => {
     if (!row) return row;
@@ -1804,13 +1833,17 @@ function bottomScreen({ api, options, active, screen, focused, inDuel, getQuesti
       if (own || art) {
         const fits = art && (width > 150 || art.length <= budget);
         if (fits && width <= 150) budget -= art.length;
-        return { ...row, art: fits ? art : row.id ? BACK : "" };
+        if (fits) return { ...row, art };
+        // En attendant, ou si l'image ne se lit pas : celle que le jeu a dessinée, ou celle que l'écran du haut montre.
+        if (SMALL.test(row.art || "") && row.art.length < 120000 && width > 150) return row;
+        const seen = drawn.get(width + "|" + nameOf(row))?.fails ? small(nameOf(row), shownFor(row), width) : "";
+        return { ...row, art: seen && (width > 150 || seen.length <= budget) ? seen : row.id ? BACK : "" };
       }
     }
     if (!row.id) return row;
     if (picture(row.art)) return row;
     // Ni dans le jeu ni dans sa table : l'image que l'écran du haut montre pour cette carte.
-    const shown = readsSmall && $$(`:is([data-ra-card="${row.id}"],[data-code="${row.id}"],[data-pick="${row.id}"],[data-inspect="${row.id}"]) img`).map((el) => el.currentSrc || el.src).find(isBlob);
+    const shown = readsSmall && shownFor(row);
     const art = shown ? small(nameOf(row), shown, width) : "";
     return { ...row, art: art && (width > 150 || art.length <= budget) ? art : BACK };
   };
@@ -2042,7 +2075,7 @@ function bottomScreen({ api, options, active, screen, focused, inDuel, getQuesti
     const game = window.RogueDualScreen;
     if (!game || game === wrapped) return;
     wrapped = {
-      setActive: (on) => game.setActive(on), setMode(mode) { panelMode = mode; game.setMode(mode); refresh(); }, displaysChanged: () => game.displaysChanged(),
+      setActive(on) { panelMode = "other"; game.setActive(on); }, setMode(mode) { panelMode = mode; game.setMode(mode); refresh(); }, displaysChanged: () => game.displaysChanged(),
       openExport() {
         const button = action();
         if (button) button.run();
