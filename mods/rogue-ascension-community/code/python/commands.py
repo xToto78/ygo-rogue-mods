@@ -1,5 +1,5 @@
 """Commands called only through the game's trusted-mod API."""
-from . import legacy, ascension, card_forge, progression, deck_helper, wishlist_markers, decklists
+from . import legacy, ascension, card_forge, progression, deck_helper, wishlist_markers, decklists, growth, workshop
 
 def dispatch(name, value, save):
     import mobile_backend
@@ -7,6 +7,10 @@ def dispatch(name, value, save):
     value = value if isinstance(value, dict) else {}
     if name == "card-detail":
         return legacy.card_detail(value.get("id"))
+    if name.startswith("growth-"):
+        return growth.dispatch(name, value, save)
+    if name.startswith("workshop-"):
+        return workshop.dispatch(name, value, save)
     if name.startswith("decklist"):
         return decklists.dispatch(name, value, save)
     if name.startswith(("deck-helper-", "card-forge-")):

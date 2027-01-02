@@ -6,7 +6,7 @@
 .legacy-muted { opacity:.82; line-height:1.45; }
 .legacy-tabs { display:flex; flex-wrap:wrap; gap:8px; padding:14px 0; border-bottom:1px solid #aa956a66; }
 .legacy-wrap button, .legacy-entry { border:1px solid #aa956a99; border-radius:5px; background:#25283a; color:#f6f1e7; padding:8px 12px; cursor:pointer; font:inherit; min-height:36px; }
-.legacy-wrap button:disabled { opacity:.4; cursor:default; }
+.legacy-wrap :is(button:disabled,button[aria-disabled="true"]) { opacity:.4; cursor:default; }
 .legacy-entry { color:#ffe7a4; border-color:#c5a45d; }
 .legacy-wrap .legacy-active { color:#ffe7a4; background:#493e2b; border-color:#e8c879; }
 .legacy-wrap .legacy-primary { background:#e8c879; color:#241d12; border-color:#e8c879; font-weight:700; }
@@ -405,3 +405,32 @@ html:not(.pad-active) .legacy-wrap :is(button,select,input):focus-visible {outli
 .ra-list-import > h3 {margin:0}
 .ra-list-import > p {margin:0}
 .legacy-wrap .ra-list-import textarea {box-sizing:border-box;width:100%;padding:8px 10px;border:1px solid #aa956a88;border-radius:5px;color:#f6f1e7;background:#101421;font:inherit;font-size:13px;resize:vertical}
+.legacy-tabs-line {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.legacy-tabs-line > .legacy-tabs {flex:1 1 auto}
+.workshop-entry {border-color:#b9975199;color:#f0d9a0}
+/* What one run brings to the next: points, duelists, collections. */
+.growth-head {margin:10px 0}
+.growth-grid {margin-top:10px}
+.growth-tile {--zone:#50616b;justify-content:flex-start;gap:8px}
+.growth-tile.growth-on {--zone:#e8c879}
+.growth-top {display:flex;align-items:center;gap:11px}
+.growth-words {display:grid;gap:3px;min-width:0;flex:1}
+.growth-words > strong {color:#e5f0f4;overflow-wrap:anywhere}
+.growth-icon {flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#0b1a22;border:1px solid #ffffff26;font-size:20px}
+.growth-now {margin:0;font-size:13.5px;line-height:1.35;color:#9ce1b0}
+.growth-tile:not(.growth-on) .growth-now {color:#8fa3ad}
+.legacy-relic.growth-tile .legacy-counter button {margin:0}
+.growth-tile > button {margin-top:auto}
+.growth-duelist {flex-wrap:nowrap;align-items:center;justify-content:flex-start}
+.growth-duelist .community-level-progress {height:8px;margin:0}
+.growth-rank {flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:2px solid #ceb4ff;background:#352855;color:#edddff;font-weight:800;font-size:18px}
+.growth-steps {margin:8px 0;font-size:13px}
+.growth-steps > summary {cursor:pointer;color:#a8b8c5;padding:5px 0}
+.growth-steps ol {columns:2;margin:4px 0;padding-left:26px;line-height:1.6}
+.growth-legend {display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.growth-legend > span {padding:4px 11px;border-radius:99px;border:1px solid;font-size:12.5px}
+.growth-medal-1 {color:#e0a878;border-color:#b87a4b}.growth-medal-2 {color:#d9e2e8;border-color:#a9b8c2}.growth-medal-3 {color:#f5d374;border-color:#e8c879}
+.growth-missing {opacity:.5}.growth-missing .legacy-picture img {filter:grayscale(1)}
+@media(max-width:520px){.growth-steps ol {columns:1}}
+.legacy-wrap .legacy-filterbar select.workshop-list {min-width:210px}
+.legacy-wrap .legacy-filterbar label:has(> .workshop-list) {flex:none}

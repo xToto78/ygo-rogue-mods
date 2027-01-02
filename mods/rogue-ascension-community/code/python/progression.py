@@ -94,6 +94,8 @@ def award(run, info, save=None):
             p["totals"]["bosses"]+=1
     prev=level(p["xp"])
     p["xp"]+=earned
+    from . import growth
+    mastery=growth.add_mastery(data,run,earned)
     own.write(data)
     run["ra_community_xp_last"]={"earned":earned,"level":level(p["xp"]),"previous":prev,"xp":p["xp"],
-                                  "loop":loop,"round":round_n,"when":when}
+                                  "loop":loop,"round":round_n,"when":when,"mastery":mastery}

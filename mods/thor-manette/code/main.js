@@ -1016,7 +1016,7 @@ export default function (api) {
     const tile = tileOf(focused()), own = tile?.dataset.padId ? tileButtons(tile) : null, el = focused();
     const many = (selector) => $$("#app .mod-page-screen " + selector).length > 1;
     return [
-      own ? (own.plus ? ["a", own.plus.disabled ? say("Maximum atteint", "Maximum reached") : own.counter ? say("Ajouter", "Add") : say("Choisir", "Choose")] : !own.minus && own.look && ["a", say("Détails", "Details")]) : ["a", say("Choisir", "Select")],
+      own ? (own.plus ? ["a", own.plus.disabled ? own.plus.title || say("Maximum atteint", "Maximum reached") : own.counter ? say("Ajouter", "Add") : say("Choisir", "Choose")] : !own.minus && own.look && ["a", say("Détails", "Details")]) : ["a", say("Choisir", "Select")],
       own?.minus && !own.minus.disabled && ["y", say("Retirer", "Remove")],
       own?.look && (own.plus || own.minus) && ["x", say("Détails", "Details")],
       many(".legacy-chip") && [["lb", "rb"], say("Filtre", "Filter")],
