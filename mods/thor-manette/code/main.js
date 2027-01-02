@@ -21,7 +21,7 @@ function usable(el) {
 }
 
 export default function (api) {
-  const options = { buttons: true, swap: false, always_hide: false, help: true, prompts: true, hide_tips: true, bottom_follow: true, bottom_question: true, bottom_button: true, split_deck: true, piles: true, tidy_relics: true, keyboard: true, pages: true, ...(api.options || {}) };
+  const options = { buttons: true, swap: false, always_hide: false, help: true, help_place: "Bottom screen", prompts: true, hide_tips: true, bottom_follow: true, bottom_question: true, bottom_button: true, split_deck: true, piles: true, tidy_relics: true, keyboard: true, pages: true, ...(api.options || {}) };
   const app = () => $("#app");
   const screen = () => {
     try {
@@ -446,7 +446,8 @@ export default function (api) {
     };
     if (boss) {
       // Un boss est une fiche : ses boutons sont les uns sous les autres, et les autres boss sont à gauche et à droite.
-      if (dx) return show(bossSide(cells, cell, dx) || (list[at + dx] && same(list[at + dx])));
+      // Sur la même ligne d'abord : un boss peut avoir plusieurs malédictions côte à côte.
+      if (dx) return show(bossSide(cells, cell, dx) || across(cells, cell, dx) || (list[at + dx] && same(list[at + dx])));
       return show(along(cells.filter((el) => !el.contains(cell) && !cell.contains(el)), cell, dy, (column ??= middle(cell))) || leave());
     }
     if (dx) return show(cells[cells.indexOf(cell) + dx]);
@@ -469,7 +470,8 @@ export default function (api) {
   const schemes = {
     duel: () => {
       const ask = question();
-      if (ask) return questionScheme(ask);
+      const auto = autoButton() ? { [R3]: () => autoButton()?.click() } : {};
+      if (ask) return { ...questionScheme(ask), ...auto };
       const phase = nextPhase();
       return {
         [L1]: () => jumpRow(-1),
@@ -477,6 +479,7 @@ export default function (api) {
         [Y]: () => (phase && phase === focused() ? tap(A) : phase && goTo(phase)),
         [L2]: () => tap(R1), // mode de chaîne suivant
         [R2]: () => cycle(piles(), 1),
+        ...auto,
       };
     },
     shop: () => {
@@ -511,6 +514,13 @@ export default function (api) {
     }),
   };
   // Menu d'une carte (Invoquer, Poser, Activer) : L1 / R1 passent d'un choix à l'autre, le reste attend.
+  // Jeu automatique (0.2.75) : R3 reprend la main ou la rend. Tant que le CPU joue, les autres touches ne font rien.
+  const autoButton = () => (inDuel() ? duelAll(".autobattle-button").find(usable) : null);
+  const autoPlays = (el) => el.getAttribute("aria-pressed") === "true";
+  const autoScheme = (el) => {
+    const none = () => {};
+    return { [A]: none, [B]: none, [X]: none, [Y]: none, [L1]: none, [R1]: none, [L2]: none, [R2]: none, [START]: none, [R3]: () => el.click() };
+  };
   const popButtons = () => $$(".action-pop button").filter(usable);
   const popScheme = () => {
     const step = (way) => () => cycle(popButtons(), way), none = () => {};
@@ -523,6 +533,8 @@ export default function (api) {
     if (popButtons().length) return popScheme();
     if ($(".lesson-coach")) return null;
     if (options.pages && inModPage()) return pageScheme();
+    const auto = autoButton();
+    if (auto && autoPlays(auto)) return autoScheme(auto);
     const name = inDuel() ? "duel" : screen();
     // La relique de l'ombre et les étapes sans boutique s'affichent sous le nom « shop » : elles gardent les touches du jeu.
     if (name === "shop" && !$("#app .shop-layout")) return null;
@@ -614,16 +626,57 @@ export default function (api) {
       [["lb", "rb"], say("Autre pile", "Other pile")], ["b", say("Fermer", "Close")],
     ].filter(Boolean);
   }
-  // ---- Reliques en duel : rangées à gauche du terrain, sans le recouvrir (thor.css). Au-delà de 24, « +N » ouvre la liste. ----
-  const RELICS = 24;
+  // ---- Reliques en duel : les miennes à gauche du terrain, celles du boss à droite sous son portrait (thor.css). ----
+  // La place dépend du style de duel (certains élargissent le terrain) : elle est mesurée, et les icônes prennent la plus
+  // grande taille qui y tient. S'il en reste trop, « +N » ouvre la liste.
+  const GAP = 2, EDGE = 3;
+  function fit(count, width, height) {
+    for (let size = 30; size >= 17; size--) {
+      const cols = Math.floor((width - EDGE * 2 + GAP) / (size + GAP)), rows = Math.floor((height - EDGE * 2 + GAP) / (size + GAP));
+      if (cols > 0 && cols * rows >= count) return { size, cols: Math.min(cols, Math.max(1, Math.ceil(count / rows), Math.min(count, 2))), max: count };
+    }
+    const cols = Math.max(1, Math.floor((width - EDGE * 2 + GAP) / (17 + GAP))), rows = Math.max(1, Math.floor((height - EDGE * 2 + GAP) / (17 + GAP)));
+    return { size: 17, cols, max: cols * rows };
+  }
+  const put = (el, values) => {
+    for (const [name, value] of Object.entries(values)) if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value);
+  };
+  const face = (top) => {
+    const list = $$("#app .duel .field-character").filter(usable).map(box).sort((a, b) => a.top - b.top);
+    return list.length > 1 ? (top ? list[0] : list.at(-1)) : null;
+  };
+  // Bord du terrain entre deux hauteurs : ses zones sont des trapèzes, leur cadre suffit.
+  const field = (from, to) => $$("#app .duel .mat :is([data-zone],[data-pile])").map(box).filter((r) => r.width > 4 && r.bottom > from && r.top < to);
   function tidyRelics() {
-    root.classList.toggle("thor-relics", inDuel() && options.tidy_relics);
-    const strip = inDuel() && options.tidy_relics && $("#app .duel > .portrait-relics > .active-relic-strip");
-    if (!strip) return;
-    const count = $$(":scope > button:not(.thor-more)", strip).length, more = $(":scope > .thor-more", strip);
-    strip.dataset.thorCount = count > RELICS ? "full" : count > 12 ? "three" : "two";
-    if (count <= RELICS) return more?.remove();
-    const label = "+" + (count - RELICS + 1);
+    const on = inDuel() && options.tidy_relics && innerWidth > innerHeight && innerHeight <= 640;
+    root.classList.toggle("thor-relics", on);
+    const rail = on && $("#app .duel > .portrait-relics");
+    if (!rail) return;
+    const scale = parseFloat(root.style.getPropertyValue("--ui-scale")) || 1, px = (n) => Math.round((n / scale) * 10) / 10 + "px";
+    const mine = $(":scope > .active-relic-strip", rail), theirs = $(":scope > .active-curse-strip", rail);
+    const top = box(rail).top;
+    if (mine) {
+      const icons = $$(":scope > button:not(.thor-more)", mine), bottom = (face(false)?.top ?? innerHeight * 0.5) - 6;
+      const left = Math.min(innerWidth * 0.3, ...field(top, bottom).map((r) => r.left));
+      const plan = fit(icons.length, left - 4 - 3, bottom - top);
+      put(mine, { "--cell": px(plan.size), "--cols": String(plan.cols), left: px(4), top: px(top) });
+      const hidden = icons.length > plan.max ? icons.length - plan.max + 1 : 0;
+      // Celles qui servent maintenant restent visibles.
+      const order = [...icons].sort((a, b) => b.matches(".usable") - a.matches(".usable"));
+      order.forEach((el, i) => el.classList.toggle("thor-hide", hidden > 0 && i >= icons.length - hidden));
+      moreRelics(mine, hidden);
+    }
+    if (theirs) {
+      const r = face(true), high = r ? r.bottom + 6 : innerHeight * 0.26, low = innerHeight * 0.74;
+      const right = Math.max(innerWidth * 0.75, ...field(high, low).map((z) => z.right)), count = $$("button", theirs).length;
+      const plan = fit(count, innerWidth - right - 4 - 2, low - high);
+      put(theirs, { "--cell": px(plan.size), "--cols": String(plan.cols), right: px(4), top: px(high) });
+    }
+  }
+  function moreRelics(strip, hidden) {
+    const more = $(":scope > .thor-more", strip);
+    if (!hidden) return more?.remove();
+    const label = "+" + hidden;
     if (more) return void (more.textContent === label || (more.textContent = label));
     const button = document.createElement("button");
     button.type = "button";
@@ -676,7 +729,7 @@ export default function (api) {
   function boardTargets() {
     const picks = choices();
     const waiting = !current && picks.length ? picks : null;
-    if (waiting) return { rows: waiting, side: [] };
+    if (waiting) return { rows: waiting, side: [], foes: [] };
     return {
       rows: [
         ...cards(".hand [data-hand]"),
@@ -685,6 +738,7 @@ export default function (api) {
         ...duelAll(".rd-launch").filter(usable),
       ],
       // Le journal et les paramètres n'en font pas partie : SELECT ouvre les options.
+      foes: duelAll(".active-curse-strip button").filter(usable),
       side: duelAll(".active-relic-strip :is(button,[data-relic])").filter(usable).filter((el) => !el.parentElement.closest("button,[data-relic]")),
     };
   }
@@ -725,9 +779,9 @@ export default function (api) {
   // dernière carte choisie, sinon sur mes monstres, sinon sur ma main.
   function keepOnCards() {
     if (travel || (current && current.kind !== "react") || popButtons().length || $(".lesson-coach") || !root.classList.contains("pad-active")) return;
-    const el = focused(), { rows: list, side } = boardTargets();
+    const el = focused(), { rows: list, side, foes } = boardTargets();
     if (!el || !list.length) return;
-    if (list.includes(el) || side.includes(el) || piles().includes(el) || el.matches(".phases *")) {
+    if (list.includes(el) || side.includes(el) || foes.includes(el) || piles().includes(el) || el.matches(".phases *")) {
       if (list.includes(el)) lastSpot = address(el);
       lostSince = 0;
       return;
@@ -758,7 +812,15 @@ export default function (api) {
       }
       return true;
     }
-    const { rows: list, side } = boardTargets();
+    const { rows: list, side, foes } = boardTargets();
+    if (foes.includes(from)) {
+      // Reliques du boss : entre elles, puis retour sur le terrain à gauche, ou sur mes cartes en bas.
+      const near = () => list.filter((el) => middle(el) < middle(from)).reduce((p, q) => (!p || gapTo(q, from) < gapTo(p, from) ? q : p), null);
+      const gapTo = (el, to) => Math.abs(midY(el) - midY(to)) * 2 + Math.abs(middle(el) - middle(to));
+      const to = dx ? across(foes, from, dx) || (dx < 0 && near()) : along(foes, from, dy, middle(from)) || (dy > 0 && homeRow()[0]);
+      if (to) goTo(to);
+      return true;
+    }
     const onSide = side.includes(from), onPhase = from.matches(".phases *");
     if (!list.length) return true;
     if (!onSide && !onPhase && !list.includes(from)) {
@@ -778,6 +840,8 @@ export default function (api) {
       // Les reliques sont tout à gauche, au bout des rangées du haut.
       if (!to && dx < 0 && side.length && !onPhase && midY(from) < innerHeight / 2)
         to = side.reduce((p, q) => (Math.abs(midY(q) - midY(from)) < Math.abs(midY(p) - midY(from)) ? q : p));
+      if (!to && dx > 0 && foes.length && !onPhase && midY(from) < innerHeight * 0.62)
+        to = foes.reduce((p, q) => (Math.abs(midY(q) - midY(from)) < Math.abs(midY(p) - midY(from)) ? q : p));
       if (to) goTo(to);
       return true;
     }
@@ -849,7 +913,9 @@ export default function (api) {
     } else {
       if (column === null) column = middle(from);
       // L'en-tête reste à l'écran quand la liste défile : on n'y monte que depuis le tout début.
-      to = top.includes(from) ? (dy > 0 ? along(list, from, dy, column) : null) : along(list, from, dy, column) || (dy < 0 && top.length ? closest(top, column) : null);
+      // La barre d'échange de la Forge flotte sur la liste : on n'y va qu'une fois les cartes et les filtres passés.
+      const still = list.filter((el) => !el.closest(".forge-toolbar"));
+      to = top.includes(from) ? (dy > 0 ? along(list, from, dy, column) : null) : (!from.closest(".forge-toolbar") && along(still, from, dy, column)) || along(list, from, dy, column) || (dy < 0 && top.length ? closest(top, column) : null);
     }
     if (to) {
       goTo(to);
@@ -863,15 +929,21 @@ export default function (api) {
   }
   // À l'ouverture, et après un changement d'onglet ou de filtre : la première carte, pas « Menu principal ».
   // La liste peut se retrier juste après (noms traduits) : on suit la première carte tant que le joueur n'a rien touché.
-  let openPage = null, untouched = false;
+  let openPage = null, openStep = "", untouched = false;
   function pageStart() {
     const page = $("#app .mod-page-screen");
     if (page !== openPage) {
       openPage = page;
       untouched = true;
     }
+    // Forge : changer d'étape montre d'autres cartes ; au retour, on retrouve celle qu'on avait choisie.
+    const step = $(".card-forge-wrap", page || document)?.dataset.step || "";
+    if (step !== openStep) {
+      openStep = step;
+      untouched = true;
+    }
     if (!page || !untouched || travel || !root.classList.contains("pad-active")) return;
-    const { list } = pageTargets(), first = list.find((el) => el.dataset.padId) || list.find((el) => el.matches(".legacy-tabs .legacy-active"));
+    const { list } = pageTargets(), first = list.find((el) => el.dataset.padId && "raLast" in el.dataset) || list.find((el) => el.dataset.padId) || list.find((el) => el.matches(".legacy-tabs .legacy-active"));
     if (!first || first === focused()) return;
     column = null;
     if (goTo(first) && first.dataset.padId) reveal(first);
@@ -887,14 +959,14 @@ export default function (api) {
   // Le clic redessine la page tout de suite : les cartes doivent retrouver leur nom avant que le jeu cherche la sélection.
   const pressTile = (el) => {
     untouched = false;
-    const before = $$(TILE), at = before.indexOf(tileOf(focused())), id = before[at]?.dataset.padId;
+    const step = $("#app .card-forge-wrap")?.dataset.step, before = $$(TILE), at = before.indexOf(tileOf(focused())), id = before[at]?.dataset.padId;
     press(el);
     tagTiles();
     // Même place, même carte : son nom peut avoir été traduit entre-temps.
     const after = $$(TILE);
     if (id && after.length === before.length && after[at] !== before[at] && after[at].dataset.padId) after[at].dataset.padId = id;
     // Un choix qui change d'étape (Forge) montre d'autres cartes : on repart de la première.
-    else if (after.length !== before.length) untouched = true;
+    if (after.length !== before.length || $("#app .card-forge-wrap")?.dataset.step !== step) untouched = true;
   };
   const primary = () => $$("#app .mod-page-screen .legacy-primary").find((el) => usable(el) && !tileOf(el));
   function pageScheme() {
@@ -905,7 +977,13 @@ export default function (api) {
     // B : le bouton « Retour » de la page, qui revient à l'écran d'où l'on vient (le jeu allait au menu principal).
     const leave = $$("#app .mod-page-screen .legacy-head button").find(usable);
     if (leave) map[B] = () => leave.click();
-    if (primary()) map[START] = () => void (untouched = false) || (focused() === primary() ? tap(A) : (goTo(primary()), reveal(primary())));
+    // Sans filtres à parcourir, L1 et R1 tournent la page : deux rangées d'un coup.
+    if (!map[L1] && $$(TILE).length > 12) Object.assign(map, { [L1]: () => leaf(-1), [R1]: () => leaf(1) });
+    // Forge : START complète le paiement, puis va sur l'échange quand il est prêt.
+    const trade = $("#app .forge-toolbar .legacy-primary");
+    if (trade && focused() === trade) map[A] = () => { untouched = true; tap(A); };
+    if (autoPay()) map[START] = () => pressTile(autoPay());
+    else if (primary()) map[START] = () => void (untouched = false) || (focused() === primary() ? ((untouched = !!trade), tap(A)) : (goTo(primary()), reveal(primary())));
     if (own)
       Object.assign(map, {
         [A]: () => pressTile(own.plus || (own.minus ? null : own.look)),
@@ -913,6 +991,19 @@ export default function (api) {
         [X]: () => pressTile(own.look),
       });
     return map;
+  }
+  const autoPay = () => $$("#app .mod-page-screen .forge-auto").find((el) => usable(el) && !el.disabled);
+  function leaf(way) {
+    untouched = false;
+    const from = tileOf(focused()) || $$(TILE).find(usable), page = from?.closest(".scroll"), tiles = $$(TILE).filter(usable);
+    if (!from || !page) return;
+    const x = middle(from), goal = midY(from) + way * Math.max(page.clientHeight * 0.75, box(from).height + 12);
+    const ahead = tiles.filter((el) => (midY(el) - midY(from)) * way > 8);
+    const to = ahead.reduce((best, el) => { const n = Math.abs(midY(el) - goal) * 3 + Math.abs(middle(el) - x); return !best || n < best.n ? { el, n } : best; }, null)?.el;
+    if (!to) return;
+    column = null;
+    goTo(to);
+    reveal(to);
   }
   function pageHelp() {
     const tile = tileOf(focused()), own = tile?.dataset.padId ? tileButtons(tile) : null, el = focused();
@@ -923,7 +1014,8 @@ export default function (api) {
       own?.look && (own.plus || own.minus) && ["x", say("Détails", "Details")],
       many(".legacy-chip") && [["lb", "rb"], say("Filtre", "Filter")],
       many(".legacy-tabs button") && [["lt", "rt"], say("Onglet", "Tab")],
-      primary() && ["start", primary() === el ? say("Confirmer", "Confirm") : say("Valider", "Done")],
+      !many(".legacy-chip") && $$(TILE).length > 12 && [["lb", "rb"], say("Page", "Page")],
+      autoPay() ? ["start", say("Choix auto", "Auto-select")] : primary() && ["start", primary() === el ? say("Confirmer", "Confirm") : say("Valider", "Done")],
       ["b", say("Retour", "Back")],
     ].filter(Boolean);
   }
@@ -1077,7 +1169,7 @@ export default function (api) {
       }
     } else {
       const away = ({ r }) => Math.max(r.left - x, x - r.right, 0);
-      const score = (it) => Math.max(gap(it), 0) + away(it) * (cross(it) > 0 ? 0.6 : 2) + Math.abs(middle(it.el) - x) * 0.02;
+      const score = (it) => Math.max(gap(it), 0) + away(it) * (cross(it) > 0 ? 0.3 : 2) + Math.abs(middle(it.el) - x) * 0.02;
       // D'abord la suite de la liste où l'on est, même défilée hors de vue ; ensuite le reste de l'écran.
       const home = scrollerOf(from);
       if (home && scope.contains(home)) to = pick(ahead.filter((it) => home.contains(it.el)), score);
@@ -1231,7 +1323,10 @@ export default function (api) {
       return value && settled[i];
     });
     // L3 maintenu : rouvrir l'écran du bas, quand Android l'affiche zoomé ou coupé.
-    if (!down[L3]) l3Since = 0;
+    if (!down[L3]) {
+      if (l3Since > 0) remind(); // appui court : revoir les touches
+      l3Since = 0;
+    }
     else if (!l3Since) l3Since = performance.now();
     else if (l3Since > 0 && performance.now() - l3Since > 900) {
       l3Since = -1;
@@ -1374,8 +1469,11 @@ export default function (api) {
     root.style.setProperty("--thor-ask", JSON.stringify(text).replace(/\\n/g, "\\a "));
   }
   function duelHelp() {
+    const auto = autoButton();
+    if (auto && autoPlays(auto)) return [["rs", say("Reprendre la main", "Take over")], ["select", say("Options", "Options")]];
     const ask = question();
-    if (ask && !popButtons().length) return questionHelp(ask);
+    const hand = auto && ["rs", say("Jeu auto", "Autoplay")];
+    if (ask && !popButtons().length) return [...questionHelp(ask), hand].filter(Boolean);
     if (popButtons().length)
       return [["a", say("Choisir", "Choose")], ["b", say("Annuler", "Cancel")], [["lb", "rb"], say("Choix suivant", "Next choice")]];
     const el = focused(), phase = nextPhase(), picks = choices();
@@ -1397,6 +1495,7 @@ export default function (api) {
       piles().length && ["rt", say("Cimetières", "Piles")],
       chain && ["lt", say("Chaîne", "Chain")],
       confirmButton() && ["start", say("Confirmer", "Confirm")],
+      hand,
       ["select", say("Options", "Options")],
     ].filter(Boolean);
   }
@@ -1416,6 +1515,14 @@ export default function (api) {
     ["a", say("Choisir", "Select")], ["b", say("Retour", "Back")], [["lb", "rb"], say("Adversaire", "Opponent")],
     ["start", say("Combattre", "Fight")], ["select", "Options"],
   ];
+  const SIGNS = { a: "Ⓐ", b: "Ⓑ", x: "Ⓧ", y: "Ⓨ" };
+  let softKey = "", softTimer = 0, helpLine = "";
+  // Le rappel discret : visible quand les touches changent de rôle, ou d'une pression sur L3, puis il s'efface.
+  function remind() {
+    clearTimeout(softTimer);
+    bar.classList.remove("thor-help-faded");
+    softTimer = setTimeout(() => bar.classList.add("thor-help-faded"), 4000);
+  }
   // Ailleurs : l'aide du jeu, redessinée dans la même barre.
   function gameHelp() {
     const box = $$(".pad-legend.on").at(-1);
@@ -1441,10 +1548,19 @@ export default function (api) {
     // Une fenêtre du jeu passe au-dessus de tout : la barre doit y entrer pour rester visible.
     const host = dialog() || document.body;
     if (bar.parentElement !== host) host.append(bar);
-    const key = JSON.stringify(entries);
-    root.classList.toggle("thor-help-on", entries.length > 0);
+    // Où l'écrire : sur l'écran du bas, en petit et un instant en haut, ou dans la barre entière.
+    const key = JSON.stringify(entries), full = options.help_place === "Full bar", below = options.help_place === "Bottom screen" && secondScreen();
+    const where = [screen(), !!dialog(), entries.map(([keys]) => keys).join()].join("|");
+    root.classList.toggle("thor-help-on", full && entries.length > 0);
+    root.classList.toggle("thor-help-soft", !full && !below && entries.length > 0);
+    if (where !== softKey) {
+      softKey = where;
+      remind();
+    }
     if (key === barKey) return;
     barKey = key;
+    helpLine = entries.map(([keys, label]) => [].concat(keys).map((name) => SIGNS[name] || NAMES[name] || name.toUpperCase()).join("/") + "\u00a0" + label.replace(/ /g, "\u00a0")).join(" · ");
+    if (below) document.dispatchEvent(new Event("focusin"));
     bar.replaceChildren(
       ...entries.map(([keys, label]) => {
         const item = document.createElement("span");
@@ -1499,7 +1615,7 @@ export default function (api) {
   root.classList.toggle("thor-ask", options.prompts);
   root.classList.toggle("thor-fr", fr());
   root.classList.toggle("thor-own-help", options.help);
-  const bottom = bottomScreen({ api, options, active: secondScreen, screen, focused, inDuel, getQuestion: () => question(), ready, press, nextPhase, tileButtons, pressTile });
+  const bottom = bottomScreen({ api, options, active: secondScreen, screen, focused, inDuel, getQuestion: () => question(), ready, press, nextPhase, tileButtons, pressTile, keysLine: () => (options.help && options.help_place === "Bottom screen" && root.classList.contains("pad-active") ? helpLine : "") });
   setInterval(() => {
     if (document.hidden) return;
     try {
@@ -1519,7 +1635,7 @@ export default function (api) {
 // qu'afficher ces données. Le mod complète cette description juste avant l'envoi : la sélection sur tous les écrans, la
 // question posée en duel, un dos de carte quand l'image n'est pas livrée avec le jeu, et un bouton utile à la place de
 // « Copier l'état ». Le jeu garde le reste : deck, boutique, Cimetières, historique.
-function bottomScreen({ api, options, active, screen, focused, inDuel, getQuestion, ready, press, nextPhase, tileButtons, pressTile }) {
+function bottomScreen({ api, options, active, screen, focused, inDuel, getQuestion, ready, press, nextPhase, tileButtons, pressTile, keysLine }) {
   const KEYS = new Set("screen selected duelIdentity turn player lp enemyLp phase hand ownField enemyField enemyFacedown ownGrave enemyGrave activeEffects duelLog runKey character gold relics deck inventory inventoryTruncated minimum maximum extraLimit copyRules readOnlyDeck offers rewards lang labels".split(" "));
   const isSnapshot = (v) => !!v && typeof v === "object" && typeof v.screen === "string" && v.screen !== "unavailable" && Object.keys(v).every((key) => KEYS.has(key));
   const content = () => api.content?.() || {};
@@ -1559,6 +1675,7 @@ function bottomScreen({ api, options, active, screen, focused, inDuel, getQuesti
   const BACK = "/assets/card-back.jpg", pictures = new Map();
   function picture(path) {
     if (!path) return "";
+    if (readsSmall && modPicture({ art: path })) return path;
     const src = path.replace(/^\//, "");
     if (!pictures.has(src)) {
       pictures.set(src, null);
@@ -1572,12 +1689,74 @@ function bottomScreen({ api, options, active, screen, focused, inDuel, getQuesti
     }
     return pictures.get(src) === false ? "" : "/" + src;
   }
-  const withBack = (row) => {
+  // Depuis la 0.2.75, le panneau accepte aussi une petite image dessinée par le jeu (data:...). Le jeu ne la donne que
+  // pour la carte choisie : on fait de même pour les listes (main, terrain, Deck, boutique) et pour nos propres fiches.
+  const SMALL = /^data:image\//, LIMIT = 330000, LIST_BUDGET = 150000, CARD = 480; // le jeu coupe le panneau au-delà de 350 000
+  let readsSmall = false, table = null, drawing = Promise.resolve();
+  const isBlob = (url) => typeof url === "string" && url.startsWith("blob:");
+  fetch(new URL("dual-screen-panel.html", document.baseURI).href).then((r) => r.text()).then(async (html) => {
+    if (!/img-src[^;"]*\bdata:/.test(html)) return;
+    table = await cardTable();
+    readsSmall = true;
+    refresh();
+  }).catch(() => {});
+  // Les images des cartes de mods sont dans une table du jeu, la seule Map dont get est redéfini sur l'objet.
+  async function cardTable() {
+    const base = document.baseURI, entry = [...document.scripts].find((el) => /\/mobile\.js(?:[?#]|$)/.test(el.src))?.src || new URL("mobile.js", base).href;
+    const file = (await fetch(entry).then((r) => r.text())).match(/\.\/(client-mod-loader-[\w-]+?\.js)/)?.[1];
+    const module = await import(new URL(file || "src/core/card-assets.js", base).href);
+    return Object.values(module).find((value) => value instanceof Map && Object.hasOwn(value, "get")) || null;
+  }
+  // L'adresse d'une image de mod, ou "" quand l'image est livrée avec le jeu.
+  function modPicture(row) {
+    try {
+      if (isBlob(row.art)) return row.art;
+      if (row.id) {
+        const url = table?.get(Number(row.id));
+        if (isBlob(url)) return url;
+      }
+      const path = String(row.art || "").replace(/^\//, ""), url = path && !SMALL.test(path) ? api.asset?.(path) : "";
+      return isBlob(url) ? url : "";
+    } catch { return ""; }
+  }
+  const drawn = new Map();
+  let told = 0;
+  function small(src, width) {
+    const key = width + "|" + src;
+    if (!drawn.has(key)) {
+      if (drawn.size >= 300) drawn.delete(drawn.keys().next().value);
+      drawn.set(key, "");
+      // L'une après l'autre, pour ne pas ralentir le jeu.
+      drawing = drawing.then(async () => {
+        const image = new Image();
+        image.src = src;
+        await image.decode();
+        // Jamais plus grand que l'original : agrandir ne ferait que du flou et du poids.
+        const canvas = document.createElement("canvas"), size = Math.min(width, image.naturalWidth);
+        canvas.width = size;
+        canvas.height = Math.round((size * image.naturalHeight) / image.naturalWidth);
+        canvas.getContext("2d").drawImage(image, 0, 0, size, canvas.height);
+        drawn.set(key, canvas.toDataURL("image/webp", width > 150 ? 0.88 : 0.6));
+        clearTimeout(told);
+        told = setTimeout(refresh, 80);
+      }).catch(() => {}); // image illisible : le dos de carte reste
+    }
+    return drawn.get(key);
+  }
+  let budget = 0;
+  const withBack = (row, width = 96) => {
+    if (!row) return row;
     // Le panneau refuse les noms encodés (« Twin%20Banner.png ») que le jeu lui envoie pour les reliques.
-    if (row?.art?.includes("%")) { try { row = { ...row, art: decodeURIComponent(row.art) }; } catch {} }
-    if (!row?.id) return row;
-    const art = picture(row.art);
-    return art ? row : { ...row, art: BACK };
+    if (row.art?.includes("%") && !SMALL.test(row.art)) { try { row = { ...row, art: decodeURIComponent(row.art) }; } catch {} }
+    const own = readsSmall && modPicture(row);
+    if (own) {
+      const art = width > 150 || budget > 0 ? small(own, width) : "";
+      if (art && width <= 150) budget -= art.length;
+      return { ...row, art: art || (SMALL.test(row.art || "") ? row.art : row.id ? BACK : "") };
+    }
+    if (SMALL.test(row.art || "")) return row;
+    if (!row.id) return row;
+    return picture(row.art) ? row : { ...row, art: BACK };
   };
 
   // ---- Ce qui est choisi en haut ----
@@ -1621,10 +1800,12 @@ function bottomScreen({ api, options, active, screen, focused, inDuel, getQuesti
     const into = Object.entries(content().fusionMaterials || {}).filter(([, entry]) => entry?.pieces?.includes(id));
     if (into.length) text.push(say("MATÉRIEL FUSION POUR", "FUSION MATERIAL FOR") + "\n" + into.slice(0, 4).map(([key]) => (found.includes(key) ? name(key) : "???")).join(", "));
     const art = info.art == null ? "" : "/assets/relics/" + (/[.](png|svg|jpe?g|webp|gif)$/i.test(info.art) ? info.art : info.art + ".jpg");
+    // Expanded pose d'abord une miniature (56 px), puis la vraie image dans la page : on prend celle qui est affichée.
+    const key = CSS.escape(id), seen = $("img", tile || el || root) || $(`:is([data-relic="${key}"],[data-ra-relic="${key}"],[data-enemy-relic="${key}"]) img`), shown = seen?.currentSrc || seen?.src;
     const use = clean(tile?.querySelector(".legacy-tag")?.textContent), deck = clean(tile?.querySelector(".legacy-relic-deck")?.textContent);
     return {
       name: tr(row[0]), type: parts?.length === 2 ? say("Relique obscure", "Shadow relic") : recipe ? say("Relique fusionnée", "Fused relic") : say("Relique", "Relic"),
-      race: use, attribute: deck, text: text.join("\n\n"), art: picture(art), count: 1,
+      race: use, attribute: deck, text: text.join("\n\n"), art: readsSmall && isBlob(shown) ? shown : picture(art), count: 1,
     };
   }
   // À la souris ou au doigt, la sélection est le dernier élément visé.
@@ -1643,8 +1824,18 @@ function bottomScreen({ api, options, active, screen, focused, inDuel, getQuesti
     const offer = screen() === "shop" && el.closest("[data-shop-item]"), sold = offer && api.state?.()?.run?.shop?.[Number(offer.dataset.shopItem)];
     if (sold?.kind === "artifact") return relicRow(sold.id, offer);
     const own = el.closest("[data-ra-card]");
-    return own ? cardRow(own.dataset.raCard) : null;
+    if (!own) return null;
+    // Ce que la Forge sait de la carte (stock, synergie, provenance) s'écrit en bas, au-dessus de l'effet.
+    const row = cardRow(own.dataset.raCard), notes = [$(".forge-stock", own), ...$$(".forge-info > *", own)].map((node) => clean(node?.textContent)).filter(Boolean);
+    return row && notes.length ? { ...row, text: notes.join("\n") + "\n\n" + row.text } : row;
   }
+  // Toucher l'image d'une carte : tout est déjà écrit en bas, inutile d'ouvrir une fenêtre par-dessus la liste.
+  document.addEventListener("click", (event) => {
+    if (!event.isTrusted || !active() || !options.bottom_follow || !event.target.closest?.("#app .mod-page-screen .legacy-card > .legacy-picture")) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    refresh();
+  }, true);
   // Le texte d'un élément, avec un retour à la ligne après chaque bloc.
   function textOf(node, skip = null) {
     const parts = [];
@@ -1665,7 +1856,7 @@ function bottomScreen({ api, options, active, screen, focused, inDuel, getQuesti
     const title = $("h2,h3,h4,b,strong", tip), name = clean(title?.textContent);
     if (!name) return null;
     const img = $("img", tip)?.getAttribute("src") || "";
-    return { name, type: "", text: textOf(tip, title), art: /^\/?assets\//.test(img) ? picture(img) : "", count: 1 };
+    return { name, type: "", text: textOf(tip, title), art: /^\/?assets\//.test(img) ? picture(img) : readsSmall && isBlob(img) ? small(img, CARD) : "", count: 1 };
   }
 
   // ---- Duel : la question posée ----
@@ -1735,12 +1926,13 @@ function bottomScreen({ api, options, active, screen, focused, inDuel, getQuesti
     return null;
   }
 
-  function complete(c) {
+  function complete(c, room = LIST_BUDGET) {
+    budget = room;
     const out = { ...c, lang: c.lang || (root.lang || "en").slice(0, 2), labels: { ...(c.labels || {}) } }, L = out.labels;
     for (const key of ["hand", "ownField", "enemyField", "ownGrave", "enemyGrave", "deck", "offers"])
-      if (Array.isArray(out[key])) out[key] = out[key].map(withBack);
+      if (Array.isArray(out[key])) out[key] = out[key].map((row) => withBack(row));
     const pick = options.bottom_follow ? chosen() || (c.selected && !/^(mod-page)$/.test(c.screen) ? c.selected : null) || bubble() : c.selected;
-    out.selected = withBack(pick) || null;
+    out.selected = withBack(pick, CARD) || null;
     // Le prix, que notre fiche de relique n'a pas.
     if (out.selected && c.selected?.price != null && out.selected.price == null && out.selected.name === c.selected.name) out.selected = { ...out.selected, price: c.selected.price, currency: c.selected.currency };
     if (out.selected && !out.selected.id && /^(Relique|.*relic)/i.test(out.selected.type || "")) L["Card details"] = say("Relique", "Relic");
@@ -1752,7 +1944,16 @@ function bottomScreen({ api, options, active, screen, focused, inDuel, getQuesti
       const head = own.subject ? "" : own.prompt.split("\n")[0].slice(0, 90);
       const body = [own.answers.join("\n"), own.subject?.text, same || own.ask.kind === "pick" ? "" : own.prompt.slice(head.length).trim(), recent].filter(Boolean).join("\n\n");
       L["Card details"] = (own.ask.kind === "pick" && own.prompt.split("\n")[0].slice(0, 70)) || own.title;
-      out.selected = withBack({ ...(own.subject || { name: head || own.title, art: "", count: 1 }), text: body });
+      out.selected = withBack({ ...(own.subject || { name: head || own.title, art: "", count: 1 }), text: body }, CARD);
+    }
+    // Forge, deuxième étape : où en est l'échange.
+    const pay = $("#app .mod-page-screen .forge-toolbar .forge-target-label");
+    if (pay) L["Card details"] = clean($(".forge-count", pay)?.textContent) + " · " + clean($(".forge-name", pay)?.textContent);
+    // Le rappel des touches, à la place du nom du duelliste et des pièces, que l'écran du haut montre déjà.
+    const keys = keysLine();
+    if (keys) {
+      out.character = keys;
+      delete out.gold;
     }
     const button = action();
     if (button) L["Copy snapshot"] = button.label;
@@ -1769,7 +1970,8 @@ function bottomScreen({ api, options, active, screen, focused, inDuel, getQuesti
   JSON.stringify = function (value, ...rest) {
     if (rest.length === 0 && isSnapshot(value) && active()) {
       try {
-        return stringify(complete(value));
+        const json = stringify(complete(value));
+        return json.length > LIMIT ? stringify(complete(value, 0)) : json;
       } catch (error) {
         console.warn("[Mode Thor] écran du bas :", error);
       }

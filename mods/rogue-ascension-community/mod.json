@@ -2,13 +2,22 @@
   "format": 1,
   "id": "rogue-ascension-community",
   "name": "Rogue Ascension – Community Edition (perso)",
-  "version": "1.7.4",
+  "version": "1.7.5",
   "author": "Rogue Ascension",
   "description": "Deck Legacy · Relic Legacy · Card Forge · Victory Streak · Duelist Progression · Deck Builder Helper. Français / English / Deutsch. Solo runs only.",
   "separateSave": true,
   "requires": [],
   "loadAfter": [],
   "changelog": [
+    {
+      "version": "1.7.5",
+      "date": "2027-01-02",
+      "notes": [
+        "Forge, aide au deck, série et niveau : le bouton en haut à droite, Échap et la touche Retour ramènent à l'écran d'où l'on vient (boutique, deck, choix de l'adversaire) au lieu du menu principal.",
+        "Forge refaite : on choisit la carte voulue, puis les cartes à donner. La barre d'échange tient sur une ligne et ne recouvre plus les cartes, et deux fois plus de cartes sont visibles.",
+        "Deck Héritage, Forge, aide au deck : le bouton « Détails » devient un « i » sur l'image, et les filtres tiennent sur une ligne sur petit écran."
+      ]
+    },
     {
       "version": "1.7.4",
       "date": "2027-01-01",

@@ -77,16 +77,13 @@
 /* Independent card forge, sharing Deck Legacy card details and controls. */
 .card-forge-entry {border-color:#85c1b2;color:#bceee1}
 .card-forge-wrap .legacy-title h2,.card-forge-wrap .legacy-zone {color:#bceee1}
-.card-forge-wrap .forge-toolbar {position:sticky;top:0;z-index:3;box-shadow:0 3px 12px #080b137a}
-.forge-toolbar .forge-target-label {flex:1 1 175px;min-width:0;overflow-wrap:anywhere}
 .forge-pick-summary {display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}
 .forge-pick-chip {font-size:12px;padding:4px 8px;border:1px solid #aa956a66;border-radius:4px;background:#282c39;overflow-wrap:anywhere}
 .card-forge-wrap .legacy-card .legacy-primary {font-size:12px;padding:6px;min-height:36px;margin-top:auto}
-@media(max-width:520px){.card-forge-wrap .forge-toolbar{position:static}}
 
 /* Character sources in the card forge. */
-.forge-target-modes {display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.forge-target-modes button {flex:1 1 175px}
+.legacy-tabs.forge-target-modes {padding:4px 0 10px}
+.forge-target-modes button {flex:1 1 150px}
 .forge-card-source {font-size:11px;line-height:1.35;color:#a8b8c5;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .forge-new-card {color:#bceee1;font-weight:700}
 .card-forge-wrap .legacy-filterbar .legacy-sort {min-width:145px}
@@ -346,3 +343,58 @@ html:not(.pad-active) .legacy-wrap :is(button,select,input):focus-visible {outli
 .deck-quick-types > .ra-community-header-actions > button {display:flex;align-items:center;justify-content:center;width:44px;min-width:0;min-height:0;padding:0}
 /* Header icons stay side by side: stacked, they covered the search box and the Life Points on small screens. */
 #app header .tools .ra-community-header-actions:has(> .navigation-icon-button) {flex:0 0 auto;flex-wrap:nowrap;max-width:none}
+
+/* The way back is the button at the top right of the page (raiseBack). */
+.legacy-head .ra-back-raised {display:none}
+/* Every card tile: the details are a round button on the picture, so a card needs one row of buttons only. */
+.legacy-card {position:relative}
+.legacy-wrap .legacy-card > .legacy-detail-button {position:absolute;top:11px;right:11px;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;background:#0d1a24e6;border-color:#ffffff66;font-size:0}
+.legacy-card > .legacy-detail-button::before {content:"i";font:italic 700 16px/1 Georgia,serif;color:#fff}
+/* Forge: the picture, the name, one line of numbers. What the card is good for and where it comes from follow, small. */
+.card-forge-wrap .legacy-picture {height:150px}
+.card-forge-wrap .legacy-name {min-height:2.3em;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.forge-stock {color:#a8b8c5;white-space:nowrap}
+.forge-new .forge-stock {color:#bceee1}
+.forge-wish-badge {position:absolute;top:11px;left:11px;padding:3px 7px;border-radius:99px;background:#e8c879;color:#241d12;font-weight:800;line-height:1.1}
+.forge-info {display:grid;gap:3px;font-size:11px}
+.legacy-card .forge-info > :is(.legacy-muted,.ra-wish-forge-label) {display:none}
+.legacy-card .forge-info > small {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.legacy-detail-body .forge-info {gap:5px;margin:8px 0;padding:9px 11px;border-radius:8px;background:#0a1a21c9}
+.legacy-detail-body .forge-info > small {display:block;font-size:13px}
+.forge-warning {color:#ffb5a5}
+.forge-help {margin:8px 0;padding:4px 12px;border-radius:8px;background:#0a1a21c9;font-size:13px}
+.forge-help[hidden] {display:none}
+.forge-help > p {margin:6px 0}
+.legacy-wrap .forge-help-button {width:36px;padding:0;border-radius:50%;font-weight:700}
+/* What you get, how far you are, and the buttons: one line, flush with the top of the page while the list scrolls. */
+.card-forge-wrap .forge-toolbar {position:sticky;top:var(--forge-top,0px);z-index:3;flex-wrap:nowrap;gap:8px;margin:0 0 10px;padding:7px 10px;background:#14202bf7;border-color:#7fb7c9;box-shadow:0 6px 14px #080b13b3}
+.forge-target-art {flex:none;width:33px;height:48px;border-radius:3px;overflow:hidden;background:#272735}
+.forge-target-art img {width:100%;height:100%;object-fit:contain}
+.forge-toolbar .forge-target-label {flex:1 1 auto;min-width:0;display:grid;gap:2px;line-height:1.15}
+.forge-toolbar .forge-target-label > * {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.forge-toolbar .forge-count {font-size:13px}
+.forge-ready .forge-count {color:#9ce1b0}
+.legacy-wrap .forge-toolbar select {flex:none;width:72px}
+.forge-toolbar button {flex:none}
+@media(max-width:520px){
+  .card-forge-wrap .forge-toolbar {flex-wrap:wrap}
+  .forge-toolbar .forge-target-label {flex-basis:60%}
+  .legacy-toolbar.forge-toolbar .legacy-primary {width:auto;flex:1}
+  .card-forge-wrap .legacy-picture {height:118px}
+}
+/* Landscape phones and handhelds: two rows of cards on screen, filters on one line. */
+@media (orientation:landscape) and (max-height:640px){
+  .legacy-wrap {padding-top:8px}
+  .legacy-wrap .legacy-tabs {padding:2px 0 6px;border:0}
+  .legacy-wrap .legacy-filterbar {gap:6px;align-items:center}
+  .legacy-wrap .legacy-filterbar .legacy-sort > span {display:none}
+  .legacy-wrap .legacy-filterbar .legacy-sort {min-width:0;flex:0 1 150px}
+  .legacy-wrap .legacy-filterbar button:not(.forge-help-button) {padding:5px 9px;font-size:13px}
+  .legacy-wrap .legacy-zone {margin:8px 0 5px;font-size:15px}
+  .legacy-wrap .legacy-picture {height:132px}
+  /* The game's bar already shows the title of the page. */
+  .legacy-head:has(.ra-back-raised) > .legacy-title h2 {display:none}
+  .legacy-wrap:has(.ra-back-raised) {padding-top:8px}
+  .legacy-wrap .legacy-tabs {padding-top:4px}
+  .helper-reference-box .helper-reference select {width:auto;max-width:210px}
+}

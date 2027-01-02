@@ -1283,7 +1283,7 @@ export default function (api) {
       name,description:tr.description||tr.desc||(lang==="de"?(c.desc_de||c.description_de):(c.desc_en||c.description_en))
     }};
   }
-  async function showCard(host, row, trigger) {
+  async function showCard(host, row, trigger, note) {
     row=localizedCard(row,localizedCatalog());
     if (host.querySelector(".legacy-card-detail[open]")) return;
     const dialog = el("dialog", "legacy-card-detail");
@@ -1299,7 +1299,7 @@ export default function (api) {
     const kind = el("p","legacy-detail-type", [t(row.kind), row.extra ? "Extra Deck" : t("Hauptdeck")].filter(Boolean).join(" · "));
     const description = el("p", "legacy-detail-text", t("Kartentext wird geladen …"));
     description.setAttribute("aria-live","polite");
-    body.append(kind, el("h3","",t("Kartentext")), description);
+    body.append(kind, ...(note?.childNodes.length ? [note.cloneNode(true)] : []), el("h3","",t("Kartentext")), description);
     layout.append(art, body); dialog.append(head, layout);
     dialog.addEventListener("close", () => {
       dialog.remove();
@@ -2121,8 +2121,9 @@ export default function (api) {
           data ? data.archive.reduce((s, r) => s + r.count, 0) + t(" Karten · ") + (data.relic_archive || []).length + t(" Relikte dauerhaft gespeichert") : t("Dein Archiv bleibt erhalten.")));
         const back = btn(origin === "ending" ? t("Zurück zum Run-Ende") : origin === "characters" ? t("Zurück zu den Duellanten") : t("Hauptmenü"),
           () => void flush() || api.go(origin === "ending" && ["complete","gameover"].includes(api.state()?.run?.stage) ? "ending" : origin === "characters" ? "characters" : "title"));
+        back.classList.add("ra-back"); back.dataset.home = origin === "ending" || origin === "characters" ? "" : "1";
         head.append(title, back);
-        host.append(head);
+        host.append(head); raiseBack();
         const tabs = el("div", "legacy-tabs");
         for (const [id,label] of [["save",t("Karten sichern")],["relic-save",t("Relikte sichern")],["start",t("Startkarten wählen")],["relic-start",t("Startrelikte wählen")]]) {
           const b = btn(label, () => changeTab(id), tab === id ? "legacy-active" : "");
@@ -2224,6 +2225,37 @@ export default function (api) {
   // reward (0 coins) requests the complete current state after saving.
   const refreshGame = () => api.command("mod-event", {ref:"menu:rogue-ascension-community:ascension-refresh:0",action:0});
 
+  // One way back, where players look for it: the button at the top right of the page, Escape and the Back key of a phone all
+  // return to the screen the page was opened from. They used to leave for the main menu, run included.
+  const pageBack = () => document.querySelector("#app .mod-page-screen .legacy-head .ra-back");
+  const topButton = () => document.querySelector('#app header [data-do="title"]');
+  function raiseBack() {
+    const back = pageBack(), top = topButton();
+    if (!back || !top) return;
+    back.classList.add("ra-back-raised");
+    if (back.dataset.home) return;
+    const label = "← " + back.textContent.trim();
+    top.setAttribute("data-no-i18n", "");
+    if (top.textContent !== label) top.textContent = label;
+    top.setAttribute("aria-label", back.textContent.trim());
+  }
+  document.addEventListener("click", (event) => {
+    const top = event.target.closest?.('#app header [data-do="title"]'), back = top && pageBack();
+    if (!back || back.dataset.home) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    back.click();
+  }, true);
+  const gameBack = window.androidBack;
+  if (gameBack) window.androidBack = (...args) => {
+    const back = pageBack();
+    if (!back || back.dataset.home || document.querySelector("dialog[open]")) return gameBack(...args);
+    if (performance.now() - (window.padBackAt || 0) < 500) return;
+    window.androidBackAt = performance.now();
+    back.click();
+  };
+  setInterval(raiseBack, 400);
+
   // Dedicated pages keep the new systems independent of existing mod screens.
   function goFromNewPage(origin, fromHub, hubTab) {
     api.go(["shop","ending","routes","draft","characters"].includes(origin)?origin:"title");
@@ -2233,6 +2265,7 @@ export default function (api) {
     heading.append(el("h2","",title));
     const back=btn(origin==="shop"?t("Zurück zum Shop"):origin==="ending"?t("Zurück zum Run-Ende"):origin==="draft"?t("Zurück zum Deck"):origin==="routes"?t("Zurück zur Gegnerwahl"):origin==="characters"?t("Zurück zu den Duellanten"):t("Hauptmenü"),
       ()=>goFromNewPage(origin,opts.fromHub,opts.hubTab));
+    back.classList.add("ra-back");back.dataset.home=["shop","ending","draft","routes","characters"].includes(origin)?"":"1";setTimeout(raiseBack);
     back.disabled=locked;head.append(heading,back);host.append(head);
   }
   api.page({
@@ -2242,7 +2275,7 @@ export default function (api) {
       const origin=opts.origin||"title",host=el("div","legacy-wrap ascension-wrap card-forge-wrap");
       root.replaceChildren(host);
       let data=null,busy=false,error="",receipt=null,target=null,picks=[],quantity=1,step="target",targetMode="deck",sourceMode="",missingOnly=false,includeOther=false,standardOnly=false;
-      let wishOnly=false,wishLookup=new Map();
+      let wishOnly=false,wishLookup=new Map(),helpOpen=false;
       const receiptText=()=>receipt?(receipt.made>1?receipt.made+" × ":"")+shownName(receipt)+t(" erhalten! ")+receipt.paid+t(" Karten eingetauscht."):"";
       let anchor=null,targetTiles=new Map();
       const search={};
@@ -2414,42 +2447,39 @@ export default function (api) {
         const active=step==="target"?row.id===target:n>0;
         const tile=el("article","legacy-card"+(active?" legacy-picked":""));
         tile.setAttribute("data-ra-card",row.id);
-        const pic=btn("",()=>showCard(host,row,pic),"legacy-picture legacy-preview-image");
+        const pic=btn("",()=>showCard(host,row,pic,note),"legacy-picture legacy-preview-image");
         pic.disabled=busy;pic.setAttribute("aria-label",row.name+t(" ansehen"));setCardArt(pic,row);
         const name=el("div","legacy-name",row.name);
-        const info=el("small","legacy-muted",step==="target"?
-          targetMode==="template"?t("Besitzt du")+colon()+row.owned+"/"+row.reference+" · "+t("Fehlt: ")+row.missing+" · "+maxQuantity(row)+t(" erstellbar"):
-          row.inDeck+t(" im Deck · ")+row.count+"/"+row.copyLimit+t(" im Pool · ")+maxQuantity(row)+t(" erstellbar"):
-          row.count+t(" frei zum Tauschen"));
-        const detail=btn("Details",()=>showCard(host,row,detail),"legacy-detail-button");
+        const detail=btn("Details",()=>showCard(host,row,detail,note),"legacy-detail-button");
         detail.disabled=busy;detail.setAttribute("aria-label",row.name+t(" Kartentext ansehen"));
-        tile.append(pic,name,info);
+        // One short line under the name; the rest (why it fits, where it comes from) in .forge-info, which the details
+        // window repeats and a second screen can show instead.
+        const short=el("small","forge-stock",step==="target"?
+          targetMode==="template"?say("Besitz ","Possédées ","Owned ")+row.owned+"/"+row.reference:
+          say("Pool ","Réserve ","Pool ")+row.count+"/"+row.copyLimit+" · Deck "+row.inDeck:
+          say(row.count+" frei",row.count+(row.count>1?" disponibles":" disponible"),row.count+" available"));
+        short.setAttribute("data-no-i18n","");
+        tile.append(pic,name,short);
+        const note=el("div","forge-info");
+        if(step==="target")note.append(el("small","legacy-muted",targetMode==="template"?
+          t("Fehlt: ")+row.missing+" · "+maxQuantity(row)+t(" erstellbar"):maxQuantity(row)+t(" erstellbar")));
         const wish=wishLookup.get(row.id);
         if(wish){
-          const label=el("small","ra-wish-forge-label","★ "+t("Wunschliste")+" · "+t("Fehlt: ")+wish.missing);
-          label.title=step==="payment"?t("Diese Karte wird noch gesucht. Beim Tauschen geht dieses Exemplar verloren."):t("Auf der Wunschliste");
-          tile.append(label);
+          const badge=el("small","forge-wish-badge","★ "+wish.missing);
+          badge.title=t("Wunschliste")+" · "+t("Fehlt: ")+wish.missing;tile.append(badge);
+          note.append(el("small","ra-wish-forge-label",badge.title));
+          if(step==="payment")note.append(el("small","forge-warning",t("Diese Karte wird noch gesucht. Beim Tauschen geht dieses Exemplar verloren.")));
         }
-        if(step==="payment"&&wish&&!row.autoProtected)tile.append(el("small","forge-new-card",t("Wunschliste · Auto-geschützt")));
-        if(step==="payment"&&row.autoProtected){
-          const protectedLabel=el("small","forge-new-card",t(row.templateProtected?"Vorlage · Auto-geschützt":"Geschmiedet · Auto-geschützt"));
-          protectedLabel.title=t("Diese Kartenidentität wird nie automatisch als Opfer gewählt. Eine manuelle Auswahl bleibt möglich.");
-          tile.append(protectedLabel);
+        if(step==="payment"&&row.autoProtected)note.append(el("small","forge-new-card",t(row.templateProtected?"Vorlage · Auto-geschützt":"Geschmiedet · Auto-geschützt")));
+        if(step==="target"&&targetMode!=="deck"){
+          if(row.count===0)tile.classList.add("forge-new");
+          if(targetMode==="character"&&row.fitReasons?.length)note.append(el("small","forge-fit-reasons",row.fitReasons.slice(0,2).map(t).join(" · ")));
+          if(row.sources?.length)note.append(el("small","forge-card-source",row.sources.map(t).join(" · ")));
         }
-        if(step==="target"&&(targetMode==="character"||targetMode==="template")){
-          if(row.count===0)tile.append(el("small","forge-new-card",t("Noch nicht im Kartenpool")));
-          if(targetMode==="character"&&row.fitReasons?.length){
-            const fit=el("small","forge-fit-reasons",row.fitReasons.slice(0,2).map(t).join(" · "));
-            fit.title=row.fitReasons.map(t).join(" · ");tile.append(fit);
-          }
-          if(row.sources?.length){
-            const source=el("small","forge-card-source",row.sources.map(t).join(" · "));
-            source.title=row.sources.map(t).join(" · ");tile.append(source);
-          }
-        }
+        if(note.childNodes.length)tile.append(note);
         tile.append(detail);
         if(step==="target"){
-          const chooseBtn=btn(active?t("Gewählt"):t("Als Wunschkarte wählen"),()=>choose(row,tile),active?"legacy-active":"legacy-primary");
+          const chooseBtn=btn(active?t("Gewählt"):say("Wählen","Choisir","Choose"),()=>choose(row,tile),active?"legacy-active":"legacy-primary");
           chooseBtn.disabled=busy;chooseBtn.setAttribute("aria-label",row.name+t(" als Wunschkarte wählen"));
           tile.append(chooseBtn);
         }else{
@@ -2465,6 +2495,12 @@ export default function (api) {
       function draw(){
         if(!alive())return;
         targetTiles.clear();host.replaceChildren();pageHeader(host,t("Kartenschmiede"),origin,opts,busy);
+        host.dataset.step=step;
+        // Second step: back returns to the choice of the card, not to the shop.
+        if(step==="payment"){
+          const again=btn(say("Andere Karte","Autre carte","Another card"),()=>change("target"),"ra-back ra-back-raised");
+          again.dataset.home="";again.disabled=busy;host.querySelector(".ra-back").replaceWith(again);setTimeout(raiseBack);
+        }
         if(receipt){
           const line=el("p","ascension-reward");
           line.append(el("span","forge-name",(receipt.made>1?receipt.made+" × ":"")+receipt.name),el("span","",t(" erhalten! ")+receipt.paid+t(" Karten eingetauscht.")));host.append(line);
@@ -2473,53 +2509,45 @@ export default function (api) {
         if(busy)host.append(el("p","legacy-muted",t("Bitte warten …")));
         if(!data)return;
         if(!data.open){host.append(el("p","legacy-empty",localizeError(data.reason)));return;}
-        host.append(el("p","legacy-muted",t("Erstelle bis zu drei Exemplare einer Wunschkarte aus deinem Deck, Charakter-Kartenangebot oder der gewählten Deckvorlage. Pro Exemplar: sechs ungenutzte Karten. Keine Münzkosten.")));
-        const tabs=el("div","legacy-tabs");
-        for(const [id,title] of [["target",t("1. Wunschkarte")],["payment",t("2. Opferkarten")]]){
-          const b=btn(title,()=>change(id),step===id?"legacy-active":"");
-          b.disabled=busy||id==="payment"&&!desired();b.setAttribute("aria-pressed",String(step===id));tabs.append(b);
-        }
-        host.append(tabs);
+        // The rules, folded: they are read once.
+        let helpTexts=[],moreCards=null;
+        const help=(...texts)=>{helpTexts=texts;return "";};
         const selected=desired();
-        const tools=el("div","legacy-toolbar forge-toolbar");
-        const label=el("strong","",t("Opferkarten: ")+picks.length+" / "+cost());
-        const prize=selected?el("span","forge-target-label"):el("span","forge-target-label",t("Noch keine Wunschkarte"));
-        // The card name stays apart, so that the game can still translate it.
-        if(selected)prize.append(el("span","",t("Wunschkarte: ")+(quantity>1?quantity+" × ":"")),el("span","forge-name",localizedCard(selected,localizedCatalog()).name));
-        const reset=btn(t("Opfer leeren"),()=>{picks=[];redraw();});reset.disabled=busy||!picks.length;
-        const exchange=btn(cost()+t(" Karten verbindlich tauschen"),trade,"legacy-primary");
-        exchange.disabled=busy||!selected||quantity>maxQuantity(selected)||picks.length!==cost()||!enough();
-        tools.append(label,prize);
-        if(selected){
-          const amount=el("select");amount.setAttribute("aria-label",t("Exemplare erstellen"));
+        if(step==="payment"&&selected){
+          const tools=el("div","legacy-toolbar forge-toolbar"),shown=localizedCard(selected,localizedCatalog());
+          const thumb=el("div","helper-card-art forge-target-art");setCardArt(thumb,shown,false);
+          const prize=el("div","forge-target-label");
+          // The card name stays apart, so that the game can still translate it.
+          const state=el("strong","forge-count",picks.length+" / "+cost()+say(" Karten"," cartes à donner"," cards to give"));state.setAttribute("data-no-i18n","");
+          prize.append(el("span","forge-name",shown.name),state);
           const max=maxQuantity(selected);
-          for(let i=1;i<=max;i++){
-            const o=el("option","",i+" × ("+(i*unitCost())+t(" Karten)"));
-            o.value=String(i);o.selected=i===quantity;amount.append(o);
-          }
+          const amount=el("select");amount.setAttribute("aria-label",t("Exemplare erstellen"));amount.title=t("Exemplare erstellen");
+          for(let i=1;i<=max;i++){const o=el("option","","× "+i);o.value=String(i);o.selected=i===quantity;amount.append(o);}
           amount.disabled=busy||max<=1;
           amount.addEventListener("change",()=>{
             const n=Number(amount.value);
             if(busy||!Number.isInteger(n)||n<1||n>max)return;
             quantity=n;picks=picks.slice(0,cost());redraw();
           });
-          const amountLabel=el("label","legacy-sort");
-          amountLabel.append(el("span","",t("Exemplare erstellen")),amount);tools.append(amountLabel);
-        }
-        if(step==="payment"){
-          const auto=btn(t("Automatisch auswählen"),autoPick);
+          const auto=btn(say("Auto","Auto","Auto"),autoPick,"forge-auto");
           auto.setAttribute("aria-label",t("Opferkarten automatisch auswählen"));
           auto.title=t("Füllt die fehlenden Opferkarten aus dem gesamten freien Pool; bevorzugt Duplikate und überspringt geschmiedete Karten.");
-          auto.disabled=busy||!selected||picks.length>=cost()||autoAvailable()===0;
-          tools.append(auto);
+          auto.disabled=busy||picks.length>=cost()||autoAvailable()===0;
+          const reset=btn(say("Leeren","Vider","Clear"),()=>{picks=[];redraw();});reset.disabled=busy||!picks.length;reset.setAttribute("aria-label",t("Opfer leeren"));
+          const exchange=btn(say("Tauschen","Échanger","Trade"),trade,"legacy-primary");exchange.setAttribute("aria-label",cost()+t(" Karten verbindlich tauschen"));exchange.title=cost()+t(" Karten verbindlich tauschen");
+          exchange.disabled=busy||quantity>max||picks.length!==cost()||!enough();
+          const full=picks.length>=cost();tools.classList.toggle("forge-ready",full);
+          tools.append(thumb,prize,amount,auto,reset,exchange);host.append(tools);
+          // Flush with the game's bar: no strip of cards above it while the list scrolls.
+          const pane=root.closest(".scroll")||scroller();
+          if(pane&&pane!==document.scrollingElement)tools.style.setProperty("--forge-top",-(parseFloat(getComputedStyle(pane).paddingTop)||0)+"px");
         }
-        tools.append(reset,exchange);host.append(tools);
         if(step==="payment"&&selected&&picks.length<cost()&&autoAvailable()===0)
           host.append(el("p","legacy-muted",t("Keine weiteren automatisch wählbaren Karten. Wunschkarten, Vorlagenkarten und geschmiedete Karten werden automatisch geschützt.")));
         if(step==="target"){
-          const modes=el("div","forge-target-modes");
+          const modes=el("div","legacy-tabs forge-target-modes");
           for(const [id,title,n] of [["deck",t("Aus aktuellem Deck"),data.targets?.length||0],["character",t("Charakterkarten"),characterRows().length],["template",t("Vorlagenkarten"),templateRows().length]]){
-            const option=btn(title+" ("+n+")",()=>{if(targetMode!==id){targetMode=id;target=null;picks=[];quantity=1;anchor=null;wishOnly=false;redraw();}},targetMode===id?"legacy-active":"");
+            const option=btn(title+" ("+n+")",()=>{if(targetMode!==id){targetMode=id;helpOpen=false;target=null;picks=[];quantity=1;anchor=null;wishOnly=false;redraw();}},targetMode===id?"legacy-active":"");
             option.disabled=busy;option.setAttribute("aria-label",title);option.setAttribute("aria-pressed",String(targetMode===id));modes.append(option);
           }
           host.append(modes);
@@ -2530,18 +2558,17 @@ export default function (api) {
               return;
             }
             host.append(el("h3","legacy-zone",templateLabel(data.activeTemplate)),
-              el("p","legacy-muted",t("Fehlende Karten der ausgewählten Vorlage kannst du hier gezielt erstellen. Karten, die du bereits ausreichend besitzt, werden ausgeblendet.")),
+              ...help("Erstelle bis zu drei Exemplare einer Wunschkarte aus deinem Deck, Charakter-Kartenangebot oder der gewählten Deckvorlage. Pro Exemplar: sechs ungenutzte Karten. Keine Münzkosten.","Fehlende Karten der ausgewählten Vorlage kannst du hier gezielt erstellen. Karten, die du bereits ausreichend besitzt, werden ausgeblendet."),
               el("p","legacy-muted",t("Fehlt: ")+data.templateMissing+" · "+t("Erstellbar")+colon()+data.templateCraftable));
             if(!templateRows().length){host.append(el("p","legacy-empty",t(data.templateRandomPool?"Bei diesem Zufalls-Kartenpool können keine normalen Vorlagenkarten erstellt werden.":"Keine weiteren Vorlagenkarten erstellbar.")));return;}
           }else if(targetMode==="character"){
-            host.append(el("h3","legacy-zone",t(data.character_name)||t("Charakterkarten")),
-                        el("p","legacy-muted",t("Passende Karten und flexible Unterstützung werden zuerst angezeigt. Weitere Charakterkarten kannst du bei Bedarf einblenden.")));
+            help("Erstelle bis zu drei Exemplare einer Wunschkarte aus deinem Deck, Charakter-Kartenangebot oder der gewählten Deckvorlage. Pro Exemplar: sechs ungenutzte Karten. Keine Münzkosten.","Passende Karten und flexible Unterstützung werden zuerst angezeigt. Weitere Charakterkarten kannst du bei Bedarf einblenden.");
             if(data.character_other_targets?.length){
-              const toggle=btn(includeOther?t("Nur passende Karten"):t("Auch weitere Charakterkarten")+" (+"+data.character_other_targets.length+")",()=>{
+              const toggle=btn(say("Weitere Karten","Autres cartes","More cards")+" (+"+data.character_other_targets.length+")",()=>{
                 includeOther=!includeOther;sourceMode="";target=null;picks=[];quantity=1;anchor=null;redraw();
               },includeOther?"legacy-active":"");
-              toggle.disabled=busy;toggle.setAttribute("aria-pressed",String(includeOther));
-              host.append(toggle);
+              toggle.disabled=busy;toggle.setAttribute("aria-pressed",String(includeOther));toggle.title=t("Auch weitere Charakterkarten");
+              moreCards=toggle;
               if(includeOther)host.append(el("p","legacy-muted",t("Zusätzliche Charakterkarten sind keine konkreten Deckempfehlungen. Prüfe ihren Effekt vor dem Tausch.")));
             }
             if(!characterRows().length){
@@ -2549,12 +2576,11 @@ export default function (api) {
               return;
             }
           }else{
-            host.append(el("p","legacy-muted",t("Wähle eine bereits im Haupt- oder Extra Deck enthaltene Karte. Karten am Kopienlimit werden nicht angezeigt.")));
+            help("Erstelle bis zu drei Exemplare einer Wunschkarte aus deinem Deck, Charakter-Kartenangebot oder der gewählten Deckvorlage. Pro Exemplar: sechs ungenutzte Karten. Keine Münzkosten.","Wähle eine bereits im Haupt- oder Extra Deck enthaltene Karte. Karten am Kopienlimit werden nicht angezeigt.");
             if(!data.targets?.length){host.append(el("p","legacy-empty",t("Keine geeignete Deckkarte – schau auch unter Charakterkarten nach.")));return;}
           }
         }else{
-          host.append(el("p","legacy-muted",t("Nur freie Exemplare außerhalb aktiver und gespeicherter Decks. Signaturkarten, modifizierte Exemplare und die Wunschkarte werden geschützt.")));
-          host.append(el("p","legacy-muted",t("Automatik: bevorzugt Karten mit vielen Exemplaren und überspringt bereits geschmiedete Karten. Manuelle Auswahl bleibt erhalten; wenn nötig werden auch Einzelkarten ausgewählt.")));
+          help("Nur freie Exemplare außerhalb aktiver und gespeicherter Decks. Signaturkarten, modifizierte Exemplare und die Wunschkarte werden geschützt.","Automatik: bevorzugt Karten mit vielen Exemplaren und überspringt bereits geschmiedete Karten. Manuelle Auswahl bleibt erhalten; wenn nötig werden auch Einzelkarten ausgewählt.");
           if(!enough())host.append(el("p","legacy-empty",t("Nicht genügend frei tauschbare Karten für die gewählte Menge vorhanden.")));
           if(cost()>picks.length&&autoAvailable()<cost()-picks.length){
             host.append(el("p","legacy-empty",t("Automatisch verfügbar: ")+autoAvailable()+" / "+(cost()-picks.length)+t(" noch benötigten Karten. Geschmiedete Karten werden nicht automatisch hinzugefügt.")));
@@ -2575,7 +2601,7 @@ export default function (api) {
         const filters=el("div","legacy-filterbar");
         const look=search[key]??=noFilters();
         const select=el("select");select.setAttribute("aria-label",t("Karten sortieren"));
-        for(const [value,title] of [...(themed?[["fit",t("Beste Deck-Passung")]]:[]),["name-asc","Name A–Z"],["name-desc","Name Z–A"],["type",t("Kartentyp")],["count-desc",t("Anzahl: viele zuerst")],["count-asc",t("Anzahl: wenige zuerst")]]){
+        for(const [value,title] of [...(themed?[["fit",t("Beste Deck-Passung")]]:[]),["name-asc",say("Name A–Z","Nom A–Z","Name A–Z")],["name-desc",say("Name Z–A","Nom Z–A","Name Z–A")],["type",t("Kartentyp")],["count-desc",t("Anzahl: viele zuerst")],["count-asc",t("Anzahl: wenige zuerst")]]){
           const o=el("option","",title);o.value=value;o.selected=value===sort[key];select.append(o);
         }
         const sortLabel=el("label","legacy-sort");
@@ -2604,6 +2630,10 @@ export default function (api) {
           const wishFilter=btn(wishOnly?t("Nur Wunschliste ✓"):t("Nur Wunschliste"),()=>{wishOnly=!wishOnly;redraw();},wishOnly?"legacy-active":"");
           wishFilter.disabled=busy;wishFilter.setAttribute("aria-pressed",String(wishOnly));filters.append(wishFilter);
         }
+        if(moreCards)filters.append(moreCards);
+        const ask=btn("?",()=>{helpOpen=!helpOpen;redraw();},"forge-help-button"+(helpOpen?" legacy-active":""));
+        ask.title=say("So geht's","Comment ça marche ?","How it works");ask.setAttribute("aria-label",ask.title);ask.setAttribute("aria-expanded",String(helpOpen));filters.append(ask);
+        const rules=el("div","forge-help");rules.hidden=!helpOpen;rules.append(...helpTexts.map(x=>el("p","legacy-muted",t(x))));
         const results=el("div","legacy-results");
         function renderList(){
           results.replaceChildren();
@@ -2619,14 +2649,14 @@ export default function (api) {
             const grid=el("div","legacy-grid");
             for(const row of zone){
               const tile=cardTile(row);grid.append(tile);
-              if(step==="target")targetTiles.set(row.id,tile);
+              if(step==="target"){targetTiles.set(row.id,tile);if(anchor?.mode===targetMode&&anchor.id===row.id)tile.dataset.raLast="";}
             }
             results.append(grid);
           }
         }
         select.disabled=busy;
         select.addEventListener("change",()=>{sort[key]=select.value;renderList();});
-        host.append(filters,results);renderList();
+        host.append(filters,rules,results);renderList();
       }
       followGameLanguage(host,redraw);
       load();

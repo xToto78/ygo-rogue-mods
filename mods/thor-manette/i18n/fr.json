@@ -35,6 +35,19 @@
   "Relics tidied up in Duels": "Reliques rangées en duel",
   "They no longer cover the field": "Elles ne recouvrent plus le terrain",
   "Duels: the Extra Deck, Graveyards and banished cards share one large window. L1/R1 change pile, playable cards come first and show what A does.": "Duel : l'Extra Deck, les Cimetières et les cartes bannies partagent une grande fenêtre. L1/R1 changent de pile, les cartes jouables sont devant et montrent ce que fait A.",
-  "Duels: relics are lined up beside the field and no longer cover it, even with a lot of them.": "Duel : les reliques sont alignées à côté du terrain et ne le recouvrent plus, même quand il y en a beaucoup."
+  "Duels: relics are lined up beside the field and no longer cover it, even with a lot of them.": "Duel : les reliques sont alignées à côté du terrain et ne le recouvrent plus, même quand il y en a beaucoup.",
+  "Boss screen: with several curses side by side, left and right move from one to the next.": "Duel de boss : avec plusieurs malédictions côte à côte, gauche et droite passent de l'une à l'autre.",
+  "Duels: the boss's relics and curses now stand under its portrait, on the right. Yours stay on the left.": "Duel : les reliques et malédictions du boss sont sous son portrait, à droite. Les tiennes restent à gauche.",
+  "Bottom screen (game 0.2.75 or later): cards and relics added by mods show their real picture, in the hand, field, deck and shop lists too.": "Écran du bas (jeu 0.2.75 ou plus récent) : les cartes et reliques ajoutées par les mods montrent leur vraie image, aussi dans les listes (main, terrain, Deck, boutique).",
+  "Duels: with the game's new Autoplay, R3 takes over from the CPU or hands the Duel back.": "Duel : avec le nouveau jeu automatique, R3 reprend la main au CPU ou la lui rend.",
+  "Forge: START fills in the payment, then confirms the trade. L1/R1 turn the page, L2/R2 change list, B returns to the card you had chosen.": "Forge : START complète le paiement, puis valide l'échange. L1/R1 tournent la page, L2/R2 changent de liste, B revient sur la carte choisie.",
+  "Bottom screen: the Forge shows there the stock, the synergy and the source of the card, and how far the trade is. Relic texts are there too, so more relics fit on the top screen.": "Écran du bas : la Forge y affiche le stock, la synergie et la provenance de la carte, et où en est l'échange. Le texte des reliques y est aussi, donc plus de reliques tiennent en haut.",
+  "Button help": "Aide des boutons",
+  "Where to show the button help": "Où afficher l'aide des boutons",
+  "Bottom screen": "Écran du bas",
+  "Discreet on top": "Discrète en haut",
+  "Full bar": "Barre entière",
+  "Without a second screen: discreet on top. It fades after 4 seconds, L3 brings it back": "Sans deuxième écran : discrète en haut. Elle s'efface après 4 secondes, L3 la fait revenir",
+  "Button help: it moves to the bottom screen and no longer takes room on top. In the options: bottom screen, discreet on top (fades away, L3 brings it back) or the full bar.": "Aide des boutons : elle passe sur l'écran du bas et ne prend plus de place en haut. Dans les options : écran du bas, discrète en haut (elle s'efface, L3 la fait revenir) ou barre entière."
  }
 }

@@ -2,7 +2,7 @@
   "format": 1,
   "id": "thor-manette",
   "name": "Thor Mode: controller and dual screen",
-  "version": "1.3.6",
+  "version": "1.3.7",
   "description": "For the AYN Thor and Android handhelds with a controller. In Duels, the duplicate card view leaves the top screen and the field takes all the room. Controls rebuilt to play entirely with buttons: L1/R1 jump between zones, Y goes to the next phase, button help on a single line. Changes neither the rules nor your saves. Choose your normal save when enabling it.",
   "separateSave": false,
   "options": [
@@ -49,9 +49,21 @@
     },
     {
       "id": "help",
-      "label": "Button help bar",
+      "label": "Button help",
       "type": "toggle",
       "default": true
+    },
+    {
+      "id": "help_place",
+      "label": "Where to show the button help",
+      "type": "choice",
+      "choices": [
+        "Bottom screen",
+        "Discreet on top",
+        "Full bar"
+      ],
+      "default": "Bottom screen",
+      "hint": "Without a second screen: discreet on top. It fades after 4 seconds, L3 brings it back"
     },
     {
       "id": "hide_tips",
@@ -103,6 +115,19 @@
     }
   ],
   "changelog": [
+    {
+      "version": "1.3.7",
+      "date": "2027-01-02",
+      "notes": [
+        "Duels: the boss's relics and curses now stand under its portrait, on the right. Yours stay on the left.",
+        "Boss screen: with several curses side by side, left and right move from one to the next.",
+        "Bottom screen (game 0.2.75 or later): cards and relics added by mods show their real picture, in the hand, field, deck and shop lists too.",
+        "Duels: with the game's new Autoplay, R3 takes over from the CPU or hands the Duel back.",
+        "Forge: START fills in the payment, then confirms the trade. L1/R1 turn the page, L2/R2 change list, B returns to the card you had chosen.",
+        "Bottom screen: the Forge shows there the stock, the synergy and the source of the card, and how far the trade is. Relic texts are there too, so more relics fit on the top screen.",
+        "Button help: it moves to the bottom screen and no longer takes room on top. In the options: bottom screen, discreet on top (fades away, L3 brings it back) or the full bar."
+      ]
+    },
     {
       "version": "1.3.6",
       "date": "2027-01-02",

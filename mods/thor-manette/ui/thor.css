@@ -52,6 +52,16 @@
 .thor-help b[data-key="x"] { background: #62b4ff; }
 .thor-help b[data-key="y"] { background: #ffcf4a; }
 
+/* Rappel discret : une petite ligne sans fond plein, qui ne prend aucune place et s'efface. */
+:root.thor-help-soft .thor-help {
+  position: fixed; left: 50%; bottom: 3px; transform: translateX(-50%); z-index: 2147483000; box-sizing: border-box; max-width: calc(100vw - 12px); height: 20px; padding: 0 9px;
+  display: flex; align-items: center; gap: 10px; overflow: hidden; white-space: nowrap; pointer-events: none; border-radius: 10px;
+  background: #050c14b8; color: #f2f6fa; font: 600 10px/1 system-ui, sans-serif; opacity: .9; transition: opacity .35s;
+}
+:root.thor-help-soft .thor-help.thor-help-faded { opacity: 0; }
+:root.thor-help-soft .thor-help b { min-width: 14px; height: 14px; font-size: 8px; padding: 0 4px; }
+:root.thor-help-soft .thor-help b:is([data-key="a"], [data-key="b"], [data-key="x"], [data-key="y"]) { width: 14px; font-size: 9px; padding: 0; }
+
 /* ---- Questions d'effet ---- */
 .thor-ask { --thor-a: "Activer"; --thor-b: "Passer"; --thor-y: "Ne plus demander"; --thor-back: "Annuler"; --thor-yes: "Oui"; --thor-no: "Non"; --thor-ok: "Valider"; }
 :root.thor-ask:not(.thor-fr) { --thor-a: "Activate"; --thor-b: "Pass"; --thor-y: "Stop asking"; --thor-back: "Cancel"; --thor-yes: "Yes"; --thor-no: "No"; --thor-ok: "Confirm"; }
@@ -178,7 +188,11 @@
 :root.thor-mode .mod-page-screen :is([data-pad-id], button, select, input) { scroll-margin: 14px 0; }
 :root.thor-mode .mod-page-screen [data-pad-id]:focus { outline: none; }
 /* Forge et aide au deck : la barre d'outils reste collée en haut ; une carte ne se range jamais dessous. */
-:root.thor-mode .mod-page-screen .legacy-wrap:has(.forge-toolbar) [data-pad-id] { scroll-margin-top: 84px; }
+:root.thor-mode .mod-page-screen .legacy-wrap:has(.forge-toolbar) [data-pad-id] { scroll-margin-top: 78px; }
+/* L'écran du bas montre déjà la synergie et la provenance de la carte. */
+:root.thor-no-tips .legacy-card .forge-info { display: none; }
+/* Reliques : leur texte est en bas ; en haut, l'image, le nom et le bouton, donc bien plus de reliques d'un coup. */
+:root.thor-no-tips .mod-page-screen .legacy-relic > :is(.legacy-relic-desc, .relic-benefit, .relic-drawback, .legacy-fusion) { display: none; }
 /* Le bouton de chaîne flottant gênait la lecture des fenêtres, et la sélection tombait dessus. L2 garde son rôle en duel. */
 :root.thor-mode.pad-active :is(dialog[open] .floating-chain-control, body:has(dialog[open]) > :is(.floating-chain-control, #rd-muted)) { visibility: hidden !important; pointer-events: none !important; }
 
@@ -231,15 +245,32 @@ dialog.thor-pile-window { width: min(1180px, 97vw) !important; max-width: none !
 .thor-pile-window > p { padding: 34px 0; text-align: center; font-size: 15px; opacity: .8; }
 .thor-pile-window .floating-chain-control { display: none !important; }
 
-/* Reliques en duel (tidyRelics) : un bloc aligné entre le bord et le terrain. */
-@media (orientation: landscape) and (max-height: 640px) {
-  .thor-relics #app .duel > .portrait-relics > .active-relic-strip { display: grid !important; grid-auto-flow: row; grid-template-columns: repeat(2, 30px); gap: 4px !important; width: max-content !important; max-width: none; height: auto !important; max-height: none; overflow: visible; align-content: start; justify-content: start; padding: 4px; border-radius: 9px; background: rgba(8, 24, 33, .62); box-shadow: inset 0 0 0 1px rgba(130, 190, 215, .22); }
-  .thor-relics #app .duel > .portrait-relics > .active-relic-strip:is([data-thor-count="three"], [data-thor-count="full"], :has(> button:nth-child(13))) { grid-template-columns: repeat(3, 24px); gap: 3px !important; }
-  .thor-relics #app .duel > .portrait-relics > .active-relic-strip > button { position: relative; width: 30px !important; height: 30px !important; min-height: 0 !important; margin: 0 !important; flex: none; }
-  .thor-relics #app .duel > .portrait-relics > .active-relic-strip:is([data-thor-count="three"], [data-thor-count="full"], :has(> button:nth-child(13))) > button { width: 24px !important; height: 24px !important; border-radius: 5px; }
-  .thor-relics #app .duel > .portrait-relics > .active-relic-strip:has(> button:only-child) { grid-template-columns: 30px; }
-  /* Une relique utilisable maintenant passe devant les autres. */
-  .thor-relics #app .duel > .portrait-relics > .active-relic-strip > button.usable { order: -1; }
-  .thor-relics #app .active-relic-strip:is([data-thor-count="full"], :has(> button:nth-child(25))) > button:not(.thor-more):nth-child(n + 24) { display: none !important; }
-  .thor-relics #app .active-relic-strip > .thor-more { order: 9; padding: 0; font-size: 11px; font-weight: 700; letter-spacing: -.3px; }
-}
+/* Reliques en duel (tidyRelics mesure la place : --cell, --cols). Les miennes à gauche, celles du boss sous son portrait. */
+.thor-relics #app .duel > .portrait-relics { overflow: visible !important; background: none !important; }
+.thor-relics #app .duel > .portrait-relics > .relic-rail-vs { display: none !important; }
+.thor-relics #app .duel > .portrait-relics > :is(.active-relic-strip, .active-curse-strip) { position: fixed; z-index: 12; display: grid !important; grid-template-columns: repeat(var(--cols, 2), var(--cell, 24px)); gap: 2px !important; width: max-content !important; max-width: none; height: auto !important; max-height: none; margin: 0; padding: 3px; overflow: visible; align-content: start; justify-content: start; border: 0; border-radius: 8px; }
+.thor-relics #app .duel > .portrait-relics > .active-relic-strip { background: rgba(8, 24, 33, .62) !important; box-shadow: inset 0 0 0 1px rgba(130, 190, 215, .22); }
+.thor-relics #app .duel > .portrait-relics > .active-curse-strip { direction: rtl; background: rgba(52, 12, 24, .72) !important; box-shadow: inset 0 0 0 1px rgba(240, 110, 120, .42); }
+.thor-relics #app .duel > .portrait-relics > .active-relic-strip:empty { display: none !important; }
+.thor-relics #app .duel > .portrait-relics > .active-curse-strip :is(.opponent-curses, .opponent-curses > div) { display: contents !important; }
+.thor-relics #app .duel > .portrait-relics > :is(.active-relic-strip, .active-curse-strip) button { position: relative; direction: ltr; flex: none; width: var(--cell, 24px) !important; height: var(--cell, 24px) !important; min-width: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border-radius: 5px; }
+.thor-relics #app .duel > .portrait-relics > .active-curse-strip img { width: 100%; height: 100%; max-width: none; object-fit: contain; }
+/* Une relique utilisable maintenant passe devant les autres. */
+.thor-relics #app .duel > .portrait-relics > .active-relic-strip > button.usable { order: -1; }
+.thor-relics #app .active-relic-strip > .thor-hide { display: none !important; }
+.thor-relics #app .active-relic-strip > .thor-more { order: 9; font-size: 10px; font-weight: 700; letter-spacing: -.4px; }
+
+/* Choix d'invocation (0.2.75) : l'effet de chaque façon d'invoquer s'affiche au survol ; à la manette, suivre la sélection. */
+.choices:has(> button[data-pad-focus]) + .way-texts > p { visibility: hidden !important; }
+.choices:has(> button[data-pad-focus]:nth-child(1)) + .way-texts > p:nth-child(1),
+.choices:has(> button[data-pad-focus]:nth-child(2)) + .way-texts > p:nth-child(2),
+.choices:has(> button[data-pad-focus]:nth-child(3)) + .way-texts > p:nth-child(3),
+.choices:has(> button[data-pad-focus]:nth-child(4)) + .way-texts > p:nth-child(4),
+.choices:has(> button[data-pad-focus]:nth-child(5)) + .way-texts > p:nth-child(5),
+.choices:has(> button[data-pad-focus]:nth-child(6)) + .way-texts > p:nth-child(6),
+.choices:has(> button[data-pad-focus]:nth-child(7)) + .way-texts > p:nth-child(7),
+.choices:has(> button[data-pad-focus]:nth-child(8)) + .way-texts > p:nth-child(8),
+.choices:has(> button[data-pad-focus]:nth-child(9)) + .way-texts > p:nth-child(9),
+.choices:has(> button[data-pad-focus]:nth-child(10)) + .way-texts > p:nth-child(10),
+.choices:has(> button[data-pad-focus]:nth-child(11)) + .way-texts > p:nth-child(11),
+.choices:has(> button[data-pad-focus]:nth-child(12)) + .way-texts > p:nth-child(12) { visibility: visible !important; }

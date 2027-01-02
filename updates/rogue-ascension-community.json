@@ -1,8 +1,10 @@
 {
-  "version": "1.7.4",
-  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/rogue-ascension-community-1.7.4.zip",
+  "version": "1.7.5",
+  "url": "https://raw.githubusercontent.com/xToto78/ygo-rogue-mods/main/downloads/rogue-ascension-community-1.7.5.zip",
   "notes": [
-    "Écran du deck : « Aide au deck » et « Rogue Ascension » sont à côté de Monstre, Magie et Piège ; ils ne cachent plus rien."
+    "Forge, aide au deck, série et niveau : le bouton en haut à droite, Échap et la touche Retour ramènent à l'écran d'où l'on vient (boutique, deck, choix de l'adversaire) au lieu du menu principal.",
+    "Forge refaite : on choisit la carte voulue, puis les cartes à donner. La barre d'échange tient sur une ligne et ne recouvre plus les cartes, et deux fois plus de cartes sont visibles.",
+    "Deck Héritage, Forge, aide au deck : le bouton « Détails » devient un « i » sur l'image, et les filtres tiennent sur une ligne sur petit écran."
   ],
-  "sha256": "b987009e71fff6d7d59923615e59fee564b7ee13cdfb30a21a1fc6932bb6f293"
+  "sha256": "eee387e3d15b16f6ed9f27145aa84017f8045aa65c5ef2aca44d9408e6370a85"
 }
