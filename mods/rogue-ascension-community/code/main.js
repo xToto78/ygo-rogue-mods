@@ -2177,7 +2177,7 @@ export default function (api) {
         if(issue){host.append(el("p","legacy-error",localizeError(issue)));return;}
         const rows = relic ? (saving ? savableRelics() : data.relic_archive || []) : (saving ? data.cards : data.archive);
         if (saving) {
-          host.append(el("p","legacy-muted",relic ? t("Sichere bis zu 5 unterschiedliche Relikte aus einem abgeschlossenen Run – auch nach einer Niederlage. Pro Run einmal sichern; bereits archivierte Relikte sind ausgeblendet. In neue Runs kannst du weiterhin ein archiviertes Startrelikt mitnehmen.") : t("Wähle bis zu 5 Exemplare aus einem abgeschlossenen Run – auch nach einer Niederlage. Pro Run kann einmal gespeichert werden. Maximal 3 Kopien je Karte; vollständig archivierte Karten werden ausgeblendet.")));
+          host.append(el("p","legacy-muted",relic ? t("Sichere bis zu 5 unterschiedliche Relikte aus einem abgeschlossenen Run – auch nach einer Niederlage. Pro Run einmal sichern; bereits archivierte Relikte sind ausgeblendet. In neue Runs kannst du weiterhin ein archiviertes Startrelikt mitnehmen.") : t("Wähle bis zu 5 Exemplare aus einem abgeschlossenen Run – auch nach einer Niederlage. Pro Run kann einmal gespeichert werden. Maximal 3 Kopien je Karte; vollständig archivierte Karten werden ausgeblendet.").replace("5", limits().saveCards)));
           if (!data.runs.length) {
             host.append(el("p", "legacy-empty", t("Noch keine abgeschlossenen Solo-Runs vorhanden.")));
             return;
