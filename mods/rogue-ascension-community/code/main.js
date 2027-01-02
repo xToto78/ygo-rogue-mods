@@ -310,6 +310,10 @@ const EN = {
   "Fehlende Karten der ausgewählten Vorlage kannst du hier gezielt erstellen. Karten, die du bereits ausreichend besitzt, werden ausgeblendet.": "Craft missing cards from the selected template here. Cards you already own in the required quantity are hidden.",
   "Karten der gewählten Deckvorlage sind bei diesem Tausch geschützt.": "Cards from the selected deck template are protected in this trade.",
   "Vorlage · Auto-geschützt": "Template · auto-protected",
+  "Keine Karten in dieser Deckliste gefunden.": "No cards found in this deck list.",
+  "Diese Deckliste ist zu groß (höchstens 60 + 15 Karten).": "This deck list is too big (60 + 15 cards at most).",
+  "Zu viele Decklisten. Lösche zuerst eine.": "Too many deck lists. Delete one first.",
+  "Diese Deckliste gibt es nicht mehr.": "This deck list no longer exists.",
   "Diese Deckvorlage ist nicht mehr verfügbar. Wähle eine andere Vorlage.": "This deck template is no longer available. Choose another template.",
   "Die Vorlage ist größer als das aktuell erlaubte Deck.": "The template is larger than the currently permitted deck.",
   "Ein Teil der Vorlage ist nicht installiert.": "Part of the template is not installed.",
@@ -782,6 +786,10 @@ const FR = {
   "Fehlende Karten der ausgewählten Vorlage kannst du hier gezielt erstellen. Karten, die du bereits ausreichend besitzt, werden ausgeblendet.": "Fabrique ici les cartes manquantes du modèle choisi. Celles que tu as déjà en nombre suffisant sont masquées.",
   "Karten der gewählten Deckvorlage sind bei diesem Tausch geschützt.": "Les cartes du modèle choisi sont protégées pendant cet échange.",
   "Vorlage · Auto-geschützt": "Modèle · protégée",
+  "Keine Karten in dieser Deckliste gefunden.": "Aucune carte trouvée dans cette decklist.",
+  "Diese Deckliste ist zu groß (höchstens 60 + 15 Karten).": "Cette decklist est trop grande (60 + 15 cartes au maximum).",
+  "Zu viele Decklisten. Lösche zuerst eine.": "Trop de decklists. Supprimes-en une d'abord.",
+  "Diese Deckliste gibt es nicht mehr.": "Cette decklist n'existe plus.",
   "Diese Deckvorlage ist nicht mehr verfügbar. Wähle eine andere Vorlage.": "Ce modèle de deck n'est plus disponible. Choisis-en un autre.",
   "Die Vorlage ist größer als das aktuell erlaubte Deck.": "Le modèle dépasse la taille de deck autorisée pour le moment.",
   "Ein Teil der Vorlage ist nicht installiert.": "Une partie du modèle n'est pas installée.",
@@ -1018,6 +1026,7 @@ export default function (api) {
   // installed reference decks independently when no catalog is present.
   function templateLabel(row){
     if(!row)return "";
+    if(row.own)return row.label;
     const label=String(row.label||"").split(" / ").map(s=>s==="Opening Duel"?t("Eröffnungsduell"):s==="Endless"?t("Endlos"):s==="World Championship"?t("Weltmeisterschaft"):s).join(" / ");
     return row.name+" · "+label;
   }
@@ -1043,32 +1052,47 @@ export default function (api) {
 
   // The chosen reference stays consistent across pages in this run only.
   let referenceRun=null, referenceMode="auto";
+  // The player's own deck lists; the favourite one is the reference of every run in which nothing else was chosen.
+  let ownLists={lists:[],favourite:null},ownAsked=false;
+  const ownUsable=row=>row.main+row.extra>row.missing.length;
+  function setOwn(answer){
+    if(!Array.isArray(answer?.lists))return;
+    ownLists=answer;referenceRun=null;markerCache=null;
+    scheduleShopMarkers();scheduleDeckMarkers();
+  }
+  function askOwn(){
+    if(ownAsked)return;
+    ownAsked=true;command("decklists").then(setOwn).catch(()=>{});
+  }
+  const favouriteReference=()=>{const row=ownLists.lists.find(x=>x.key===ownLists.favourite);return row&&ownUsable(row)?"template:"+row.key:"auto";};
   function currentReference(run){
     const key=run?JSON.stringify([run.started_at,run._save_slot,run.slot,run.character,run.variant]):null;
-    if(referenceRun!==key){referenceRun=key;const saved=run?.ra_community_deck_template;referenceMode=typeof saved==="string"&&(saved==="theme"||saved.startsWith("template:"))?saved:"auto";}
+    if(referenceRun!==key){referenceRun=key;const saved=run?.ra_community_deck_template;referenceMode=typeof saved==="string"&&(saved==="auto"||saved==="theme"||saved.startsWith("template:"))?saved:favouriteReference();}
     return referenceMode;
   }
+  // The proposal comes from the pool, not from what is ticked right now: adding or removing a card keeps it, and only the
+  // marks are counted again. Calculating it at every tap took seconds on a handheld, and the next tap had to wait for it.
   function markerInput(){
     const run=api.state?.()?.run;
     if(!run||!Array.isArray(run.pool))return null;
     const reference=currentReference(run),references=helperReferences(run);
     const key=JSON.stringify([run.started_at,run._save_slot,run.slot,run.character,run.variant,run.variant_name,run.stage,
-      run.round,run.loop,run.pool,run.selected,run.artifacts,run.cursed_artifacts,run.card_mods,run.deck_rules,
-      run.pack_ids,run.guaranteed,run.challenge_level,run.deck_slots,run.reward_slots,run.choice_offer,
+      run.round,run.loop,run.pool,run.artifacts,run.cursed_artifacts,run.card_mods,run.deck_rules,
+      run.pack_ids,run.guaranteed,run.challenge_level,run.reward_slots,run.choice_offer,
       run.cursed_offer,run.relic_offer,run.card_picks,run.name_change_picks,run.weight_picks,
       run.minimum,run.maximum,run.extraMax,run.history_mode,run.secret_challenge,
       (run.shop||[]).map(row=>[row?.kind,row?.id,row?.sold]),reference,references]);
     return {key,args:{reference,references}};
   }
   const emptyMarkers=()=>({open:false,cards:[],shop:[],deck:null});
-  let markerCache=null;
+  let markerCache=null,lastMarks=null;
   function markers(input=markerInput()){
     if(!input)return Promise.resolve(emptyMarkers());
     if(markerCache?.key===input.key)return markerCache.promise;
     const entry={key:input.key,result:null,shopScheduled:false,deckScheduled:false};
     markerCache=entry;
     entry.promise=command("deck-helper-markers",input.args)
-      .catch(()=>emptyMarkers()).then(data=>(entry.result=data));
+      .catch(()=>emptyMarkers()).then(data=>{if(markerCache===entry)lastMarks=data;return entry.result=data;});
     return entry.promise;
   }
   // The native shop uses the stock-array index on the product art. Never
@@ -1157,13 +1181,14 @@ export default function (api) {
       deckTitle.delete(tile);
     }
   }
+  let deckStatic=null; // the cards of one screen are all placed the same way: asked once per drawing
   function paintDeckMark(tile,mark){
     if(!mark){clearDeckMark(tile);return;}
     let badge=tile.querySelector(".ra-deck-marker");
     if(!badge){
       badge=el("span","ra-deck-marker");
       badge.setAttribute("data-no-i18n","");
-      if(typeof getComputedStyle==="function"&&getComputedStyle(tile).position==="static")tile.classList?.add("ra-deck-marker-anchor");
+      if(deckStatic??=typeof getComputedStyle==="function"&&getComputedStyle(tile).position==="static")tile.classList?.add("ra-deck-marker-anchor");
       tile.append(badge);
     }
     const cls="ra-deck-marker ra-deck-"+mark.kind;
@@ -1194,6 +1219,15 @@ export default function (api) {
     // In the native grouped view only copies of the same installed ID
     // are stacked; every individually modified instance is its own tile.
     const groupKey=i=>run.card_mods?.[i]!==undefined?"instance:"+i:"card:"+run.pool[i];
+    // Copies of one card are equal: the ones already in the deck count first.
+    const copies=new Map();
+    for(let i=0;i<run.pool.length;i++){const k=groupKey(i);if(!copies.has(k))copies.set(k,[]);copies.get(k).push(i);}
+    for(const list of copies.values()){
+      const wanted=list.filter(i=>chosen.has(i)).length;
+      if(!wanted||wanted===list.length)continue;
+      list.forEach(i=>chosen.delete(i));
+      [...list].sort((a,b)=>selected.has(b)-selected.has(a)||a-b).slice(0,wanted).forEach(i=>chosen.add(i));
+    }
     for(let i=0;i<run.pool.length;i++){
       const k=groupKey(i),g=groups.get(k)||{wanted:0,current:0,total:0};
       g.total++;if(chosen.has(i))g.wanted++;if(selected.has(i))g.current++;
@@ -1236,30 +1270,23 @@ export default function (api) {
   function scheduleDeckMarkers(){
     if(typeof document.querySelectorAll!=="function"||deckFrame)return;
     deckFrame=true;
-    const frame=typeof requestAnimationFrame==="function"?requestAnimationFrame:cb=>Promise.resolve().then(cb);
-    frame(()=>{deckFrame=false;paintDeckMarkers();});
+    // Before the browser draws: the game rebuilds its cards at every change, and the marks must not blink.
+    Promise.resolve().then(()=>{deckFrame=false;paintDeckMarkers();});
   }
   function paintDeckMarkers(){
     const tiles=[...document.querySelectorAll(".draft-scroll .draft-card-scroll .cardgrid button.cardbtn[data-pick]")];
     if(!tiles.length)return;
     const run=api.state?.()?.run,input=api.screen()==="draft"?markerInput():null;
     if(!input){tiles.forEach(clearDeckMark);return;}
-    // During rapid native taps, wait for the in-flight calculation and
-    // request only the newest selection rather than queueing stale work.
+    // While a new proposal is calculated, the previous marks stay (deckPlan refuses them if the pool no longer matches).
     if(markerCache&&markerCache.key!==input.key&&!markerCache.result){
-      tiles.forEach(clearDeckMark);
       const pending=markerCache;
       if(!pending.deckScheduled){pending.deckScheduled=true;pending.promise.then(scheduleDeckMarkers);}
-      return;
-    }
-    if(markerCache?.key!==input.key)markers(input);
-    const entry=markerCache;
-    if(!entry.result){
-      tiles.forEach(clearDeckMark);
-      if(!entry.deckScheduled){entry.deckScheduled=true;entry.promise.then(scheduleDeckMarkers);}
-      return;
-    }
-    const plan=entry.result.open?deckPlan(run,entry.result.deck):null;
+    }else if(markerCache?.key!==input.key)markers(input);
+    const entry=markerCache,result=entry.result||lastMarks;
+    if(!entry.result&&!entry.deckScheduled){entry.deckScheduled=true;entry.promise.then(scheduleDeckMarkers);}
+    const plan=result?.open?deckPlan(run,result.deck):null;
+    deckStatic=null;
     for(const tile of tiles)paintDeckMark(tile,plan?deckTileMark(tile,run,plan):null);
   }
 
@@ -2752,6 +2779,63 @@ export default function (api) {
   });
 
   // Optional advice page: no changes until an explicit second confirmation.
+  // A .ydk file (YGOPRODeck, EDOPro, Dueling Book...) or the text of a "ydke://" link.
+  function readDeckList(text){
+    const out={main:[],extra:[],side:[]},zones=["main","extra","side"];
+    const link=/ydke:\/\/([^\s!]*)!([^\s!]*)!([^\s!]*)!?/i.exec(text);
+    if(link){
+      zones.forEach((zone,i)=>{
+        let bytes="";
+        try{bytes=atob(link[i+1]);}catch{return;}
+        for(let n=0;n+3<bytes.length;n+=4)out[zone].push((bytes.charCodeAt(n)|bytes.charCodeAt(n+1)<<8|bytes.charCodeAt(n+2)<<16|bytes.charCodeAt(n+3)<<24)>>>0);
+      });
+      return out;
+    }
+    let zone="main";
+    for(const raw of String(text).split(/\r?\n/)){
+      const line=raw.trim().toLowerCase();
+      if(/^[#!](main|extra|side)\b/.test(line))zone=line.match(/main|extra|side/)[0];
+      else if(/^\d{1,10}$/.test(line))out[zone].push(Number(line));
+    }
+    return out;
+  }
+  const listTitle=file=>file.replace(/\.[^.]*$/,"").replace(/[_-]+/g," ").replace(/\s+/g," ").trim();
+  function importDeckList(host,done){
+    const box=el("dialog","legacy-card-detail ra-list-import"),title=say("Deckliste importieren","Importer une decklist","Import a deck list");
+    box.setAttribute("aria-label",title);box.setAttribute("data-no-i18n","");
+    const name=el("input"),text=el("textarea"),file=el("input"),state=el("p","legacy-muted"),error=el("p","legacy-error");
+    name.type="text";name.maxLength=40;name.placeholder=say("Name des Decks","Nom du deck","Deck name");name.setAttribute("aria-label",name.placeholder);
+    text.rows=4;text.placeholder=say("… oder hier den YDK-Text oder den ydke://-Link einfügen","… ou colle ici le texte YDK ou le lien ydke://","… or paste the YDK text or the ydke:// link here");text.setAttribute("aria-label",text.placeholder);
+    file.type="file";file.hidden=true;error.hidden=true;
+    let cards=readDeckList("");
+    const save=btn(say("Speichern und benutzen","Enregistrer et utiliser","Save and use"),async()=>{
+      save.disabled=true;error.hidden=true;
+      try{
+        const answer=await command("decklist-add",{name:name.value,...cards});
+        setOwn(answer);box.close();done(answer.made);
+      }catch(e){error.textContent=localizeError(e.message);error.hidden=false;save.disabled=false;}
+    },"legacy-primary");
+    const show=()=>{
+      const n=cards.main.length;save.disabled=!n;
+      state.textContent=n?"Main Deck "+n+" · Extra Deck "+cards.extra.length+(cards.side.length?" · Side Deck "+cards.side.length+say(" (im Spiel nicht benutzt)"," (pas utilisé dans ce jeu)"," (not used in this game)"):""):
+        say("Auf YGOPRODeck: das Deck öffnen, dann „Download YDK“ oder „Copy YDKE“.","Sur YGOPRODeck : ouvre le deck, puis « Download YDK » ou « Copy YDKE ».","On YGOPRODeck: open the deck, then “Download YDK” or “Copy YDKE”.");
+    };
+    const pick=btn(say("YDK-Datei wählen","Choisir un fichier .ydk","Choose a .ydk file"),()=>file.click());
+    file.addEventListener("change",async()=>{
+      const chosen=file.files?.[0];if(!chosen)return;
+      file.value="";
+      if(chosen.size>200000){error.textContent=t("Keine Karten in dieser Deckliste gefunden.");error.hidden=false;return;}
+      cards=readDeckList(await chosen.text());error.hidden=cards.main.length>0;
+      if(!error.hidden)error.textContent=t("Keine Karten in dieser Deckliste gefunden.");
+      if(!name.value.trim())name.value=listTitle(chosen.name).slice(0,40);
+      show();
+    });
+    text.addEventListener("input",()=>{cards=readDeckList(text.value);error.hidden=true;show();});
+    const actions=el("div","legacy-set-actions");actions.append(btn(t("Abbrechen"),()=>box.close()),save);
+    box.append(el("h3","legacy-zone",title),pick,file,text,name,state,error,actions);
+    box.addEventListener("close",()=>box.remove(),{once:true});
+    show();host.append(box);box.showModal();pick.focus();
+  }
   api.page({
     id:"deck-helper",title:"Deck Builder Helper",music:"shop",
     render(root,page){
@@ -2776,6 +2860,7 @@ export default function (api) {
         try{
           sentReferences=getReferences();
           data=await command("deck-helper-view",{reference,references:sentReferences,listTemplates:true});
+          if(data.activeTemplate)templateCharacter=data.activeTemplate.character;
         }catch(e){error=e.message;}
         finally{busy=false;draw();}
       }
@@ -2862,18 +2947,18 @@ export default function (api) {
           if(tab==="template"&&!next.startsWith("template:"))tab="summary";load();
         }
         if(templates.length){
-          const chars=new Map(templates.map(r=>[r.character,r.name]));
+          const chars=new Map(templates.map(r=>[r.character,r.own?say("★ Meine Decklisten","★ Mes decklists","★ My deck lists"):r.name]));
           const active=api.state?.()?.run?.character;
           if(templateCharacter===null||!chars.has(templateCharacter))templateCharacter=data.activeTemplate?.character??(chars.has(active)?active:templates[0].character);
           const charSelect=el("select");charSelect.setAttribute("aria-label",t("Duellant der Vorlage"));
-          for(const [id,n] of [...chars.entries()].sort((a,b)=>(a[0]===active?-1:b[0]===active?1:a[1].localeCompare(b[1],locale())))){
+          for(const [id,n] of [...chars.entries()].sort((a,b)=>(a[0]===-2?-1:b[0]===-2?1:a[0]===active?-1:b[0]===active?1:a[1].localeCompare(b[1],locale())))){
             const o=el("option","",n);o.value=String(id);o.selected=id===templateCharacter;charSelect.append(o);
           }
           charSelect.disabled=busy;charSelect.addEventListener("change",()=>{templateCharacter=Number(charSelect.value);draw();});
           const charLabel=el("label","helper-reference");charLabel.append(el("span","",t("Duellant der Vorlage")),charSelect);
           const select=el("select");select.setAttribute("aria-label",t("Deckvorlage"));
           const options=[{value:"auto",label:t("Automatisch")},{value:"theme",label:t("Charakterthema")},
-            ...templates.filter(r=>r.character===templateCharacter).map(r=>({value:"template:"+r.key,label:templateLabel(r).split(" · ").slice(1).join(" · ")+" ("+r.main+" + "+r.extra+")"}))];
+            ...templates.filter(r=>r.character===templateCharacter).map(r=>({value:"template:"+r.key,label:(r.own?(ownLists.favourite===r.key?"★ ":"")+r.label:templateLabel(r).split(" · ").slice(1).join(" · "))+" ("+r.main+" + "+r.extra+")"}))];
           if(!options.some(o=>o.value===reference))options.unshift({value:"",label:t("Vorlage auswählen …")});
           for(const item of options){const o=el("option","",item.label);o.value=item.value;o.selected=item.value===reference||item.value==="";select.append(o);}
           select.disabled=busy;select.addEventListener("change",()=>{if(select.value)chooseReference(select.value);});
@@ -2894,8 +2979,41 @@ export default function (api) {
           advanced.append(selector,el("small","legacy-muted",t("Referenz: ")+t(labels[data.source]||labels.theme)),el("p","legacy-muted",t(modeTips[reference==="auto"?"auto":data.source]||modeTips.theme)));
           if(Number(data.referenceTotal)>0)advanced.append(el("small","legacy-muted",t("Referenzkarten im Vorschlag")+colon()+data.referenceMatched+" / "+data.referenceTotal+" · "+t("Davon im Kartenpool vorhanden")+colon()+data.referenceAvailable));
         }
+        // The player's own lists: import, favourite, name, delete.
+        const mine=el("div","ra-list-actions"),current=ownLists.lists.find(x=>x.key===data.activeTemplate?.key);
+        mine.setAttribute("data-no-i18n","");
+        const change=async(name,value,after)=>{
+          if(busy)return;
+          busy=true;error="";draw();
+          try{setOwn(await command(name,value));}catch(e){error=e.message;}
+          busy=false;
+          if(after&&!error)after();else draw();
+        };
+        mine.append(btn("＋ "+say("Deckliste importieren (.ydk)","Importer une decklist (.ydk)","Import a deck list (.ydk)"),()=>importDeckList(host,made=>{
+          templateCharacter=null;
+          if(made)api.toast(made.name+colon()+(made.main+made.extra-made.missing.length)+" / "+(made.main+made.extra)+say(" Karten im Spiel gefunden"," cartes trouvées dans le jeu"," cards found in the game"));
+          if(made&&ownUsable(made))chooseReference("template:"+made.key);else load();
+        })));
+        if(current){
+          const loved=ownLists.favourite===current.key;
+          const star=btn((loved?"★ ":"☆ ")+say("Favorit für neue Runs","Favori pour les nouvelles parties","Favourite for new runs"),()=>change("decklist-favourite",{id:current.id}),loved?"legacy-active":"");
+          star.setAttribute("aria-pressed",String(loved));
+          const sure=()=>{
+            const box=el("dialog","legacy-card-detail legacy-name-dialog"),actions=el("div","legacy-set-actions");
+            box.setAttribute("data-no-i18n","");
+            actions.append(btn(t("Abbrechen"),()=>box.close()),btn(say("Löschen","Supprimer","Delete"),()=>{box.close();change("decklist-delete",{id:current.id},()=>{templateCharacter=null;chooseReference("auto");});},"legacy-danger"));
+            box.append(el("h3","legacy-zone",say("Deckliste löschen?","Supprimer cette decklist ?","Delete this deck list?")),el("p","",current.name),actions);
+            box.addEventListener("close",()=>box.remove(),{once:true});host.append(box);box.showModal();
+          };
+          mine.append(star,btn(say("Löschen","Supprimer","Delete"),sure));
+        }
+        advanced.append(mine);
+        if(current?.missing.length){
+          const gone=new Set(current.missing);
+          advanced.append(el("p","legacy-muted",say("Nicht im Spiel: ","Absentes du jeu : ","Not in the game: ")+[...gone].map(id=>"n° "+id).join(", ")));
+        }
         if(data.activeTemplate&&api.state?.()?.run?.stage==="shop"){
-          const forge=btn(t("Vorlage vervollständigen"),()=>api.openPage("card-forge",{origin:"shop"}));
+          const forge=btn(say("Fehlende Karten schmieden","Fabriquer les cartes manquantes (Forge)","Craft the missing cards (Forge)"),()=>api.openPage("card-forge",{origin:"shop"}));
           forge.disabled=busy;advanced.append(forge);
         }
         host.append(advanced);
@@ -3137,6 +3255,7 @@ export default function (api) {
         const size=getComputedStyle(model),want={width:size.width,height:size.height,minHeight:"0",minWidth:"0",padding:size.padding};
         for(const [key,value] of Object.entries(want))if(b.dataset[key]!==value){b.dataset[key]=value;b.style[key]=value;}
       }
+      if(available)askOwn();
       if(screen==="characters")paintQuick();
       if(screen==="shop"){forgeButton(Boolean(available&&helperReady));shopMenu(Boolean(available),helperReady);}
       if(!available)return;

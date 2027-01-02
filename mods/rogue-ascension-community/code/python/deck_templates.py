@@ -15,6 +15,11 @@ def print_key(cid):
     except (AttributeError,KeyError,ValueError,TypeError):return str(game.BY_ID[cid].get("name",cid))
 
 def catalog():
+    """The player's own lists first, then the game's."""
+    from . import decklists
+    return decklists.templates()+game_catalog()
+
+def game_catalog():
     """The native watch catalog is the authoritative Free Duel list.
     Older builds fall back to registered opponents, not arbitrary client data."""
     global _cache_key,_cache
@@ -80,7 +85,7 @@ def catalog():
     return output
 
 def summary(t):
-    return {k:t[k] for k in ("key","character","name","label","unloaded")}|{"main":len(t["main"]),"extra":len(t["extra"])}
+    return {k:t[k] for k in ("key","character","name","label","unloaded")}|{"main":len(t["main"]),"extra":len(t["extra"]),"own":t.get("own")}
 
 def selected(value):
     mode=value.get("reference")
@@ -124,5 +129,5 @@ def requirements(run,t):
         out.append({**legacy.metadata(cid),"kind":legacy.card_kind(cid),"group":group,
             "owned":owned,"current":current[k],"reference":n,"missing":missing,"craftable":craftable,
             "count":groups[group],"copyLimit":groups[group]+craftable,
-            "available":legal and cap>0,"sources":[t["name"]+" · "+t["label"]]})
+            "available":legal and cap>0,"sources":[t["label"] if t.get("own") else t["name"]+" · "+t["label"]]})
     return sorted(out,key=lambda r:(r["extra"],r["name"].casefold(),r["id"]))

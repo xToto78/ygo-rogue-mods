@@ -37,6 +37,20 @@ def pack_cards(pack):
     return out
 
 def view(run,value):
+    """Nothing is written here: one reading of the profile serves the whole calculation.
+
+    Each reading goes through every active mod, and five of them made up most of the time.
+    """
+    import storage
+    read=storage.profile
+    profile=read()
+    storage.profile=lambda *a,**k:profile
+    try:
+        return _view(run,value)
+    finally:
+        storage.profile=read
+
+def _view(run,value):
     result=helper.view(run,value)
     if not result.get("open"):
         return {"open":False,"cards":[],"shop":[],"deck":None}

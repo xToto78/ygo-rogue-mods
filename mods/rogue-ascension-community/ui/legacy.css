@@ -398,3 +398,10 @@ html:not(.pad-active) .legacy-wrap :is(button,select,input):focus-visible {outli
   .legacy-wrap .legacy-tabs {padding-top:4px}
   .helper-reference-box .helper-reference select {width:auto;max-width:210px}
 }
+/* The player's own deck lists. */
+.ra-list-actions {display:flex;flex-wrap:wrap;gap:8px}
+.ra-list-import {width:min(560px,94vw)}
+.ra-list-import[open] {display:grid;gap:10px}
+.ra-list-import > h3 {margin:0}
+.ra-list-import > p {margin:0}
+.legacy-wrap .ra-list-import textarea {box-sizing:border-box;width:100%;padding:8px 10px;border:1px solid #aa956a88;border-radius:5px;color:#f6f1e7;background:#101421;font:inherit;font-size:13px;resize:vertical}

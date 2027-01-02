@@ -685,8 +685,8 @@ def dispatch(name, value, save, run, mod_data):
         if mode not in ("auto","theme") and deck_templates.selected(value) is None:
             raise ValueError("Diese Deckvorlage ist nicht mehr verfügbar. Wähle eine andere Vorlage.")
         trial=deepcopy(run)
-        if mode=="auto":trial.pop(deck_templates.FIELD,None)
-        else:trial[deck_templates.FIELD]=mode
+        # "auto" is kept too: a choice made in this run comes before the favourite deck list.
+        trial[deck_templates.FIELD]=mode
         # The choice is run-local only; no deck, archive or resource changes.
         save.write(mod_data)
         game.save(trial)

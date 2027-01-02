@@ -48,6 +48,10 @@
   "Discreet on top": "Discrète en haut",
   "Full bar": "Barre entière",
   "Without a second screen: discreet on top. It fades after 4 seconds, L3 brings it back": "Sans deuxième écran : discrète en haut. Elle s'efface après 4 secondes, L3 la fait revenir",
-  "Button help: it moves to the bottom screen and no longer takes room on top. In the options: bottom screen, discreet on top (fades away, L3 brings it back) or the full bar.": "Aide des boutons : elle passe sur l'écran du bas et ne prend plus de place en haut. Dans les options : écran du bas, discrète en haut (elle s'efface, L3 la fait revenir) ou barre entière."
+  "Button help: it moves to the bottom screen and no longer takes room on top. In the options: bottom screen, discreet on top (fades away, L3 brings it back) or the full bar.": "Aide des boutons : elle passe sur l'écran du bas et ne prend plus de place en haut. Dans les options : écran du bas, discrète en haut (elle s'efface, L3 la fait revenir) ou barre entière.",
+  "Much faster deck editor and shop on a handheld: the bottom screen's pictures froze the game for seconds.": "Éditeur de deck et boutique bien plus rapides sur console : les images de l'écran du bas bloquaient le jeu plusieurs secondes.",
+  "Bottom screen: pictures of cards added by mods no longer vanish after a moment.": "Écran du bas : les images des cartes ajoutées par les mods ne disparaissent plus au bout d'un moment.",
+  "Deck editor: the side-by-side layout is there at once, the old one no longer shows first.": "Éditeur de deck : la disposition côte à côte est là tout de suite, l'ancienne ne s'affiche plus avant.",
+  "Duels: relics no longer cover the card selection window.": "Duel : les reliques ne recouvrent plus la fenêtre de choix d'une carte."
  }
 }

@@ -2,13 +2,22 @@
   "format": 1,
   "id": "rogue-ascension-community",
   "name": "Rogue Ascension – Community Edition (perso)",
-  "version": "1.7.5",
+  "version": "1.7.6",
   "author": "Rogue Ascension",
   "description": "Deck Legacy · Relic Legacy · Card Forge · Victory Streak · Duelist Progression · Deck Builder Helper. Français / English / Deutsch. Solo runs only.",
   "separateSave": true,
   "requires": [],
   "loadAfter": [],
   "changelog": [
+    {
+      "version": "1.7.6",
+      "date": "2027-01-02",
+      "notes": [
+        "Aide au deck : importe tes propres decklists (.ydk ou lien ydke://, par exemple depuis YGOPRODeck). Les repères, la liste de souhaits et la Forge les suivent, et l'une d'elles peut être ta favorite pour toutes les nouvelles parties.",
+        "Éditeur de deck bien plus rapide : ajouter ou retirer une carte ne relance plus le calcul du deck conseillé, et les repères (+, ✓, −) ne clignotent plus.",
+        "Le calcul du deck conseillé est aussi plus court."
+      ]
+    },
     {
       "version": "1.7.5",
       "date": "2027-01-02",
